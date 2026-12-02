@@ -140,6 +140,11 @@
   align-items: start;
 }
 
+/* Let wide tables scroll inside their .table-wrap instead of widening the grid column. */
+.comp-draw > * {
+  min-width: 0;
+}
+
 .comp-group-box {
   display: flex;
   flex-direction: column;
@@ -216,6 +221,55 @@
 
 .comp-settings {
   max-width: 560px;
+}
+
+.comp-settings__block {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.comp-settings__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.comp-settings__pair .field {
+  margin: 0;
+}
+
+/* One bracket round row: round key + Best Of + remove. */
+.comp-bo-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.comp-bo-row .field {
+  min-width: 0;
+  margin: 0;
+}
+
+/* Aligned with the inputs (below the field labels). */
+.comp-bo-row > .btn {
+  margin-top: 1.5rem;
+}
+
+.comp-pair-edit .comp-pair-bo {
+  flex: 0 1 140px;
+  min-width: 110px;
+}
+
+.comp-pair-edit .comp-pair-bo .field {
+  min-width: 0;
+}
+
+.comp-swiss-format {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .comp-progress {

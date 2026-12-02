@@ -28,11 +28,14 @@ public sealed record SchedulePreviewDto(Guid StageId, IReadOnlyList<GroupSchedul
 public sealed record ScheduleApplyResult(Guid StageId, IReadOnlyList<Guid> MatchIds);
 
 public sealed record SwissPreviewRequest(Guid? GroupId, int? Round);
-public sealed record SwissPairDto(TeamRef TeamA, TeamRef TeamB, bool IsRematch, bool IsFloat);
-public sealed record SwissTeamRecordDto(TeamRef Team, int MatchWins, int GameDifference, int? Seed, bool HadBye);
+/// <param name="BestOf">Suggested Best Of: the stage's decisive Best Of when the pairing can decide advancement/elimination, else null (stage default).</param>
+public sealed record SwissPairDto(TeamRef TeamA, TeamRef TeamB, bool IsRematch, bool IsFloat, int? BestOf = null);
+/// <param name="Status">Active, Advanced (reached the wins limit) or Eliminated (reached the losses limit). Only Active teams are paired.</param>
+public sealed record SwissTeamRecordDto(TeamRef Team, int MatchWins, int GameDifference, int? Seed, bool HadBye, int MatchLosses = 0, string Status = "Active");
 public sealed record SwissPreviewDto(Guid StageId, Guid? GroupId, int Round, IReadOnlyList<SwissTeamRecordDto> Standings,
     IReadOnlyList<SwissPairDto> Pairs, TeamRef? Bye, IReadOnlyList<string> Warnings);
-public sealed record SwissPairingInput(Guid TeamAId, Guid TeamBId);
+/// <param name="BestOf">Best Of of this pairing's match (null = stage/season setting).</param>
+public sealed record SwissPairingInput(Guid TeamAId, Guid TeamBId, int? BestOf = null);
 public sealed record SwissApplyRequest(Guid? GroupId, int Round, IReadOnlyList<SwissPairingInput> Pairings, Guid? ByeTeamId, bool AllowRematches, string Reason);
 
 /// <summary>
@@ -201,17 +204,24 @@ public sealed class CompetitionEngineService(
         var byes = await db.Set<SwissBye>().AsNoTracking().Where(b => b.StageId == stageId && b.GroupId == r.GroupId).Select(b => b.TeamId).ToListAsync(ct);
         var previous = await regular.Select(m => new { m.TeamAId, m.TeamBId }).ToListAsync(ct);
 
-        var teams = result.Standings.Where(s => !disqualified.Contains(s.TeamId))
-            .Select(s => new SwissTeam(s.TeamId, s.MatchesWon, s.GameDifference, seeds.GetValueOrDefault(s.TeamId) ?? int.MaxValue, byes.Contains(s.TeamId)))
-            .ToList();
+        var format = await access.StageSettingsAsync(stageId, ct);
+        var records = result.Standings.Where(s => !disqualified.Contains(s.TeamId))
+            .ToDictionary(s => s.TeamId, s => (Wins: s.MatchesWon, Losses: s.MatchesLost, s.GameDifference));
+        SwissTeamStatus StatusOf(Guid team) => FormatRules.SwissStatus(records[team].Wins, records[team].Losses, format?.SwissWinsToAdvance, format?.SwissLossesToEliminate);
+        var all = records.Select(kv => new SwissTeam(kv.Key, kv.Value.Wins, kv.Value.GameDifference, seeds.GetValueOrDefault(kv.Key) ?? int.MaxValue, byes.Contains(kv.Key))).ToList();
+        // Teams that already advanced or were eliminated ("first to N") are not paired again.
+        var teams = all.Where(t => StatusOf(t.TeamId) == SwissTeamStatus.Active).ToList();
         var suggestion = SwissPairingGenerator.Suggest(teams, previous.Select(p => (p.TeamAId, p.TeamBId)).ToList());
         warnings.AddRange(suggestion.Warnings);
 
-        var refs = await access.TeamsAsync(teams.Select(t => t.TeamId), ct);
+        var refs = await access.TeamsAsync(all.Select(t => t.TeamId), ct);
         return new SwissPreviewDto(stageId, r.GroupId, round,
-            teams.OrderByDescending(t => t.MatchWins).ThenByDescending(t => t.GameDifference).ThenBy(t => t.Seed)
-                .Select(t => new SwissTeamRecordDto(TeamRef.Of(t.TeamId, refs), t.MatchWins, t.GameDifference, seeds.GetValueOrDefault(t.TeamId), t.HadBye)).ToList(),
-            suggestion.Pairs.Select(p => new SwissPairDto(TeamRef.Of(p.TeamAId, refs), TeamRef.Of(p.TeamBId, refs), p.IsRematch, p.IsFloat)).ToList(),
+            all.OrderByDescending(t => t.MatchWins).ThenByDescending(t => t.GameDifference).ThenBy(t => t.Seed)
+                .Select(t => new SwissTeamRecordDto(TeamRef.Of(t.TeamId, refs), t.MatchWins, t.GameDifference, seeds.GetValueOrDefault(t.TeamId), t.HadBye,
+                    records[t.TeamId].Losses, StatusOf(t.TeamId).ToString())).ToList(),
+            suggestion.Pairs.Select(p => new SwissPairDto(TeamRef.Of(p.TeamAId, refs), TeamRef.Of(p.TeamBId, refs), p.IsRematch, p.IsFloat,
+                FormatRules.SwissPairBestOf((records[p.TeamAId].Wins, records[p.TeamAId].Losses), (records[p.TeamBId].Wins, records[p.TeamBId].Losses),
+                    format?.SwissWinsToAdvance, format?.SwissLossesToEliminate, format?.SwissDecisiveBestOf))).ToList(),
             TeamRef.OfNullable(suggestion.ByeTeamId, refs), warnings.Distinct().ToList());
     }
 
@@ -236,6 +246,7 @@ public sealed class CompetitionEngineService(
         }
 
         if (r.Pairings.Any(p => p.TeamAId == p.TeamBId)) throw new BusinessRuleException(CompetitionErrors.PairingTeamsMustDiffer);
+        if (r.Pairings.Any(p => !FormatRules.IsValidBestOf(p.BestOf))) throw new ValidationException(MatchErrors.BestOfInvalid);
         var used = r.Pairings.SelectMany(p => new[] { p.TeamAId, p.TeamBId }).Concat(r.ByeTeamId is { } bye ? [bye] : []).ToList();
         if (used.Distinct().Count() != used.Count) throw new BusinessRuleException(CompetitionErrors.TeamsDuplicate);
         if (used.Any(t => !scopeTeams.Contains(t))) throw new BusinessRuleException(CompetitionErrors.TeamNotInScope);
@@ -249,7 +260,19 @@ public sealed class CompetitionEngineService(
         if (rematches.Count > 0 && !r.AllowRematches)
             throw new BusinessRuleException(CompetitionErrors.PairingRematch, new Dictionary<string, object?> { ["pairs"] = rematches });
 
-        var specs = r.Pairings.Select((p, i) => new NewMatchSpec(p.TeamAId, p.TeamBId, stageId, r.GroupId, r.Round, i + 1, null)).ToList();
+        // "First to N" Swiss: teams that already advanced or were eliminated cannot be paired again.
+        var format = await access.StageSettingsAsync(stageId, ct);
+        if (format?.SwissWinsToAdvance is not null || format?.SwissLossesToEliminate is not null)
+        {
+            var data = await loader.LoadAsync(scope, ct);
+            var standing = StandingsCalculator.Calculate(data.Input with { DisqualifiedTeams = new HashSet<Guid>() }).Standings.ToDictionary(s => s.TeamId);
+            var finished = used.Where(t => standing.TryGetValue(t, out var s) &&
+                FormatRules.SwissStatus(s.MatchesWon, s.MatchesLost, format.SwissWinsToAdvance, format.SwissLossesToEliminate) != SwissTeamStatus.Active).ToList();
+            if (finished.Count > 0)
+                throw new BusinessRuleException(CompetitionErrors.SwissTeamFinished, new Dictionary<string, object?> { ["teams"] = finished });
+        }
+
+        var specs = r.Pairings.Select((p, i) => new NewMatchSpec(p.TeamAId, p.TeamBId, stageId, r.GroupId, r.Round, i + 1, null, BestOf: p.BestOf)).ToList();
         var created = await db.InTransactionAsync(async () =>
         {
             var matches = await matchFactory.CreateAsync(season, specs, reason, ct);

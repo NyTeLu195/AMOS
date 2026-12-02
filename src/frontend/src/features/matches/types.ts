@@ -131,6 +131,11 @@ export interface DecidingGameSettings {
   hiddenDraftDurationSeconds: number;
   draftSequence: DraftStep[] | null;
   availableHeroIds: Guid[] | null;
+  /**
+   * The deciding-game rules apply only when the series Best Of is at least this value (3, 5 or 7);
+   * null/absent = every Best Of.
+   */
+  minimumBestOf?: number | null;
 }
 
 export interface ScorePointsRule {

@@ -333,6 +333,15 @@ export const zhHans: TournamentsMessages = {
         hiddenDuration: '暗选时长',
         customSequence: '自定义 BP 顺序',
         customHeroes: '自定义英雄池',
+        minimumBestOf: '决胜局规则适用于',
+        minimumBestOfHint: '决胜局规则（不启用 Global Ban/Pick、相同英雄、隐藏选人、特殊顺序/英雄）仅在系列赛 Best Of 不低于此值时应用。例如：“仅 BO7”= 只有 BO7 的第 7 局会重置 Global Ban/Pick；BO3/BO5 的决胜局保持常规规则。',
+        minimumBestOfAny: '所有 Best Of',
+        minimumBestOfOptions: {
+          3: 'BO3 及以上',
+          5: 'BO5 及以上',
+          7: '仅 BO7',
+        },
+        notUsedForBestOf: '当前 Best Of（BO{{bestOf}}）不会使用这些规则：需要 BO{{minimum}} 或以上。',
       },
       heroes: {
         search: '搜索英雄',
@@ -400,6 +409,7 @@ export const zhHans: TournamentsMessages = {
         scoreRules: '每条比分规则都需要与其局制相符的有效获胜比分。',
         number: '请为所有积分输入有效数字。',
         emptyPool: '请至少选择一名英雄，或关闭覆盖以继承英雄池。',
+        decidingMinimumBestOf: '决胜局最低 Best Of 必须为 3、5 或 7。',
       },
     },
   },
@@ -417,6 +427,7 @@ export const zhHans: TournamentsMessages = {
     decidingGame: {
       hiddenDraftDurationSeconds: '决胜局暗选时长',
       draftSequence: '决胜局 BP 顺序',
+      minimumBestOf: '决胜局最低 Best Of',
     },
     ranking: {
       tieBreakers: '同分规则',

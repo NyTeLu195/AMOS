@@ -333,6 +333,15 @@ export const th: TournamentsMessages = {
         hiddenDuration: 'ระยะเวลาดราฟต์แบบซ่อน',
         customSequence: 'ลำดับแบน/เลือกเฉพาะ',
         customHeroes: 'กลุ่มฮีโร่เฉพาะ',
+        minimumBestOf: 'ใช้กฎเกมชี้ขาดกับ',
+        minimumBestOfHint: 'กฎเกมชี้ขาด (ไม่ใช้ Global Ban/Pick, เลือกฮีโร่ซ้ำกัน, ดราฟต์แบบซ่อน, ลำดับ/ฮีโร่เฉพาะ) จะใช้เมื่อ Best Of ของแมตช์มีค่าอย่างน้อยเท่านี้เท่านั้น ตัวอย่าง: “BO7 เท่านั้น” = เฉพาะเกมที่ 7 ของ BO7 ที่รีเซ็ต Global Ban/Pick ส่วนเกมชี้ขาดของ BO3/BO5 ใช้กฎปกติ',
+        minimumBestOfAny: 'ทุก Best Of',
+        minimumBestOfOptions: {
+          3: 'BO3 ขึ้นไป',
+          5: 'BO5 ขึ้นไป',
+          7: 'BO7 เท่านั้น',
+        },
+        notUsedForBestOf: 'ด้วย Best Of ปัจจุบัน (BO{{bestOf}}) กฎเหล่านี้จะไม่ถูกใช้: ต้องเป็น BO{{minimum}} ขึ้นไป',
       },
       heroes: {
         search: 'ค้นหาฮีโร่',
@@ -400,6 +409,7 @@ export const th: TournamentsMessages = {
         scoreRules: 'กฎสกอร์แต่ละข้อต้องมีสกอร์ชนะที่ถูกต้องตาม Best of',
         number: 'กรุณากรอกตัวเลขที่ถูกต้องสำหรับคะแนนทั้งหมด',
         emptyPool: 'เลือกฮีโร่อย่างน้อยหนึ่งตัว หรือปิดการกำหนดทับเพื่อสืบทอดกลุ่มฮีโร่',
+        decidingMinimumBestOf: 'Best Of ขั้นต่ำของเกมชี้ขาดต้องเป็น 3, 5 หรือ 7',
       },
     },
   },
@@ -417,6 +427,7 @@ export const th: TournamentsMessages = {
     decidingGame: {
       hiddenDraftDurationSeconds: 'ระยะเวลาดราฟต์แบบซ่อนของเกมตัดสิน',
       draftSequence: 'ลำดับแบน/เลือกของเกมตัดสิน',
+      minimumBestOf: 'Best Of ขั้นต่ำของเกมชี้ขาด',
     },
     ranking: {
       tieBreakers: 'เกณฑ์ตัดสินเมื่อเสมอ',

@@ -333,6 +333,15 @@ export const zhHant: TournamentsMessages = {
         hiddenDuration: '暗選時間',
         customSequence: '自訂禁選順序',
         customHeroes: '自訂英雄池',
+        minimumBestOf: '決勝局規則適用於',
+        minimumBestOfHint: '決勝局規則（不套用 Global Ban/Pick、相同英雄、隱藏選角、特殊順序/英雄）僅在系列賽 Best Of 不低於此值時套用。例如：「僅 BO7」= 只有 BO7 的第 7 局會重置 Global Ban/Pick；BO3/BO5 的決勝局維持一般規則。',
+        minimumBestOfAny: '所有 Best Of',
+        minimumBestOfOptions: {
+          3: 'BO3 及以上',
+          5: 'BO5 及以上',
+          7: '僅 BO7',
+        },
+        notUsedForBestOf: '目前的 Best Of（BO{{bestOf}}）不會使用這些規則：需要 BO{{minimum}} 或以上。',
       },
       heroes: {
         search: '搜尋英雄',
@@ -400,6 +409,7 @@ export const zhHant: TournamentsMessages = {
         scoreRules: '每條比分規則需符合其局數的有效勝方比分。',
         number: '請為所有積分輸入有效數字。',
         emptyPool: '請至少選擇一名英雄，或關閉覆寫以沿用英雄池。',
+        decidingMinimumBestOf: '決勝局最低 Best Of 必須為 3、5 或 7。',
       },
     },
   },
@@ -417,6 +427,7 @@ export const zhHant: TournamentsMessages = {
     decidingGame: {
       hiddenDraftDurationSeconds: '決勝局暗選時間',
       draftSequence: '決勝局禁選順序',
+      minimumBestOf: '決勝局最低 Best Of',
     },
     ranking: {
       tieBreakers: '同分判定',

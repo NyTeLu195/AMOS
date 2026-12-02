@@ -333,6 +333,15 @@ export const vi: TournamentsMessages = {
         hiddenDuration: 'Thời gian Draft ẩn',
         customSequence: 'Thứ tự Ban/Pick riêng',
         customHeroes: 'Danh sách tướng riêng',
+        minimumBestOf: 'Áp dụng luật ván quyết định cho',
+        minimumBestOfHint: 'Luật ván quyết định (bỏ qua Global Ban/Pick, chọn trùng tướng, Draft ẩn, thứ tự/danh sách tướng riêng) chỉ áp dụng khi thể thức BO của trận đấu từ giá trị này trở lên. Ví dụ: “Chỉ BO7” = chỉ ván 7 của BO7 được làm mới Global Ban/Pick; ván quyết định của BO3/BO5 vẫn theo luật thông thường.',
+        minimumBestOfAny: 'Mọi thể thức BO',
+        minimumBestOfOptions: {
+          3: 'BO3 trở lên',
+          5: 'BO5 trở lên',
+          7: 'Chỉ BO7',
+        },
+        notUsedForBestOf: 'Với thể thức hiện tại (BO{{bestOf}}), các luật này không được dùng: cần BO{{minimum}} trở lên.',
       },
       heroes: {
         search: 'Tìm tướng',
@@ -400,6 +409,7 @@ export const vi: TournamentsMessages = {
         scoreRules: 'Mỗi quy tắc tỷ số cần tỷ số thắng hợp lệ với thể thức BO.',
         number: 'Nhập số hợp lệ cho tất cả các mục điểm.',
         emptyPool: 'Chọn ít nhất một tướng, hoặc bỏ ghi đè để kế thừa danh sách tướng.',
+        decidingMinimumBestOf: 'Thể thức BO tối thiểu của ván quyết định phải là 3, 5 hoặc 7.',
       },
     },
   },
@@ -417,6 +427,7 @@ export const vi: TournamentsMessages = {
     decidingGame: {
       hiddenDraftDurationSeconds: 'Thời gian Draft ẩn của ván quyết định',
       draftSequence: 'Thứ tự Ban/Pick của ván quyết định',
+      minimumBestOf: 'Thể thức BO tối thiểu của ván quyết định',
     },
     ranking: {
       tieBreakers: 'Chỉ số phụ',

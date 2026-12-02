@@ -291,7 +291,7 @@ public sealed class MatchOperationsService(
         var settings = MatchAccess.Settings(match);
         var now = clock.UtcNow;
         var number = await db.Set<GameAttempt>().Where(a => a.GameId == game.Id).Select(a => (int?)a.AttemptNumber).MaxAsync(ct) ?? 0;
-        var deciding = game.IsDecidingGame;
+        var deciding = game.IsDecidingGame && settings.DecidingGameRulesApply;
         var sequence = deciding && settings.DecidingGame.DraftSequence is { } ds ? ds : settings.DraftSequence;
         var attempt = new GameAttempt
         {

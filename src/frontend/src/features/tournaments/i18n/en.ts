@@ -334,6 +334,15 @@ export const en = {
         hiddenDuration: 'Hidden draft duration',
         customSequence: 'Custom Ban/Pick sequence',
         customHeroes: 'Custom hero pool',
+        minimumBestOf: 'Apply deciding-game rules to',
+        minimumBestOfHint: 'The deciding-game rules (ignore Global Ban/Pick, mirror picks, hidden draft, special sequence/heroes) apply only when the series Best Of is at least this value. Example: “BO7 only” = only game 7 of a BO7 resets Global Ban/Pick; the deciding games of BO3/BO5 keep the normal rules.',
+        minimumBestOfAny: 'Every Best Of',
+        minimumBestOfOptions: {
+          3: 'BO3 and longer',
+          5: 'BO5 and longer',
+          7: 'BO7 only',
+        },
+        notUsedForBestOf: 'With the current Best Of (BO{{bestOf}}) these rules are not used: they need BO{{minimum}} or longer.',
       },
       heroes: {
         search: 'Search hero',
@@ -401,6 +410,7 @@ export const en = {
         scoreRules: 'Each score rule needs a valid winning score for its Best of.',
         number: 'Enter valid numbers for all points.',
         emptyPool: 'Select at least one hero, or turn the override off to inherit the hero pool.',
+        decidingMinimumBestOf: 'The deciding-game minimum Best Of must be 3, 5 or 7.',
       },
     },
   },
@@ -419,6 +429,7 @@ export const en = {
     decidingGame: {
       hiddenDraftDurationSeconds: 'Deciding game hidden draft duration',
       draftSequence: 'Deciding game Ban/Pick sequence',
+      minimumBestOf: 'Deciding game minimum Best Of',
     },
     ranking: {
       tieBreakers: 'Tie-breakers',

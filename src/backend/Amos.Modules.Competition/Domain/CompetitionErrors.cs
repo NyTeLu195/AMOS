@@ -41,9 +41,12 @@ public static class CompetitionErrors
     public const string BracketNodeHasMatch = "BRACKET_NODE_HAS_MATCH";
     public const string BracketNodeLocked = "BRACKET_NODE_LOCKED";
     public const string BracketTooManyTeams = "BRACKET_TOO_MANY_TEAMS";
+
+    /// <summary>Swiss "first to N": the team already advanced or was eliminated and cannot be paired again.</summary>
+    public const string SwissTeamFinished = "SWISS_TEAM_FINISHED";
+    public const string BracketBestOfInvalid = "BRACKET_BEST_OF_INVALID";
 }
 
-/// <summary>Warning codes attached to standings, pairings and brackets (never block operations).</summary>
 public static class CompetitionWarnings
 {
     public const string ScoreRuleMissing = "SCORE_RULE_MISSING";
@@ -73,4 +76,5 @@ public static class CompetitionEvents
     public const string BracketUpdated = "bracket.updated";
     public const string BracketWarning = "bracket.warning";
     public const string ScheduleGenerated = "competition.scheduleGenerated";
+
 }

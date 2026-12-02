@@ -239,7 +239,13 @@ export function MatchSettingsEditor({ value, effective, onChange, readOnly, mode
         {row(
           'decidingGame',
           decidingSummary(t, base.decidingGame),
-          <DecidingGameEditor value={merged.decidingGame} heroes={heroOptions} disabled={disabled} onChange={(v) => patch({ decidingGame: v })} />,
+          <DecidingGameEditor
+            value={merged.decidingGame}
+            bestOf={merged.bestOf}
+            heroes={heroOptions}
+            disabled={disabled}
+            onChange={(v) => patch({ decidingGame: v })}
+          />,
           { wide: true },
         )}
       </section>

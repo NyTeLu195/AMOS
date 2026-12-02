@@ -128,6 +128,14 @@ public sealed class StageCompetitionSettings : IVersioned
     public bool AutoProgression { get; set; }
     /// <summary>Automatic qualification: teams ranked 1..N of each table qualify, the rest are eliminated once the scope is completed. Null = disabled.</summary>
     public int? QualifiedCount { get; set; }
+    /// <summary>Swiss: a team with this many match wins advances and is no longer paired (null = no limit).</summary>
+    public int? SwissWinsToAdvance { get; set; }
+    /// <summary>Swiss: a team with this many match losses is eliminated and no longer paired (null = no limit).</summary>
+    public int? SwissLossesToEliminate { get; set; }
+    /// <summary>Swiss: Best Of of a pairing that can decide advancement or elimination (a team one win/loss from the limit).</summary>
+    public int? SwissDecisiveBestOf { get; set; }
+    /// <summary>Elimination brackets: Best Of per round key (<c>UB-R1</c>, <c>LB-R1</c>, <c>GF</c>, <c>R1</c>…), JSON object. Missing rounds use the stage setting.</summary>
+    public string? BracketBestOfJson { get; set; }
     public DateTime UpdatedAt { get; set; }
     public Guid? UpdatedBy { get; set; }
     public byte[] RowVersion { get; set; } = Array.Empty<byte>();

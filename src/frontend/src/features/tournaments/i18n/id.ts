@@ -333,6 +333,15 @@ export const id: TournamentsMessages = {
         hiddenDuration: 'Durasi draft tersembunyi',
         customSequence: 'Urutan Ban/Pick khusus',
         customHeroes: 'Pool hero khusus',
+        minimumBestOf: 'Terapkan aturan game penentu untuk',
+        minimumBestOfHint: 'Aturan game penentu (abaikan Global Ban/Pick, mirror pick, hidden draft, urutan/hero khusus) hanya berlaku jika Best Of seri minimal bernilai ini. Contoh: “Hanya BO7” = hanya game 7 dari BO7 yang mereset Global Ban/Pick; game penentu BO3/BO5 tetap memakai aturan normal.',
+        minimumBestOfAny: 'Semua Best Of',
+        minimumBestOfOptions: {
+          3: 'BO3 ke atas',
+          5: 'BO5 ke atas',
+          7: 'Hanya BO7',
+        },
+        notUsedForBestOf: 'Dengan Best Of saat ini (BO{{bestOf}}) aturan ini tidak dipakai: dibutuhkan BO{{minimum}} atau lebih.',
       },
       heroes: {
         search: 'Cari hero',
@@ -400,6 +409,7 @@ export const id: TournamentsMessages = {
         scoreRules: 'Setiap aturan skor memerlukan skor kemenangan yang valid untuk Best of-nya.',
         number: 'Masukkan angka yang valid untuk semua poin.',
         emptyPool: 'Pilih setidaknya satu hero, atau matikan penimpaan untuk mewarisi pool hero.',
+        decidingMinimumBestOf: 'Best Of minimum game penentu harus 3, 5 atau 7.',
       },
     },
   },
@@ -417,6 +427,7 @@ export const id: TournamentsMessages = {
     decidingGame: {
       hiddenDraftDurationSeconds: 'Durasi draft tersembunyi game penentu',
       draftSequence: 'Urutan Ban/Pick game penentu',
+      minimumBestOf: 'Best Of minimum game penentu',
     },
     ranking: {
       tieBreakers: 'Tie-breaker',

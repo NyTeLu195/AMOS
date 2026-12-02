@@ -185,7 +185,7 @@ public sealed class DraftService(
         var settings = MatchAccess.Settings(match);
         var game = await access.GetGameAsync(attempt.GameId, ct);
         var all = await heroes.GetAllAsync(ct);
-        var available = game.IsDecidingGame && settings.DecidingGame.AvailableHeroIds is { } d ? d : settings.AvailableHeroIds;
+        var available = game.IsDecidingGame && settings.DecidingGameRulesApply && settings.DecidingGame.AvailableHeroIds is { } d ? d : settings.AvailableHeroIds;
         var used = settings.GlobalBanPickEnabled && !attempt.IgnoreGlobalBanPick
             ? (await access.UsedHeroesAsync(match, game.GameNumber, ct)).GetValueOrDefault(slot.TeamId) ?? []
             : [];

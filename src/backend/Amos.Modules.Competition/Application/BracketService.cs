@@ -222,8 +222,11 @@ public sealed class BracketService(
         var ready = nodes.Where(n => n.State == BracketNodeState.Ready && n.MatchId is null && n.TeamAId is not null && n.TeamBId is not null)
             .OrderBy(n => n.Section).ThenBy(n => n.Round).ThenBy(n => n.Position).ToList();
         if (ready.Count == 0) return 0;
+        // Best Of per bracket round (stage setting), e.g. UB-R1 / LB-R1 = BO5, others BO7.
+        var bestOfByRound = FormatRules.ParseBracketBestOf((await access.StageSettingsAsync(ready[0].StageId, ct))?.BracketBestOfJson);
         var matches = await matchFactory.CreateAsync(season,
-            ready.Select(n => new NewMatchSpec(n.TeamAId!.Value, n.TeamBId!.Value, n.StageId, null, n.Round, n.Position + 1, n.Code)).ToList(), reason, ct);
+            ready.Select(n => new NewMatchSpec(n.TeamAId!.Value, n.TeamBId!.Value, n.StageId, null, n.Round, n.Position + 1, n.Code,
+                BestOf: bestOfByRound.TryGetValue(FormatRules.BracketRoundKey(n), out var bo) ? bo : null)).ToList(), reason, ct);
         for (var i = 0; i < ready.Count; i++)
         {
             ready[i].MatchId = matches[i].Id;

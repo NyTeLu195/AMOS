@@ -237,7 +237,9 @@ export interface HeroRules {
 export function heroRules(snapshot: LiveSnapshot, game: LiveGame | null, attempt: LiveAttempt | null, heroes: readonly HeroDto[]): HeroRules {
   const gbp = snapshot.globalBanPick;
   const deciding = snapshot.settings?.decidingGame;
-  const pool = game?.isDecidingGame && deciding?.availableHeroIds ? deciding.availableHeroIds : gbp.availableHeroIds;
+  // Deciding-game rules only apply when the series Best Of reaches decidingGame.minimumBestOf (MatchSettings.DecidingGameRulesApply).
+  const decidingApplies = !deciding?.minimumBestOf || (snapshot.settings?.bestOf ?? 0) >= deciding.minimumBestOf;
+  const pool = game?.isDecidingGame && decidingApplies && deciding?.availableHeroIds ? deciding.availableHeroIds : gbp.availableHeroIds;
   const globalApplies = gbp.enabled && !(attempt?.ignoreGlobalBanPick ?? false);
   const globalUsedByTeam: Record<Guid, ReadonlySet<Guid>> = {};
   for (const [teamId, ids] of Object.entries(gbp.previouslyUsed)) globalUsedByTeam[teamId] = new Set(ids);

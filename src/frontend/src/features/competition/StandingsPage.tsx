@@ -231,7 +231,7 @@ export default function StandingsPage() {
               <div className="comp-tab-body">
                 {activeTab === 'publications' && <PublicationsPanel table={table} />}
                 {activeTab === 'adjustments' && <AdjustmentsPanel seasonId={scope.seasonId} stages={data.stages} stageId={scope.stageId} />}
-                {activeTab === 'settings' && scope.stageId && <StageSettingsPanel stageId={scope.stageId} />}
+                {activeTab === 'settings' && scope.stageId && <StageSettingsPanel stageId={scope.stageId} stageType={data.stage?.type} />}
               </div>
             </Card>
           )}

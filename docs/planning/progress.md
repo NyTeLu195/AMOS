@@ -1,5 +1,18 @@
 # PROGRESS
 
+## 2026-12-02 (trưa) – Thể thức AIC 2026 + cải tiến Competition Engine
+
+| Hạng mục | Kết quả |
+|---|---|
+| Engine | Swiss "chạm N" (đội đủ 3 thắng/3 thua không bị ghép tiếp), BO5 tự gợi ý cho cặp quyết định, BO theo từng cặp; BO theo vòng nhánh đấu (`UB-R1`, `LB-R1`, `GF`…); `decidingGame.minimumBestOf` (chỉ ván 7 của BO7 mở lại Global Ban/Pick). Migration `AddCompetitionFormatRules` (4 cột thêm) – ADR-038 |
+| Kiểm thử | Unit 280/280 (thêm 29 test thể thức); E2E `smoke_format_swiss_playoffs.py` PASS (16 đội, 5 vòng Swiss: 0/0/4/6/3 cặp BO5, 8 đội đi tiếp, nhánh thắng/thua UB-R1 & LB-R1 BO5, còn lại BO7 tới Chung kết tổng) |
+| Giao diện | Cài đặt giai đoạn (Swiss/BO theo vòng), xem trước Swiss (W-L, trạng thái, BO từng cặp), tùy chọn "ván quyết định áp dụng từ BO…", 6 ngôn ngữ |
+| UAT | Giải AIC 2026: 16 đội, 101 tuyển thủ, 16 tài khoản Team, Volkath bị cấm toàn giải, Swiss + Playoffs cấu hình sẵn, 8 trận Round 1 theo lịch 3–4/12. Script dùng chung `deploy/uat/import_tournament.py` |
+
+Chưa kiểm bằng trận thật: luật ván 7 mở lại tướng (chỉ unit test – chơi đủ 7 ván qua API quá dài).
+
+---
+
 ## 2026-12-02 (sáng, sau Cloud Sync) – Docker Local Server: đã build và chạy thật
 
 | Hạng mục | Kết quả |

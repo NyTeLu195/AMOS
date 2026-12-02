@@ -326,21 +326,41 @@ export function HeroMultiPicker({
 
 // ------------------------------------------------------------------ Deciding game
 
+/** Values of DecidingGameSettings.MinimumBestOf ('' = every Best Of). */
+export const DECIDING_MINIMUM_BEST_OF = [3, 5, 7] as const;
+
 export function DecidingGameEditor({
   value,
   onChange,
   heroes,
   disabled,
+  bestOf,
 }: {
   value: DecidingGameSettings;
   onChange: (v: DecidingGameSettings) => void;
   heroes: HeroOption[] | undefined;
   disabled?: boolean;
+  /** Effective series Best Of at this level (shows whether the rules are used). */
+  bestOf?: number;
 }) {
   const { t } = useTranslation();
   const set = <K extends keyof DecidingGameSettings>(k: K, v: DecidingGameSettings[K]) => onChange({ ...value, [k]: v });
+  const minimum = value.minimumBestOf ?? null;
+  const notUsed = minimum !== null && bestOf !== undefined && Number.isFinite(bestOf) && bestOf < minimum;
   return (
     <div className="stack-sm">
+      <Select
+        label={t('tournaments.settings.deciding.minimumBestOf')}
+        hint={t('tournaments.settings.deciding.minimumBestOfHint')}
+        value={minimum === null ? '' : String(minimum)}
+        disabled={disabled}
+        onChange={(e) => set('minimumBestOf', e.target.value === '' ? null : Number(e.target.value))}
+        options={[
+          { value: '', label: t('tournaments.settings.deciding.minimumBestOfAny') },
+          ...DECIDING_MINIMUM_BEST_OF.map((n) => ({ value: String(n), label: t(`tournaments.settings.deciding.minimumBestOfOptions.${n}`) })),
+        ]}
+      />
+      {notUsed && <p className="subtle">{t('tournaments.settings.deciding.notUsedForBestOf', { bestOf, minimum })}</p>}
       <div className="check-group">
         <Checkbox
           label={t('tournaments.settings.deciding.ignoreGlobalBanPick')}
@@ -387,6 +407,7 @@ export function DecidingGameEditor({
 
 export function decidingSummary(t: (k: string, o?: Record<string, unknown>) => string, d: DecidingGameSettings) {
   const parts = [
+    d.minimumBestOf != null && t(`tournaments.settings.deciding.minimumBestOfOptions.${d.minimumBestOf}`, { defaultValue: `≥ BO${d.minimumBestOf}` }),
     d.ignoreGlobalBanPick && t('tournaments.settings.deciding.ignoreGlobalBanPick'),
     d.allowMirrorPick && t('tournaments.settings.deciding.allowMirrorPick'),
     d.hiddenDraft && `${t('tournaments.settings.deciding.hiddenDraft')} (${t('tournaments.settings.values.seconds', { value: d.hiddenDraftDurationSeconds })})`,

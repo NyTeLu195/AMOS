@@ -57,6 +57,8 @@ Generated from source (`*Errors` / `ErrorCodes` classes). Every API error respon
 | `BRACKET_NODE_HAS_MATCH` | CompetitionErrors | `src/backend/Amos.Modules.Competition/Domain/CompetitionErrors.cs` |
 | `BRACKET_NODE_LOCKED` | CompetitionErrors | `src/backend/Amos.Modules.Competition/Domain/CompetitionErrors.cs` |
 | `BRACKET_TOO_MANY_TEAMS` | CompetitionErrors | `src/backend/Amos.Modules.Competition/Domain/CompetitionErrors.cs` |
+| `SWISS_TEAM_FINISHED` | CompetitionErrors | `src/backend/Amos.Modules.Competition/Domain/CompetitionErrors.cs` |
+| `BRACKET_BEST_OF_INVALID` | CompetitionErrors | `src/backend/Amos.Modules.Competition/Domain/CompetitionErrors.cs` |
 | `INCIDENT_NOT_FOUND` | DisciplineErrors | `src/backend/Amos.Modules.Discipline/Application/DisciplineServices.cs` |
 | `INCIDENT_INVALID_TRANSITION` | DisciplineErrors | `src/backend/Amos.Modules.Discipline/Application/DisciplineServices.cs` |
 | `VIOLATION_NOT_FOUND` | DisciplineErrors | `src/backend/Amos.Modules.Discipline/Application/DisciplineServices.cs` |

@@ -364,6 +364,10 @@ namespace Amos.Host.Persistence.Migrations
                     b.Property<bool>("AutoProgression")
                         .HasColumnType("bit");
 
+                    b.Property<string>("BracketBestOfJson")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<int?>("QualifiedCount")
                         .HasColumnType("int");
 
@@ -372,6 +376,15 @@ namespace Amos.Host.Persistence.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<int?>("SwissDecisiveBestOf")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SwissLossesToEliminate")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SwissWinsToAdvance")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2(3)");

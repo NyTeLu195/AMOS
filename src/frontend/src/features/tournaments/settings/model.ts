@@ -99,6 +99,7 @@ export function validateSettings(merged: MatchSettings): SettingsErrors {
   const dg = merged.decidingGame;
   if (!inRange(dg.hiddenDraftDurationSeconds, 5, 3600)) e.decidingGame = { key: 'decidingDuration', params: { min: 5, max: 3600 } };
   else if (dg.draftSequence && !sequenceStats(dg.draftSequence).valid) e.decidingGame = { key: 'sequence' };
+  else if (dg.minimumBestOf != null && ![3, 5, 7].includes(dg.minimumBestOf)) e.decidingGame = { key: 'decidingMinimumBestOf' };
   const sub = [merged.maxSubstitutionsPerGame, merged.maxSubstitutionsPerMatch];
   if (sub.some((v) => v !== null && (!Number.isInteger(v) || v < 0))) e.substitutions = { key: 'nonNegative' };
   const r = merged.ranking;

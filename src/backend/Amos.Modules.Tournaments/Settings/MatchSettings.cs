@@ -12,13 +12,18 @@ public enum StatisticRequirement { Disabled, Optional, Required }
 /// <summary>One step of the configured Ban/Pick order.</summary>
 public sealed record DraftStep(int Phase, DraftSide Side, DraftActionType Action);
 
+/// <param name="MinimumBestOf">
+/// Deciding game rules apply only to series of at least this Best Of (e.g. 7 = only game 7 of a BO7 resets
+/// Global Ban/Pick; the deciding games of BO3/BO5 keep the normal rules). Null = every Best Of.
+/// </param>
 public sealed record DecidingGameSettings(
     bool IgnoreGlobalBanPick,
     bool AllowMirrorPick,
     bool HiddenDraft,
     int HiddenDraftDurationSeconds,
     IReadOnlyList<DraftStep>? DraftSequence,
-    IReadOnlyList<Guid>? AvailableHeroIds);
+    IReadOnlyList<Guid>? AvailableHeroIds,
+    int? MinimumBestOf = null);
 
 /// <summary>Ranking points by exact score for one Best Of (§32). Example only; never applied implicitly.</summary>
 public sealed record ScorePointsRule(int BestOf, int WinnerGames, int LoserGames, decimal WinnerPoints, decimal LoserPoints);
@@ -92,6 +97,9 @@ public sealed record MatchSettings(
     RankingSettings Ranking)
 {
     public bool UnlimitedSubstitutions => MaxSubstitutionsPerGame is null && MaxSubstitutionsPerMatch is null;
+
+    /// <summary>True when the deciding game of this series uses the Deciding Game rules (see <see cref="DecidingGameSettings.MinimumBestOf"/>).</summary>
+    public bool DecidingGameRulesApply => DecidingGame.MinimumBestOf is not { } min || BestOf >= min;
     public int WinsRequired => BestOf / 2 + 1;
 
     // Declared before TechnicalDefault: static initializers run in textual order.
@@ -137,6 +145,7 @@ public sealed record MatchSettings(
         if (DecidingGame.HiddenDraftDurationSeconds is < 5 or > 3600) Fail("decidingGame.hiddenDraftDurationSeconds");
         ValidateSequence(DraftSequence, "draftSequence");
         if (DecidingGame.DraftSequence is { } ds) ValidateSequence(ds, "decidingGame.draftSequence");
+        if (DecidingGame.MinimumBestOf is not (null or 3 or 5 or 7)) Fail("decidingGame.minimumBestOf");
         if (MaxSubstitutionsPerGame is < 0 || MaxSubstitutionsPerMatch is < 0) Fail("maxSubstitutions");
         if (GameStatistics.Keys.Any(k => !StatisticFields.All.Contains(k))) Fail("gameStatistics");
         if (Ranking.TieBreakers.Any(t => !TieBreakerCriteria.All.Contains(t)) || Ranking.TieBreakers.Distinct().Count() != Ranking.TieBreakers.Count) Fail("ranking.tieBreakers");

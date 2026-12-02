@@ -230,17 +230,33 @@ export interface PointAdjustmentRequest {
   reason: string;
 }
 
+/** Best Of per bracket round key: `UB-R1`, `LB-R1` (double elimination), `R1` (single elimination), `GF`. */
+export type BracketBestOfMap = Record<string, number>;
+
 export interface StageCompetitionSettingsDto {
   stageId: Guid;
   autoProgression: boolean;
   qualifiedCount: number | null;
   updatedAt: IsoDateTime | null;
   updatedBy: Guid | null;
+  /** Swiss "first to N": teams with this many match wins advance (no longer paired). */
+  swissWinsToAdvance: number | null;
+  /** Swiss: teams with this many match losses are eliminated. */
+  swissLossesToEliminate: number | null;
+  /** Swiss: Best Of suggested for decisive pairings (one win from advancing / one loss from elimination). */
+  swissDecisiveBestOf: number | null;
+  /** Best Of per bracket round, applied when bracket matches are created. */
+  bracketBestOf: BracketBestOfMap | null;
 }
 
+/** Every field is replaced on save (null clears it), so always send the current values. */
 export interface StageCompetitionSettingsRequest {
   autoProgression: boolean;
   qualifiedCount: number | null;
+  swissWinsToAdvance: number | null;
+  swissLossesToEliminate: number | null;
+  swissDecisiveBestOf: number | null;
+  bracketBestOf: BracketBestOfMap | null;
   reason: string;
 }
 
@@ -315,14 +331,22 @@ export interface SwissPairDto {
   teamB: TeamRef;
   isRematch: boolean;
   isFloat: boolean;
+  /** Suggested Best Of (decisive pairing); null = stage/season Best Of. */
+  bestOf: number | null;
 }
+
+export const SWISS_TEAM_STATUSES = ['Active', 'Advanced', 'Eliminated'] as const;
+export type SwissTeamStatus = (typeof SWISS_TEAM_STATUSES)[number];
 
 export interface SwissTeamRecordDto {
   team: TeamRef;
   matchWins: number;
+  matchLosses: number;
   gameDifference: number;
   seed: number | null;
   hadBye: boolean;
+  /** Advanced / Eliminated teams are no longer paired. */
+  status: SwissTeamStatus;
 }
 
 export interface SwissPreviewDto {
@@ -338,7 +362,8 @@ export interface SwissPreviewDto {
 export interface SwissApplyRequest {
   groupId: Guid | null;
   round: number;
-  pairings: { teamAId: Guid; teamBId: Guid }[];
+  /** bestOf null = stage/season Best Of. */
+  pairings: { teamAId: Guid; teamBId: Guid; bestOf: number | null }[];
   byeTeamId: Guid | null;
   allowRematches: boolean;
   reason: string;

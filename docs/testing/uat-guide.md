@@ -158,3 +158,25 @@ công bố. Tạo giai đoạn vòng tròn (Competition Engine) cho 4 đội, si
 | Mức độ | Nghiêm trọng / Cao / Trung bình / Thấp |
 
 Mã lỗi hiển thị (ví dụ `MATCH_ANOTHER_ACTIVE`) tra trong `docs/api/error-codes.md`. Kèm thời điểm để đội kỹ thuật đối chiếu log.
+
+## 5. Giải AIC 2026 (dữ liệu thật trên UAT)
+
+Nhập bằng `deploy/uat/import_tournament.py --spec .local/aic2026.json --team-accounts --referees <trọng tài>`
+(file spec chỉ chứa tên đội, tên thi đấu, vị trí, quốc tịch – lấy từ sheet `AIC 2026` và Liquipedia; **không** chứa
+tài khoản/mật khẩu game của file Excel nguồn).
+
+| Mục | Cấu hình trong hệ thống |
+|---|---|
+| Đội | 16 đội (SGP, FPL, BME, BOX, BRU, FS, EA, TEN, ANK, DCG, FW, HKA, BMG, ONE, KOG, SLX), 101 tuyển thủ, dự bị đánh dấu Substitute; mỗi đội 1 tài khoản Team `aic2026_<tag>` |
+| Mùa giải `AIC26` | BO3, **Global Ban/Pick bật** (tướng một đội đã chọn ở ván trước trong trận thì đội đó không dùng lại), ván quyết định: chỉ áp dụng cho **BO7** → ván 7 mở lại toàn bộ tướng, cấm/chọn bình thường (không hidden, không mirror) |
+| Tướng bị cấm toàn giải | **Volkath** (Volkart) |
+| Giai đoạn `Swiss Stage` | BO3, chạm 3 thắng đi tiếp / 3 thua bị loại, trận quyết định (một đội còn 1 thắng hoặc 1 thua) **BO5**, lấy **8 đội** |
+| Giai đoạn `Playoffs` | Nhánh thắng/nhánh thua, mặc định **BO7**; **UB tứ kết (`UB-R1`) và LB vòng 1 (`LB-R1`) BO5**; tự động đưa đội sang trận kế tiếp |
+| Round 1 | 8 trận theo lịch 3–4/12/2026 (13:00, 15:00, 17:00, 19:00 ICT), BO3 |
+
+**UAT-23 – Vận hành Swiss AIC**: sau mỗi vòng, Competition Engine → Swiss → Xem trước vòng kế: kiểm tra W-L, trạng thái
+(Đi tiếp/Bị loại), cặp quyết định gợi ý BO5 → Áp dụng → đặt giờ thi đấu.
+**UAT-24 – Playoffs**: khi Swiss xong, Bảng xếp hạng Swiss có 8 đội Qualified → Playoffs → tạo nhánh với hạt giống theo
+thứ hạng → trận UB-R1/LB-R1 là BO5, các vòng sau BO7.
+**UAT-25 – Global Ban/Pick & ván 7**: trong một trận BO7, đội chọn lại tướng đã dùng ở ván trước bị chặn; ở ván 7 (3–3) chọn lại được.
+Trận BO5 2–2: ván 5 vẫn áp dụng Global Ban/Pick. Volkath không chọn/cấm được ở mọi trận.

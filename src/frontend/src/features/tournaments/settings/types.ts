@@ -63,6 +63,11 @@ export interface DecidingGameSettings {
   draftSequence: DraftStep[] | null;
   /** null = same hero pool as the other games. */
   availableHeroIds: Guid[] | null;
+  /**
+   * The deciding-game rules apply only when the series Best Of is at least this value (3, 5 or 7);
+   * null/absent = every Best Of.
+   */
+  minimumBestOf?: number | null;
 }
 
 export interface ScorePointsRule {
@@ -157,6 +162,7 @@ export const TECHNICAL_DEFAULT: MatchSettings = {
     hiddenDraftDurationSeconds: 60,
     draftSequence: null,
     availableHeroIds: null,
+    minimumBestOf: null,
   },
   availableHeroIds: null,
   disabledHeroIds: [],

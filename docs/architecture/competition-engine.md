@@ -88,6 +88,23 @@ Generated matches follow the manual scheduling rules (`{SeasonCode}-M###`, teams
   `BRACKET_RESULT_CHANGED_DOWNSTREAM_LOCKED` warning + `bracket.warning` event. Not-yet-started matches get their teams
   updated (audited).
 
+## Format rules (added for AIC-style formats)
+
+Stage competition settings (`PUT /api/competition/stages/{id}/settings`):
+
+| Setting | Effect |
+|---|---|
+| `swissWinsToAdvance` / `swissLossesToEliminate` | Swiss "first to N": teams reaching N wins (Advanced) or N losses (Eliminated) are excluded from pairing; apply rejects them (`SWISS_TEAM_FINISHED`). Preview shows W-L and status |
+| `swissDecisiveBestOf` | Suggested Best Of of a pairing where a team is one win from advancing or one loss from elimination (e.g. BO5); others keep the stage Best Of. Apply accepts `bestOf` per pairing |
+| `bracketBestOf` | Best Of per bracket round key – `UB-R{n}`, `LB-R{n}` (double elimination), `R{n}` (single), `GF` – applied when bracket matches are created (`BRACKET_BEST_OF_INVALID` for unknown keys/values) |
+
+Match settings: `decidingGame.minimumBestOf` (3/5/7/null) – deciding-game rules (ignore Global Ban/Pick, mirror pick,
+hidden draft, own sequence/hero pool) apply only to series of at least that Best Of. AIC 2026: `7` → only game 7 of
+a BO7 resets Global Ban/Pick; deciding games of BO3/BO5 keep Global Ban/Pick.
+
+End-to-end: `tests/e2e/smoke_format_swiss_playoffs.py` (16 teams, 5 Swiss rounds with 0/0/4/6/3 decisive BO5 pairings,
+8 qualified, double elimination UB-R1/LB-R1 BO5, all other rounds BO7, to the Grand Final). Unit: `FormatRulesTests`.
+
 ## API (`/api/competition`)
 
 | Method | Route | Permission |

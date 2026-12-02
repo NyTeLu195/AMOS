@@ -1,3 +1,4 @@
+using Amos.Modules.Competition.Domain.Engine;
 using Amos.BuildingBlocks.Auditing;
 using Amos.BuildingBlocks.Errors;
 using Amos.BuildingBlocks.Persistence;
@@ -14,8 +15,16 @@ public sealed record PointAdjustmentRequest(Guid TeamId, Guid? StageId, decimal 
 public sealed record PointAdjustmentDto(Guid Id, Guid SeasonId, Guid? StageId, TeamRef Team, decimal Points, string Reason, Guid? CreatedBy,
     DateTime CreatedAt, DateTime? RevokedAt, Guid? RevokedBy, string? RevokeReason);
 
-public sealed record StageCompetitionSettingsDto(Guid StageId, bool AutoProgression, int? QualifiedCount, DateTime? UpdatedAt, Guid? UpdatedBy);
-public sealed record StageCompetitionSettingsRequest(bool AutoProgression, int? QualifiedCount, string Reason);
+public sealed record StageCompetitionSettingsDto(Guid StageId, bool AutoProgression, int? QualifiedCount, DateTime? UpdatedAt, Guid? UpdatedBy,
+    int? SwissWinsToAdvance = null, int? SwissLossesToEliminate = null, int? SwissDecisiveBestOf = null,
+    IReadOnlyDictionary<string, int>? BracketBestOf = null);
+/// <param name="SwissWinsToAdvance">Swiss "first to N wins" (null = no limit).</param>
+/// <param name="SwissLossesToEliminate">Swiss "N losses eliminated" (null = no limit).</param>
+/// <param name="SwissDecisiveBestOf">Best Of suggested for decisive Swiss pairings.</param>
+/// <param name="BracketBestOf">Best Of per bracket round key (UB-R1, LB-R1, GF, R1…).</param>
+public sealed record StageCompetitionSettingsRequest(bool AutoProgression, int? QualifiedCount, string Reason,
+    int? SwissWinsToAdvance = null, int? SwissLossesToEliminate = null, int? SwissDecisiveBestOf = null,
+    IReadOnlyDictionary<string, int>? BracketBestOf = null);
 
 /// <summary>
 /// Ranking Point Adjustments (§32, §34): stored separately from results and penalty deductions, reasoned,
@@ -99,18 +108,26 @@ public sealed class RankingAdjustmentService(
         var season = await access.SeasonAsync(stage.SeasonId, ct);
         await access.EnsureCanViewAsync(season.TournamentId, ct);
         var s = await access.StageSettingsAsync(stageId, ct);
-        return new StageCompetitionSettingsDto(stageId, s?.AutoProgression ?? false, s?.QualifiedCount, s?.UpdatedAt, s?.UpdatedBy);
+        return ToSettingsDto(stageId, s);
     }
+
+    private static StageCompetitionSettingsDto ToSettingsDto(Guid stageId, StageCompetitionSettings? s) =>
+        new(stageId, s?.AutoProgression ?? false, s?.QualifiedCount, s?.UpdatedAt, s?.UpdatedBy, s?.SwissWinsToAdvance, s?.SwissLossesToEliminate,
+            s?.SwissDecisiveBestOf, s is null ? null : FormatRules.ParseBracketBestOf(s.BracketBestOfJson));
 
     public async Task<StageCompetitionSettingsDto> UpdateStageSettingsAsync(Guid stageId, StageCompetitionSettingsRequest r, CancellationToken ct)
     {
         currentUser.RequirePermission(Permissions.CompetitionManage);
         var reason = Guard.Reason(r.Reason);
         if (r.QualifiedCount is < 0 or > 1024) throw new ValidationException(ErrorCodes.FieldInvalid, new Dictionary<string, object?> { ["field"] = "qualifiedCount" });
+        if (r.SwissWinsToAdvance is < 1 or > 20) throw new ValidationException(ErrorCodes.FieldInvalid, new Dictionary<string, object?> { ["field"] = "swissWinsToAdvance" });
+        if (r.SwissLossesToEliminate is < 1 or > 20) throw new ValidationException(ErrorCodes.FieldInvalid, new Dictionary<string, object?> { ["field"] = "swissLossesToEliminate" });
+        if (!FormatRules.IsValidBestOf(r.SwissDecisiveBestOf)) throw new ValidationException(ErrorCodes.FieldInvalid, new Dictionary<string, object?> { ["field"] = "swissDecisiveBestOf" });
+        if (!FormatRules.IsValidBracketBestOf(r.BracketBestOf)) throw new ValidationException(CompetitionErrors.BracketBestOfInvalid);
         var stage = await access.StageAsync(stageId, ct);
         var season = await access.SeasonAsync(stage.SeasonId, ct);
         var s = await db.Set<StageCompetitionSettings>().FirstOrDefaultAsync(x => x.StageId == stageId, ct);
-        var old = s is null ? null : new { s.AutoProgression, s.QualifiedCount };
+        var old = s is null ? null : new { s.AutoProgression, s.QualifiedCount, s.SwissWinsToAdvance, s.SwissLossesToEliminate, s.SwissDecisiveBestOf, s.BracketBestOfJson };
         if (s is null)
         {
             s = new StageCompetitionSettings { StageId = stageId };
@@ -118,9 +135,13 @@ public sealed class RankingAdjustmentService(
         }
         s.AutoProgression = r.AutoProgression;
         s.QualifiedCount = r.QualifiedCount;
+        s.SwissWinsToAdvance = r.SwissWinsToAdvance;
+        s.SwissLossesToEliminate = r.SwissLossesToEliminate;
+        s.SwissDecisiveBestOf = r.SwissDecisiveBestOf;
+        s.BracketBestOfJson = r.BracketBestOf is { Count: > 0 } map ? System.Text.Json.JsonSerializer.Serialize(map) : null;
         s.UpdatedAt = clock.UtcNow;
         s.UpdatedBy = currentUser.UserId;
-        audit.Log(AuditActions.RankingConfiguration, nameof(StageCompetitionSettings), stageId, old, new { r.AutoProgression, r.QualifiedCount }, reason,
+        audit.Log(AuditActions.RankingConfiguration, nameof(StageCompetitionSettings), stageId, old, new { r.AutoProgression, r.QualifiedCount, r.SwissWinsToAdvance, r.SwissLossesToEliminate, r.SwissDecisiveBestOf, r.BracketBestOf }, reason,
             new AuditScope(season.TournamentId));
 
         await db.InTransactionAsync(async () =>
@@ -131,7 +152,7 @@ public sealed class RankingAdjustmentService(
             foreach (var table in tables) await standings.RecalculateTableAsync(table, await standings.EntriesAsync(table.Id, true, ct), ct);
             await db.SaveChangesAsync(ct);
         }, ct);
-        return new StageCompetitionSettingsDto(stageId, s.AutoProgression, s.QualifiedCount, s.UpdatedAt, s.UpdatedBy);
+        return ToSettingsDto(stageId, s);
     }
 
     private static PointAdjustmentDto ToDto(RankingPointAdjustment a, IReadOnlyDictionary<Guid, TeamInfo> teams) =>
