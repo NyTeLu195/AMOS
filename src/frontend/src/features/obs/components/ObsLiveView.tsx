@@ -275,7 +275,7 @@ function ObsBoard({ snapshot, receivedAt, changes }: { snapshot: LiveSnapshot; r
       <div className="obs-main">
         <section className="obs-panel">
           <div className="obs-panel__title">{t('matches.globalBanPick.title')}</div>
-          <GlobalBanPickPanel globalBanPick={snapshot.globalBanPick} match={match} catalog={catalog} showAvailable={snapshot.globalBanPick.enabled} />
+          <GlobalBanPickPanel globalBanPick={snapshot.globalBanPick} match={match} catalog={catalog} showAvailable={snapshot.globalBanPick.enabled} planned={snapshot.settingsSource === 'Planned'} settings={snapshot.settings} gameNumber={snapshot.games.find((x) => x.id === snapshot.currentGameId)?.gameNumber ?? null} />
         </section>
         <section className="obs-panel">
           <div className="obs-panel__title">{t('obs.changes.title')}</div>

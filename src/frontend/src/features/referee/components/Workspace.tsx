@@ -196,7 +196,7 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
           )}
           {snapshot.settings && (
             <Card title={t('matches.globalBanPick.title')}>
-              <GlobalBanPickPanel globalBanPick={snapshot.globalBanPick} match={m} catalog={catalog} />
+              <GlobalBanPickPanel globalBanPick={snapshot.globalBanPick} match={m} catalog={catalog} planned={snapshot.settingsSource === 'Planned'} settings={snapshot.settings} gameNumber={snapshot.games.find((x) => x.id === snapshot.currentGameId)?.gameNumber ?? null} />
             </Card>
           )}
         </div>

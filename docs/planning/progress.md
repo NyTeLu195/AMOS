@@ -1,5 +1,13 @@
 # PROGRESS
 
+## 2026-12-02 (chiều) – Global Ban/Pick dễ kiểm tra
+
+- Lỗi hiển thị: trận chưa "Chuẩn bị" hiện "Global Ban/Pick: Tắt" và không có tướng bị khóa (màn hình chỉ đọc cấu hình chốt lúc Prepare). Nay hiển thị cấu hình sẽ được chốt (Trận > Giai đoạn > Mùa > Mặc định, kèm tướng khóa theo giải), gắn nhãn "Dự kiến". Luật Draft trước đó vẫn đúng.
+- Khung Global Ban/Pick (OBS, đội tuyển, trọng tài) dạng checklist: trạng thái ván hiện tại, quy tắc ván mở lại tướng theo BO, danh sách tướng từng đội không được chọn (ảnh + tên, sắp xếp), tướng khóa toàn giải, nút sao chép danh sách.
+- E2E thể thức kiểm tra thêm: trận chưa chuẩn bị hiển thị Global Ban/Pick bật + tướng bị khóa.
+
+---
+
 ## 2026-12-02 (chiều) – Theo dõi mùa giải, roster, logo
 
 | Hạng mục | Kết quả |

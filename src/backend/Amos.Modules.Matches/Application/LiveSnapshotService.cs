@@ -22,7 +22,8 @@ public sealed class LiveSnapshotService(
     ITournamentDirectory tournaments,
     ICurrentUser currentUser,
     IClock clock,
-    IDataFreshnessProvider freshness)
+    IDataFreshnessProvider freshness,
+    Amos.Modules.Tournaments.IMatchSettingsResolver settingsResolver)
 {
     public async Task<object> GetAsync(Guid matchId, CancellationToken ct)
     {
@@ -30,7 +31,12 @@ public sealed class LiveSnapshotService(
         var viewer = await access.ResolveViewerAsync(match, ct);
         var now = clock.UtcNow;
         var summary = (await schedule.ToDtosAsync([match], ct))[0];
-        var settings = match.SettingsSnapshotJson is null ? null : MatchAccess.Settings(match);
+        // Prepared: the settings frozen at preparation. Not prepared yet: the effective configuration that preparation will
+        // freeze (Match > Stage > Season > System Default, tournament-disabled heroes merged) – shown as "Planned".
+        var settingsSource = match.SettingsSnapshotJson is null ? "Planned" : "Snapshot";
+        var settings = match.SettingsSnapshotJson is null
+            ? await settingsResolver.ResolveAsync(match.SeasonId, match.StageId, SettingsJson.Deserialize<SettingsOverride>(match.SettingsOverrideJson), ct)
+            : MatchAccess.Settings(match);
 
         var games = await db.Set<Game>().AsNoTracking().Where(g => g.MatchId == matchId).OrderBy(g => g.GameNumber).ToListAsync(ct);
         var gameIds = games.Select(g => g.Id).ToList();
@@ -118,6 +124,7 @@ public sealed class LiveSnapshotService(
         {
             serverTime = now,
             dataFreshness,
+            settingsSource,
             viewer = new { role = viewer.Role.ToString(), viewer.TeamId },
             match = summary,
             settings = settings is null ? null : new

@@ -129,7 +129,7 @@ export function TeamMatchRoom({ snapshot, teamId, receivedAt, canAct, roster, ro
       </div>
 
       <Card title={t('matches.globalBanPick.title')}>
-        <GlobalBanPickPanel globalBanPick={snapshot.globalBanPick} match={match} catalog={catalog} showAvailable={snapshot.globalBanPick.enabled} />
+        <GlobalBanPickPanel globalBanPick={snapshot.globalBanPick} match={match} catalog={catalog} showAvailable={snapshot.globalBanPick.enabled} planned={snapshot.settingsSource === 'Planned'} settings={snapshot.settings} gameNumber={snapshot.games.find((x) => x.id === snapshot.currentGameId)?.gameNumber ?? null} />
       </Card>
 
       <Card title={t('matches.results.title')} flush>

@@ -694,6 +694,8 @@ export interface LiveSnapshot {
   serverTime: IsoDateTime;
   /** null = data is authoritative on this server (Local Server, Standalone, or a Cloud tournament not checked out). */
   dataFreshness: DataFreshness | null;
+  /** Snapshot = settings frozen at preparation; Planned = match not prepared yet, current effective configuration. */
+  settingsSource?: 'Planned' | 'Snapshot';
   viewer: LiveViewer;
   match: MatchSummaryDto;
   /** null before Prepare Match (no configuration snapshot yet). */

@@ -69,6 +69,16 @@ def main():
         admin.post("/api/discipline/penalties", {"seasonId": s["id"], "violationId": None, "penaltyType": "Walkover", "targetType": "Team",
                    "targetId": loser, "scope": "Match", "parameters": {"matchId": match["id"]}, "reason": R, "effectiveAt": None, "expiredAt": None})
 
+    print("Settings shown before preparation")
+    probe = admin.post("/api/matches", {"seasonId": s["id"], "teamAId": teams[0], "teamBId": teams[1], "bestOf": None, "stageId": swiss["id"], "groupId": None,
+                                        "round": 99, "scheduledStartTime": None, "matchOrder": 99, "code": None, "bracketPosition": None, "assignedRefereeId": None,
+                                        "description": "probe", "kind": "Friendly", "settings": None})
+    live = admin.get(f"/api/matches/{probe['id']}/live")
+    g = live["globalBanPick"]
+    check(live.get("settingsSource") == "Planned" and g["enabled"] and banned["id"] in g["disabledHeroIds"],
+          "unprepared match shows the configured Global Ban/Pick (on) and the tournament-disabled hero")
+    admin.post(f"/api/matches/{probe['id']}/cancel", {"reason": R}, expect=None)
+
     print("Swiss stage")
     expected_decisive = {1: 0, 2: 0, 3: 4, 4: 6, 5: 3}  # decisive pairings per round for 16 teams, first to 3
     for rnd in range(1, 6):
