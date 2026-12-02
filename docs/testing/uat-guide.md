@@ -119,6 +119,13 @@ Cần 4 người/máy: Trọng tài (`ref1…`), Đội PHX, Đội TGR (đã đ
   bấm xong khung biến mất trên mọi máy của đội đó. OBS cũng nhận thông báo cần xác nhận. Trọng tài: khung "Xác nhận đã
   nhận thông tin (OBS & đội)" hiển thị từng tài khoản đã/chưa xác nhận. Đội tự đổi thì không nhận yêu cầu xác nhận.
 
+**UAT-12b – Bổ sung thống kê sau khi kết thúc ván**
+1. Kết thúc một ván mà **không nhập K/D/A** (hoặc nhập thiếu).
+2. Ở Bàn trọng tài, bảng "Các ván đấu" → nút **Bổ sung / sửa thống kê** của ván đó; nhập K/D/A, MVP, ghi lý do → **Lưu thống kê**.
+- Mong đợi: form điền sẵn số liệu đã nhập; không đổi được đội thắng; thiếu lý do thì không lưu được; sau khi lưu, phần
+  "Thống kê · Ván N" hiện số mới trên mọi máy (OBS, đội nếu trận còn diễn ra); làm được cả khi trận đã kết thúc; Nhật ký
+  kiểm toán có dòng "Sửa thống kê ván" kèm lý do và giá trị cũ/mới.
+
 **UAT-11 – Global Ban/Pick**
 1. Ở Game 2, thử cho PHX chọn lại tướng PHX đã chọn ở Game 1.
 - Mong đợi: bị chặn với thông báo Global Ban/Pick; TGR vẫn được chọn tướng đó.

@@ -132,6 +132,7 @@ public static class AuditActions
     public const string RefereeOverride = "Referee.Override";
     public const string Approval = "Approval";
     public const string GameResult = "Game.Result";
+    public const string GameStatisticsEdit = "Game.StatisticsEdit";
     public const string ResultModification = "Result.Modification";
     public const string Remake = "Game.Remake";
     public const string Incident = "Incident";

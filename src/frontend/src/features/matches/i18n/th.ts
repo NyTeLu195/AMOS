@@ -252,6 +252,7 @@ export const th: MatchesMessages = {
       deathsShort: 'D',
       assistsShort: 'A',
       noKda: 'ยังไม่ได้กรอก K/D/A ของผู้เล่น',
+      editStatistics: 'เพิ่ม / แก้ไขสถิติ',
       showScreenshot: 'แสดงภาพหน้าจอ',
       hideScreenshot: 'ซ่อนภาพหน้าจอ',
       openScreenshot: 'เปิดขนาดเต็มในแท็บใหม่',

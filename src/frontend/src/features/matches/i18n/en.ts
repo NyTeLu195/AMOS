@@ -253,6 +253,7 @@ export const en = {
       deathsShort: 'D',
       assistsShort: 'A',
       noKda: 'No player K/D/A entered.',
+      editStatistics: 'Supplement / correct statistics',
       showScreenshot: 'Show screenshot',
       hideScreenshot: 'Hide screenshot',
       openScreenshot: 'Open full size in a new tab',

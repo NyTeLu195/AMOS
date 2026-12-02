@@ -93,6 +93,8 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
   const roster = useMatchRosters(matchId);
   const [dialog, setDialog] = useState<DialogName>(null);
   const closeDialog = () => setDialog(null);
+  // Supplement / correct the statistics of a completed game (ids, so the dialog follows snapshot refreshes).
+  const [statsTarget, setStatsTarget] = useState<{ gameId: Guid; attemptId: Guid } | null>(null);
 
   const caps = {
     operate: hasPermission(Permissions.MatchesOperate),
@@ -137,6 +139,9 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
   const gates = computeGates({ snapshot, caps, activeMatchId: current.data, bothJoined });
   const prev = previousGame(snapshot);
   const penaltyDecision = !!game && !!prev && !!prev.officialResultSource && prev.officialResultSource !== 'Played' && gates.sideDecision.ok;
+  const canEditStats = caps.operate && ['InProgress', 'PendingFinalization', 'Completed'].includes(m.status);
+  const statsGame = statsTarget ? snapshot.games.find((g) => g.id === statsTarget.gameId) : undefined;
+  const statsAttempt = statsGame?.attempts.find((a) => a.id === statsTarget?.attemptId);
 
   return (
     <div className="ref-workspace">
@@ -202,7 +207,13 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
 
           {snapshot.games.length > 0 && (
             <Card title={t('referee.games.title')}>
-              <GameResultsTable games={snapshot.games} match={m} gameStatistics={snapshot.settings?.gameStatistics} playerNames={names} />
+              <GameResultsTable
+                games={snapshot.games}
+                match={m}
+                gameStatistics={snapshot.settings?.gameStatistics}
+                playerNames={names}
+                onEditStatistics={canEditStats ? (g, a) => setStatsTarget({ gameId: g.id, attemptId: a.id }) : undefined}
+              />
               <AttemptHistory snapshot={snapshot} names={names} />
             </Card>
           )}
@@ -285,6 +296,9 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
           game={game}
           attempt={attempt}
         />
+      )}
+      {statsGame && statsAttempt && (
+        <EndGameDialog open mode="edit" onClose={() => setStatsTarget(null)} snapshot={snapshot} game={statsGame} attempt={statsAttempt} />
       )}
       {game && attempt && <RemakeDialog open={dialog === 'remake'} onClose={closeDialog} snapshot={snapshot} game={game} attempt={attempt} />}
       {game && <CreateOverrideDialog open={dialog === 'override'} onClose={closeDialog} snapshot={snapshot} game={game} gate={gates.createOverride} />}

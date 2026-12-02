@@ -66,6 +66,7 @@ export const zhHans: RefereeMessages = {
       matchEnded: '比赛已结束，两队账号已被登出。',
       draftSaved: 'BP 已保存。',
       gameEnded: '本局已结束。',
+      statisticsUpdated: '已更新对局统计。',
       prepared: '比赛已准备：比赛房间已开启。',
       assisted: '已代队伍完成确认。',
     },
@@ -182,6 +183,15 @@ export const zhHans: RefereeMessages = {
       message: 'BP 将成为正式数据。之后的修改需要提交变更申请（合规重赛除外）。',
       hiddenMessage: 'BP 将成为正式数据，并在隐藏 BP 计时结束前对队伍和 OBS 保持隐藏。',
       withWarnings: '部分位置违反比赛规则（仅警告）。',
+    },
+    editStats: {
+      title: '补充 / 修正统计 — 第 {{game}} 局',
+      info: '补充或修正已结束对局的统计。对局结果（胜方、比分）不变。变更会连同原因记录在审计日志中。',
+      winnerLocked: '此处无法更改胜方（请使用结果修改申请）。',
+      reason: '变更原因',
+      reasonRequired: '请输入补充 / 修正统计的原因。',
+      save: '保存统计',
+      currentScreenshot: '已保存的截图',
     },
     endGame: {
       title: '结束第 {{game}} 局',

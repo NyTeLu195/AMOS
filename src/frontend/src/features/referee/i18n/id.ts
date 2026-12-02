@@ -66,6 +66,7 @@ export const id: RefereeMessages = {
       matchEnded: 'Pertandingan selesai. Akun kedua tim telah dikeluarkan.',
       draftSaved: 'Draft disimpan.',
       gameEnded: 'Game diakhiri.',
+      statisticsUpdated: 'Statistik game diperbarui.',
       prepared: 'Pertandingan disiapkan: ruang pertandingan dibuka.',
       assisted: 'Konfirmasi untuk tim telah dimasukkan.',
     },
@@ -182,6 +183,15 @@ export const id: RefereeMessages = {
       message: 'Draft menjadi resmi. Perubahan selanjutnya memerlukan permintaan perubahan (kecuali remake yang sah).',
       hiddenMessage: 'Draft menjadi resmi. Draft tetap tersembunyi dari tim dan OBS sampai timer hidden draft berakhir.',
       withWarnings: 'Beberapa slot melanggar aturan kompetisi (Hanya Peringatan).',
+    },
+    editStats: {
+      title: 'Lengkapi / koreksi statistik — Game {{game}}',
+      info: 'Lengkapi atau koreksi statistik game yang sudah selesai. Hasil game (pemenang, skor) tidak berubah. Perubahan dicatat beserta alasannya.',
+      winnerLocked: 'Pemenang tidak dapat diubah di sini (gunakan permintaan perubahan hasil).',
+      reason: 'Alasan perubahan',
+      reasonRequired: 'Isi alasan melengkapi / mengoreksi statistik.',
+      save: 'Simpan statistik',
+      currentScreenshot: 'Tangkapan tersimpan',
     },
     endGame: {
       title: 'Akhiri Game {{game}}',

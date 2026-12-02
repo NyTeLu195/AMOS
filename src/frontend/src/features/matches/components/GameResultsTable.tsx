@@ -27,6 +27,18 @@ export interface GameResultsTableProps {
   gameStatistics?: GameStatisticsSettings | null;
   /** player id → name (snapshot lineups, rosters) for MVP and K/D/A rows. */
   playerNames?: Record<Guid, string>;
+  /**
+   * Referee: supplement / correct the statistics of a played game (PUT /api/games/{id}/statistics). Offered for
+   * completed games whose official attempt was played; omit to hide the action.
+   */
+  onEditStatistics?: (game: LiveGame, attempt: LiveAttempt) => void;
+}
+
+/** The completed official attempt of a played game (statistics can be supplemented / corrected), else null. */
+export function editableStatisticsAttempt(game: LiveGame): LiveAttempt | null {
+  if (game.status !== 'Completed' || !game.officialAttemptId) return null;
+  const attempt = game.attempts.find((a) => a.id === game.officialAttemptId);
+  return attempt?.status === 'Completed' ? attempt : null;
 }
 
 /** The attempt whose result / statistics count for the game (official one, else the latest completed one). */
@@ -42,7 +54,7 @@ function resultAttempt(game: LiveGame): LiveAttempt | null {
  * never as 0. Below the table, per played game: player K/D/A and — staff only, as returned by the server — the
  * result screenshot and referee notes.
  */
-export function GameResultsTable({ games, match, gameStatistics, playerNames }: GameResultsTableProps) {
+export function GameResultsTable({ games, match, gameStatistics, playerNames, onEditStatistics }: GameResultsTableProps) {
   const { t } = useTranslation();
   const labels = useMatchLabels();
   const fmt = useFormat();
@@ -149,6 +161,22 @@ export function GameResultsTable({ games, match, gameStatistics, playerNames }: 
         const s = statsOf(g);
         if (!s) return noGame;
         return s.mvpPlayerId ? name(s.mvpPlayerId) : notEntered;
+      },
+    });
+
+  if (onEditStatistics)
+    columns.push({
+      key: 'editStats',
+      header: '',
+      className: 'nowrap',
+      render: (g) => {
+        const attempt = editableStatisticsAttempt(g);
+        if (!attempt) return null;
+        return (
+          <Button size="sm" variant="ghost" icon="edit" onClick={() => onEditStatistics(g, attempt)}>
+            {t('matches.results.editStatistics')}
+          </Button>
+        );
       },
     });
 

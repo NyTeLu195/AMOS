@@ -102,6 +102,7 @@ export const en = {
       Referee_Override: 'Referee override',
       Approval: 'Approval',
       Game_Result: 'Game result',
+      Game_StatisticsEdit: 'Game statistics edit',
       Result_Modification: 'Result modification',
       Game_Remake: 'Remake',
       Incident: 'Incident',

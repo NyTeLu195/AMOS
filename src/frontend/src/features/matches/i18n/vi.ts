@@ -252,6 +252,7 @@ export const vi: MatchesMessages = {
       deathsShort: 'D',
       assistsShort: 'A',
       noKda: 'Chưa nhập K/D/A của tuyển thủ.',
+      editStatistics: 'Bổ sung / sửa thống kê',
       showScreenshot: 'Xem ảnh chụp',
       hideScreenshot: 'Ẩn ảnh chụp',
       openScreenshot: 'Mở kích thước đầy đủ trong thẻ mới',

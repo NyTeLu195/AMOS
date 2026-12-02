@@ -252,6 +252,7 @@ export const id: MatchesMessages = {
       deathsShort: 'D',
       assistsShort: 'A',
       noKda: 'K/D/A pemain belum diisi.',
+      editStatistics: 'Lengkapi / koreksi statistik',
       showScreenshot: 'Tampilkan tangkapan layar',
       hideScreenshot: 'Sembunyikan tangkapan layar',
       openScreenshot: 'Buka ukuran penuh di tab baru',

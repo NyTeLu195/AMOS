@@ -100,6 +100,7 @@ export const vi: AuditMessages = {
       Referee_Override: 'Trọng tài can thiệp',
       Approval: 'Phê duyệt',
       Game_Result: 'Kết quả ván đấu',
+      Game_StatisticsEdit: 'Sửa thống kê ván',
       Result_Modification: 'Chỉnh sửa kết quả',
       Game_Remake: 'Đấu lại',
       Incident: 'Sự cố',

@@ -20,6 +20,10 @@ public sealed record PlayerStatisticsInput(Guid PlayerId, int? Kills, int? Death
 public sealed record EndGameRequest(Guid WinnerTeamId, int? DurationSeconds, IReadOnlyList<TeamStatisticsInput>? Teams,
     IReadOnlyList<PlayerStatisticsInput>? Players, Guid? MvpPlayerId, string? ScreenshotPath, string? RefereeNotes);
 
+/// <summary>Supplement / correction of the statistics of a completed game (the result is unchanged); the reason is audited.</summary>
+public sealed record UpdateGameStatisticsRequest(int? DurationSeconds, IReadOnlyList<TeamStatisticsInput>? Teams,
+    IReadOnlyList<PlayerStatisticsInput>? Players, Guid? MvpPlayerId, string? ScreenshotPath, string? RefereeNotes, string Reason);
+
 public sealed record RemakeRequest(RemakeType Type, string Reason, DraftSide? TeamASide, IReadOnlyList<LineupEntry>? TeamALineup, IReadOnlyList<LineupEntry>? TeamBLineup);
 
 /// <summary>Referee decision on the next game's side selection after a penalty Game Loss (§24, §31.5).</summary>
@@ -151,7 +155,7 @@ public sealed class MatchOperationsService(
         var attempt = await db.Set<GameAttempt>().FirstAsync(a => a.GameId == gameId && a.Status == AttemptStatus.InProgress, ct);
         if (attempt.DraftStatus != DraftStatus.Saved) throw new BusinessRuleException(MatchErrors.DraftNotSaved);
         var settings = MatchAccess.Settings(match);
-        await SaveStatisticsAsync(match, attempt, r, settings, ct);
+        await SaveStatisticsAsync(match, attempt, StatisticsOf(r), settings, ct);
 
         var now = clock.UtcNow;
         attempt.Status = AttemptStatus.Completed;
@@ -528,61 +532,100 @@ public sealed class MatchOperationsService(
     }
 
     // ------------------------------------------------------------------ Statistics (§23.1)
-    private async Task SaveStatisticsAsync(Match match, GameAttempt attempt, EndGameRequest r, MatchSettings settings, CancellationToken ct)
+    private static GameStatisticsData StatisticsOf(EndGameRequest r) =>
+        new(r.DurationSeconds, r.Teams, r.Players, r.MvpPlayerId, r.ScreenshotPath, r.RefereeNotes);
+
+    /// <summary>Validates the statistics against the match settings and writes them (insert or update in place).</summary>
+    private async Task SaveStatisticsAsync(Match match, GameAttempt attempt, GameStatisticsData r, MatchSettings settings, CancellationToken ct)
     {
-        var req = settings.GameStatistics;
-        StatisticRequirement Req(string field) => req.GetValueOrDefault(field, StatisticRequirement.Optional);
-        void Check(string field, bool provided)
-        {
-            var rq = Req(field);
-            if (rq == StatisticRequirement.Required && !provided)
-                throw new BusinessRuleException(MatchErrors.StatisticRequired, new Dictionary<string, object?> { ["field"] = field });
-            if (rq == StatisticRequirement.Disabled && provided)
-                throw new BusinessRuleException(MatchErrors.StatisticDisabled, new Dictionary<string, object?> { ["field"] = field });
-        }
-        static bool NonNegative(params int?[] values) => values.All(v => v is null or >= 0);
-
-        var teams = r.Teams ?? [];
-        var players = r.Players ?? [];
-        if (teams.Any(t => t.TeamId != match.TeamAId && t.TeamId != match.TeamBId) || teams.Select(t => t.TeamId).Distinct().Count() != teams.Count)
-            throw new BusinessRuleException(MatchErrors.StatisticInvalid);
-        if (!NonNegative(r.DurationSeconds) || teams.Any(t => !NonNegative(t.TowersDestroyed, t.Kills, t.Gold, t.Objectives)) ||
-            players.Any(p => !NonNegative(p.Kills, p.Deaths, p.Assists)))
-            throw new BusinessRuleException(MatchErrors.StatisticInvalid);
-
-        bool AllTeams(Func<TeamStatisticsInput, int?> f) => teams.Count == 2 && teams.All(t => f(t) is not null);
-        bool AnyTeam(Func<TeamStatisticsInput, int?> f) => teams.Any(t => f(t) is not null);
-        Check(StatisticFields.Duration, r.DurationSeconds is not null);
-        Check(StatisticFields.TowersDestroyed, Req(StatisticFields.TowersDestroyed) == StatisticRequirement.Required ? AllTeams(t => t.TowersDestroyed) : AnyTeam(t => t.TowersDestroyed));
-        Check(StatisticFields.Kills, Req(StatisticFields.Kills) == StatisticRequirement.Required ? AllTeams(t => t.Kills) : AnyTeam(t => t.Kills));
-        Check(StatisticFields.Gold, Req(StatisticFields.Gold) == StatisticRequirement.Required ? AllTeams(t => t.Gold) : AnyTeam(t => t.Gold));
-        Check(StatisticFields.Objectives, Req(StatisticFields.Objectives) == StatisticRequirement.Required ? AllTeams(t => t.Objectives) : AnyTeam(t => t.Objectives));
-        Check(StatisticFields.Mvp, r.MvpPlayerId is not null);
-        Check(StatisticFields.ResultScreenshot, !string.IsNullOrWhiteSpace(r.ScreenshotPath));
-        Check(StatisticFields.RefereeNotes, !string.IsNullOrWhiteSpace(r.RefereeNotes));
-
         var lineup = await db.Set<AttemptLineup>().Where(l => l.AttemptId == attempt.Id).ToListAsync(ct);
-        var kdaRequired = Req(StatisticFields.PlayerKda) == StatisticRequirement.Required;
-        Check(StatisticFields.PlayerKda, kdaRequired
-            ? lineup.All(l => players.Any(p => p.PlayerId == l.PlayerId && p.Kills is not null && p.Deaths is not null && p.Assists is not null))
-            : players.Any(p => p.Kills is not null || p.Deaths is not null || p.Assists is not null));
-        if (players.Any(p => lineup.All(l => l.PlayerId != p.PlayerId)) || (r.MvpPlayerId is { } mvp && lineup.All(l => l.PlayerId != mvp)))
-            throw new BusinessRuleException(MatchErrors.StatisticInvalid);
+        var problem = GameStatisticsRules.Validate(settings.GameStatistics, match.TeamAId, match.TeamBId, lineup.Select(l => l.PlayerId).ToList(), r);
+        if (problem is not null)
+            throw new BusinessRuleException(problem.Code, problem.Field is null ? null : new Dictionary<string, object?> { ["field"] = problem.Field });
 
         // Values not entered stay null — distinct from 0; no fake statistics (§23.1).
+        var teams = r.Teams ?? [];
+        var players = r.Players ?? [];
+        var teamRows = await db.Set<TeamGameStatistics>().Where(x => x.AttemptId == attempt.Id).ToListAsync(ct);
         foreach (var t in teams)
-            db.Set<TeamGameStatistics>().Add(new TeamGameStatistics { AttemptId = attempt.Id, TeamId = t.TeamId, TowersDestroyed = t.TowersDestroyed, Kills = t.Kills, Gold = t.Gold, Objectives = t.Objectives });
-        foreach (var p in players)
-            db.Set<PlayerGameStatistics>().Add(new PlayerGameStatistics
-            {
-                AttemptId = attempt.Id, PlayerId = p.PlayerId, TeamId = lineup.First(l => l.PlayerId == p.PlayerId).TeamId,
-                Kills = p.Kills, Deaths = p.Deaths, Assists = p.Assists,
-            });
-        db.Set<AttemptResultDetails>().Add(new AttemptResultDetails
         {
-            AttemptId = attempt.Id, DurationSeconds = r.DurationSeconds, MvpPlayerId = r.MvpPlayerId,
-            ScreenshotPath = Guard.Optional(r.ScreenshotPath, "screenshotPath", 512), RefereeNotes = Guard.Optional(r.RefereeNotes, "refereeNotes", 4000),
-        });
+            var row = teamRows.FirstOrDefault(x => x.TeamId == t.TeamId);
+            if (row is null) db.Set<TeamGameStatistics>().Add(row = new TeamGameStatistics { AttemptId = attempt.Id, TeamId = t.TeamId });
+            (row.TowersDestroyed, row.Kills, row.Gold, row.Objectives) = (t.TowersDestroyed, t.Kills, t.Gold, t.Objectives);
+        }
+        db.Set<TeamGameStatistics>().RemoveRange(teamRows.Where(x => teams.All(t => t.TeamId != x.TeamId)));
+
+        var playerRows = await db.Set<PlayerGameStatistics>().Where(x => x.AttemptId == attempt.Id).ToListAsync(ct);
+        foreach (var p in players)
+        {
+            var row = playerRows.FirstOrDefault(x => x.PlayerId == p.PlayerId);
+            if (row is null) db.Set<PlayerGameStatistics>().Add(row = new PlayerGameStatistics { AttemptId = attempt.Id, PlayerId = p.PlayerId });
+            row.TeamId = lineup.First(l => l.PlayerId == p.PlayerId).TeamId;
+            (row.Kills, row.Deaths, row.Assists) = (p.Kills, p.Deaths, p.Assists);
+        }
+        db.Set<PlayerGameStatistics>().RemoveRange(playerRows.Where(x => players.All(p => p.PlayerId != x.PlayerId)));
+
+        var details = await db.Set<AttemptResultDetails>().FirstOrDefaultAsync(x => x.AttemptId == attempt.Id, ct);
+        if (details is null) db.Set<AttemptResultDetails>().Add(details = new AttemptResultDetails { AttemptId = attempt.Id });
+        details.DurationSeconds = r.DurationSeconds;
+        details.MvpPlayerId = r.MvpPlayerId;
+        details.ScreenshotPath = Guard.Optional(r.ScreenshotPath, "screenshotPath", 512);
+        details.RefereeNotes = Guard.Optional(r.RefereeNotes, "refereeNotes", 4000);
+    }
+
+    /// <summary>Current statistics of an attempt, for the audit trail of a correction.</summary>
+    private async Task<object> StatisticsAuditAsync(Guid attemptId, CancellationToken ct)
+    {
+        var details = await db.Set<AttemptResultDetails>().AsNoTracking().FirstOrDefaultAsync(x => x.AttemptId == attemptId, ct);
+        return new
+        {
+            durationSeconds = details?.DurationSeconds,
+            mvpPlayerId = details?.MvpPlayerId,
+            screenshotPath = details?.ScreenshotPath,
+            refereeNotes = details?.RefereeNotes,
+            teams = await db.Set<TeamGameStatistics>().AsNoTracking().Where(x => x.AttemptId == attemptId)
+                .Select(x => new { x.TeamId, x.TowersDestroyed, x.Kills, x.Gold, x.Objectives }).ToListAsync(ct),
+            players = await db.Set<PlayerGameStatistics>().AsNoTracking().Where(x => x.AttemptId == attemptId)
+                .Select(x => new { x.PlayerId, x.TeamId, x.Kills, x.Deaths, x.Assists }).ToListAsync(ct),
+        };
+    }
+
+    /// <summary>
+    /// Supplements / corrects the statistics of a game already played (K/D/A, MVP, duration, team statistics,
+    /// screenshot, notes) without touching its result. The whole statistics set is replaced and validated like at
+    /// End Game; the change is audited with the previous values and the reason (§23.1, §42).
+    /// </summary>
+    public async Task UpdateStatisticsAsync(Guid gameId, UpdateGameStatisticsRequest r, CancellationToken ct)
+    {
+        var game = await access.GetGameAsync(gameId, ct);
+        var match = await access.GetMatchAsync(game.MatchId, ct);
+        await access.EnsureCanOperateAsync(match, Permissions.MatchesOperate, ct);
+        if (match.Status is not (MatchStatus.InProgress or MatchStatus.PendingFinalization or MatchStatus.Completed))
+            throw new BusinessRuleException(MatchErrors.InvalidState, new Dictionary<string, object?> { ["status"] = match.Status.ToString() });
+        if (game.Status != GameStatus.Completed || game.OfficialAttemptId is not { } attemptId) throw new BusinessRuleException(MatchErrors.GameInvalidState);
+        var attempt = await access.GetAttemptAsync(attemptId, ct);
+        if (attempt.Status != AttemptStatus.Completed) throw new BusinessRuleException(MatchErrors.GameInvalidState);
+        var reason = Guard.NotBlank(r.Reason, "reason", 1000);
+
+        await db.InTransactionAsync(async () =>
+        {
+            var before = await StatisticsAuditAsync(attempt.Id, ct);
+            var towersBefore = await db.Set<TeamGameStatistics>().AsNoTracking().Where(x => x.AttemptId == attempt.Id)
+                .Select(x => new { x.TeamId, x.TowersDestroyed }).ToListAsync(ct);
+            var data = new GameStatisticsData(r.DurationSeconds, r.Teams, r.Players, r.MvpPlayerId, r.ScreenshotPath, r.RefereeNotes);
+            await SaveStatisticsAsync(match, attempt, data, MatchAccess.Settings(match), ct);
+            await db.SaveChangesAsync(ct);
+
+            audit.Log(AuditActions.GameStatisticsEdit, nameof(Game), game.Id, before, await StatisticsAuditAsync(attempt.Id, ct), reason,
+                new AuditScope(match.TournamentId, match.Id, game.Id));
+            // Towers destroyed is a standings tie-breaker: refresh the competition tables of a completed match.
+            var towersChanged = new[] { match.TeamAId, match.TeamBId }.Any(teamId =>
+                towersBefore.FirstOrDefault(x => x.TeamId == teamId)?.TowersDestroyed != (r.Teams ?? []).FirstOrDefault(x => x.TeamId == teamId)?.TowersDestroyed);
+            if (match.Status == MatchStatus.Completed && game.CountsForStatistics && towersChanged)
+                foreach (var observer in observers) await observer.OnOfficialResultChangedAsync(match.Id, ct);
+            access.PublishAll(match, MatchEvents.SnapshotInvalidated, new { matchId = match.Id, reason = "statistics" });
+            await db.SaveChangesAsync(ct);
+        }, ct);
     }
 
     private static TeamSnapshot Snapshot(TeamInfo t) => new(t.Id, t.Code, t.FullName, t.ShortName, t.LogoPath);

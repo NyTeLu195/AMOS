@@ -100,6 +100,7 @@ export const id: AuditMessages = {
       Referee_Override: 'Intervensi wasit',
       Approval: 'Persetujuan',
       Game_Result: 'Hasil game',
+      Game_StatisticsEdit: 'Edit statistik game',
       Result_Modification: 'Perubahan hasil',
       Game_Remake: 'Remake',
       Incident: 'Insiden',

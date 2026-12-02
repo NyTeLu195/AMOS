@@ -66,6 +66,7 @@ export const vi: RefereeMessages = {
       matchEnded: 'Trận đấu đã kết thúc. Tài khoản hai đội đã bị đăng xuất.',
       draftSaved: 'Đã lưu Ban/Pick.',
       gameEnded: 'Đã kết thúc ván.',
+      statisticsUpdated: 'Đã cập nhật thống kê ván.',
       prepared: 'Đã chuẩn bị trận: phòng thi đấu đã mở.',
       assisted: 'Đã nhập xác nhận giúp đội.',
     },
@@ -182,6 +183,15 @@ export const vi: RefereeMessages = {
       message: 'Ban/Pick trở thành dữ liệu chính thức. Thay đổi sau đó cần yêu cầu chỉnh sửa (trừ khi đấu lại hợp lệ).',
       hiddenMessage: 'Ban/Pick trở thành dữ liệu chính thức và vẫn được ẩn với các đội và OBS cho đến khi đồng hồ Ban/Pick ẩn kết thúc.',
       withWarnings: 'Một số lượt vi phạm quy tắc thi đấu (Chỉ cảnh báo).',
+    },
+    editStats: {
+      title: 'Bổ sung / sửa thống kê — Ván {{game}}',
+      info: 'Bổ sung hoặc sửa thống kê của ván đã kết thúc. Kết quả ván (đội thắng, tỉ số) không thay đổi. Thay đổi được ghi nhật ký kèm lý do.',
+      winnerLocked: 'Không đổi được đội thắng ở đây (dùng yêu cầu chỉnh sửa kết quả).',
+      reason: 'Lý do bổ sung / sửa',
+      reasonRequired: 'Hãy nhập lý do bổ sung / sửa thống kê.',
+      save: 'Lưu thống kê',
+      currentScreenshot: 'Ảnh đã lưu',
     },
     endGame: {
       title: 'Kết thúc Ván {{game}}',

@@ -252,6 +252,7 @@ export const zhHant: MatchesMessages = {
       deathsShort: '死',
       assistsShort: '助',
       noKda: '尚未填寫選手 K/D/A。',
+      editStatistics: '補充 / 修正統計',
       showScreenshot: '顯示截圖',
       hideScreenshot: '隱藏截圖',
       openScreenshot: '在新分頁中查看原圖',

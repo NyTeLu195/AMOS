@@ -1,5 +1,14 @@
 # PROGRESS
 
+## 2026-12-02 (tối) – Bổ sung / sửa thống kê sau khi kết thúc ván
+
+| Hạng mục | Kết quả |
+|---|---|
+| Bổ sung thống kê | Bàn trọng tài → bảng "Các ván đấu": nút **Bổ sung / sửa thống kê** cho từng ván đã chơi (kể cả khi trận đã kết thúc). Form điền sẵn số liệu đã có, đội thắng chỉ hiển thị, bắt buộc lý do; lưu ⇒ phòng trận/OBS cập nhật ngay, Audit `Game.StatisticsEdit` (ADR-042) |
+| Kiểm thử | Unit `GameStatisticsRulesTests` (10 ca) + Matches 53/53 PASS; E2E `smoke_game_statistics.py` PASS; `smoke_match_flow.py` PASS (End Game không đổi hành vi) |
+
+---
+
 ## 2026-12-02 (chiều) – Reset trận, đối thủ xác nhận đổi sân/người, sao lưu UAT
 
 | Hạng mục | Kết quả |

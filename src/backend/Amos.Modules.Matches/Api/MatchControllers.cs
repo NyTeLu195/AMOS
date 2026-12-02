@@ -120,6 +120,11 @@ public sealed class GamesController(MatchOperationsService operations) : AmosCon
     [RequirePermission(Permissions.MatchesOperate)]
     public async Task<IActionResult> End(Guid id, [FromBody] EndGameRequest r, CancellationToken ct) { await operations.EndGameAsync(id, r, ct); return NoContent(); }
 
+    /// <summary>Supplement / correct the statistics of a completed game (K/D/A, MVP, …); the result is unchanged.</summary>
+    [HttpPut("{id:guid}/statistics")]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public async Task<IActionResult> Statistics(Guid id, [FromBody] UpdateGameStatisticsRequest r, CancellationToken ct) { await operations.UpdateStatisticsAsync(id, r, ct); return NoContent(); }
+
     [HttpPost("{id:guid}/remake")]
     [RequirePermission(Permissions.MatchesRemake)]
     public async Task<object> Remake(Guid id, [FromBody] RemakeRequest r, CancellationToken ct) => new { attemptId = await operations.RemakeAsync(id, r, ct) };

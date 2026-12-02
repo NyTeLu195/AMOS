@@ -100,6 +100,7 @@ export const zhHant: AuditMessages = {
       Referee_Override: '裁判介入',
       Approval: '審核',
       Game_Result: '對局結果',
+      Game_StatisticsEdit: '修改對局統計',
       Result_Modification: '修改結果',
       Game_Remake: '重賽',
       Incident: '事件',

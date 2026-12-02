@@ -70,6 +70,7 @@ export const en = {
       matchEnded: 'Match completed. Team accounts have been signed out.',
       draftSaved: 'Draft saved.',
       gameEnded: 'Game ended.',
+      statisticsUpdated: 'Game statistics updated.',
       prepared: 'Match prepared: the match room is open.',
       assisted: 'Confirmation entered for the team.',
     },
@@ -186,6 +187,15 @@ export const en = {
       message: 'The draft becomes official. Later changes require a change request (except a valid remake).',
       hiddenMessage: 'The draft becomes official. It stays hidden from teams and OBS until the hidden draft timer has ended.',
       withWarnings: 'Some slots violate the competition rules (Warning Only).',
+    },
+    editStats: {
+      title: 'Supplement / correct statistics — Game {{game}}',
+      info: 'Supplement or correct the statistics of a completed game. The game result (winner, score) does not change. The change is audited with the reason.',
+      winnerLocked: 'The winner cannot be changed here (use a result change request).',
+      reason: 'Reason for the change',
+      reasonRequired: 'Enter the reason for supplementing / correcting the statistics.',
+      save: 'Save statistics',
+      currentScreenshot: 'Saved screenshot',
     },
     endGame: {
       title: 'End Game {{game}}',

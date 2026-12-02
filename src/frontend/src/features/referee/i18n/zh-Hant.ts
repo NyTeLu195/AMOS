@@ -66,6 +66,7 @@ export const zhHant: RefereeMessages = {
       matchEnded: '比賽已結束，兩隊帳號已被登出。',
       draftSaved: '禁選已儲存。',
       gameEnded: '本局已結束。',
+      statisticsUpdated: '已更新對局統計。',
       prepared: '比賽已準備：比賽房間已開啟。',
       assisted: '已代隊伍完成確認。',
     },
@@ -182,6 +183,15 @@ export const zhHant: RefereeMessages = {
       message: '禁選將成為正式資料。之後的修改需提出變更申請（合規重賽除外）。',
       hiddenMessage: '禁選將成為正式資料，並在隱藏禁選計時結束前對隊伍與 OBS 保持隱藏。',
       withWarnings: '部分欄位違反比賽規則（僅警告）。',
+    },
+    editStats: {
+      title: '補充 / 修正統計 — 第 {{game}} 局',
+      info: '補充或修正已結束對局的統計。對局結果（勝方、比分）不變。變更會連同原因記錄於稽核日誌。',
+      winnerLocked: '此處無法變更勝方（請使用結果修改申請）。',
+      reason: '變更原因',
+      reasonRequired: '請輸入補充 / 修正統計的原因。',
+      save: '儲存統計',
+      currentScreenshot: '已儲存的截圖',
     },
     endGame: {
       title: '結束第 {{game}} 局',

@@ -20,6 +20,7 @@ import {
   type StatisticField,
   type StatisticRequirement,
   type TeamStatisticsInput,
+  type UpdateGameStatisticsRequest,
 } from '@/features/matches';
 import { useRefereeCommand } from '../hooks';
 
@@ -46,10 +47,18 @@ export interface EndGameDialogProps {
   snapshot: LiveSnapshot;
   game: LiveGame;
   attempt: LiveAttempt;
+  /**
+   * end (default): End Game of the attempt in progress. edit: supplement / correct the statistics of a completed
+   * game — prefilled with what was entered, the winner is shown read-only and a reason is required (audited).
+   */
+  mode?: 'end' | 'edit';
 }
 
+const str = (v: number | null | undefined) => (v == null ? '' : String(v));
+
 /** End Game (§23): winner (required) + statistics per settings.gameStatistics (Disabled / Optional / Required). */
-export function EndGameDialog({ open, onClose, snapshot, game, attempt }: EndGameDialogProps) {
+export function EndGameDialog({ open, onClose, snapshot, game, attempt, mode = 'end' }: EndGameDialogProps) {
+  const editing = mode === 'edit';
   const { t } = useTranslation();
   const labels = useMatchLabels();
   const errorText = useErrorText();
@@ -71,24 +80,39 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt }: EndGam
   const [uploadError, setUploadError] = useState<unknown>(null);
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [reason, setReason] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    setWinner('');
-    setMinutes('');
-    setSeconds('');
-    setTeamStats({});
-    setKda({});
-    setMvp('');
-    setNotes('');
-    setScreenshot(null);
+    // Edit: start from the statistics entered so far (null = not entered stays empty).
+    const s = editing ? attempt.statistics : null;
+    setWinner(editing ? (game.officialWinnerTeamId ?? '') : '');
+    setMinutes(s?.durationSeconds != null ? String(Math.floor(s.durationSeconds / 60)) : '');
+    setSeconds(s?.durationSeconds != null ? String(s.durationSeconds % 60) : '');
+    setTeamStats(
+      Object.fromEntries(
+        (s?.teams ?? []).map((x) => [x.teamId, { towersDestroyed: str(x.towersDestroyed), kills: str(x.kills), gold: str(x.gold), objectives: str(x.objectives) }]),
+      ),
+    );
+    setKda(Object.fromEntries((s?.players ?? []).map((x) => [x.playerId, { kills: str(x.kills), deaths: str(x.deaths), assists: str(x.assists) }])));
+    setMvp(s?.mvpPlayerId ?? '');
+    setNotes(s?.refereeNotes ?? '');
+    setScreenshot(s?.screenshotPath ? { path: s.screenshotPath, name: t('referee.editStats.currentScreenshot') } : null);
     setUploadError(null);
     setTouched(false);
     setError(null);
-  }, [open, attempt.id]);
+    setReason('');
+    // Reset only when the dialog opens for an attempt, not on every snapshot refresh.
+  }, [open, attempt.id, editing]);
 
   const endGame = useRefereeCommand(m.id, (body: EndGameRequest) => matchesApi.endGame(game.id, body), 'referee.toast.gameEnded');
+  const updateStats = useRefereeCommand(
+    m.id,
+    (body: UpdateGameStatisticsRequest) => matchesApi.updateGameStatistics(game.id, body),
+    'referee.toast.statisticsUpdated',
+  );
+  const pending = editing ? updateStats.isPending : endGame.isPending;
 
   // ------------------------------------------------------------ build + validate
   const problems: string[] = [];
@@ -135,7 +159,8 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt }: EndGam
   if (on('ResultScreenshot')) need('ResultScreenshot', !!screenshot);
   if (on('RefereeNotes')) need('RefereeNotes', notes.trim() !== '');
   if (anyInvalid) problems.unshift(t('referee.endGame.invalidNumbers'));
-  const winnerMissing = !winner;
+  if (editing && !reason.trim()) problems.push(t('referee.editStats.reasonRequired'));
+  const winnerMissing = !editing && !winner;
 
   const body: EndGameRequest = {
     winnerTeamId: winner,
@@ -150,10 +175,13 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt }: EndGam
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
     setTouched(true);
-    if (winnerMissing || problems.length > 0 || endGame.isPending || uploading) return;
+    if (winnerMissing || problems.length > 0 || pending || uploading) return;
     setError(null);
     try {
-      await endGame.submit(body);
+      if (editing) {
+        const { winnerTeamId: _winner, ...stats } = body;
+        await updateStats.submit({ ...stats, reason: reason.trim() });
+      } else await endGame.submit(body);
       onClose();
     } catch (err) {
       setError(err);
@@ -192,21 +220,38 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt }: EndGam
     <Modal
       open={open}
       size="lg"
-      title={t('referee.endGame.title', { game: game.gameNumber })}
+      title={editing ? t('referee.editStats.title', { game: game.gameNumber }) : t('referee.endGame.title', { game: game.gameNumber })}
       onClose={onClose}
-      busy={endGame.isPending}
+      busy={pending}
       footer={
         <>
-          <Button onClick={onClose} disabled={endGame.isPending}>
+          <Button onClick={onClose} disabled={pending}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" icon="flag" loading={endGame.isPending} disabled={uploading} onClick={() => void submit()}>
-            {t('referee.actions.endGame')}
+          <Button variant="primary" icon={editing ? 'check' : 'flag'} loading={pending} disabled={uploading} onClick={() => void submit()}>
+            {editing ? t('referee.editStats.save') : t('referee.actions.endGame')}
           </Button>
         </>
       }
     >
       <form className="form ref-endgame" onSubmit={(e) => void submit(e)}>
+        {editing && <Alert tone="info">{t('referee.editStats.info')}</Alert>}
+        {editing ? (
+          <div className="field">
+            <span className="field__label">{t('referee.endGame.winner')}</span>
+            <div className="row" style={{ gap: 8 }}>
+              {game.officialWinnerTeamId ? (
+                <>
+                  <TeamLogo src={teamLogo(m, game.officialWinnerTeamId)} name={teamName(m, game.officialWinnerTeamId)} size={24} />
+                  <strong>{teamName(m, game.officialWinnerTeamId)}</strong>
+                </>
+              ) : (
+                <span className="subtle">—</span>
+              )}
+            </div>
+            <div className="field__hint">{t('referee.editStats.winnerLocked')}</div>
+          </div>
+        ) : (
         <div className="field">
           <span className="field__label">{t('referee.endGame.winner')}</span>
           <div className="ref-winner">
@@ -234,6 +279,7 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt }: EndGam
             </div>
           )}
         </div>
+        )}
 
         <div className="subtle">{t('referee.endGame.emptyHint')}</div>
 
@@ -375,6 +421,16 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt }: EndGam
             value={notes}
             maxLength={4000}
             onChange={(e) => setNotes(e.target.value)}
+          />
+        )}
+
+        {editing && (
+          <TextArea
+            label={t('referee.editStats.reason')}
+            value={reason}
+            maxLength={1000}
+            required
+            onChange={(e) => setReason(e.target.value)}
           />
         )}
 

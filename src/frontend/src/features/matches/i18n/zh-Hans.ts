@@ -252,6 +252,7 @@ export const zhHans: MatchesMessages = {
       deathsShort: '死',
       assistsShort: '助',
       noKda: '未填写选手 K/D/A。',
+      editStatistics: '补充 / 修正统计',
       showScreenshot: '显示截图',
       hideScreenshot: '隐藏截图',
       openScreenshot: '在新标签页中查看原图',

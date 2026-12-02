@@ -331,6 +331,11 @@ export interface EndGameRequest {
   refereeNotes: string | null;
 }
 
+/** PUT /api/games/{id}/statistics — replaces the statistics of a completed game (result unchanged); reason audited. */
+export interface UpdateGameStatisticsRequest extends Omit<EndGameRequest, 'winnerTeamId'> {
+  reason: string;
+}
+
 export interface RemakeRequest {
   type: RemakeType;
   reason: string;

@@ -100,6 +100,7 @@ export const th: AuditMessages = {
       Referee_Override: 'กรรมการแทรกแซง',
       Approval: 'การอนุมัติ',
       Game_Result: 'ผลเกม',
+      Game_StatisticsEdit: 'แก้ไขสถิติเกม',
       Result_Modification: 'แก้ไขผลการแข่งขัน',
       Game_Remake: 'รีเมค',
       Incident: 'เหตุการณ์',
