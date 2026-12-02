@@ -24,9 +24,9 @@ export const id: TeamWorkspaceMessages = {
     },
     notices: {
       sideTitle: '{{team}} mengganti sisi untuk game {{game}}',
+      sideKeptTitle: '{{team}} tetap di sisi yang sama untuk game {{game}}',
       sideDetail: '{{team}} bermain di {{side}} – tim Anda di {{ownSide}}.',
       lineupTitle: '{{team}} melakukan pergantian pemain untuk game {{game}}',
-      lineupChange: '{{position}}: {{playerOut}} → {{playerIn}}',
       lineupGeneric: 'Susunan pemain lawan berubah, lihat susunan di bawah.',
       hint: 'Tekan "Informasi diterima" untuk memberi tahu wasit bahwa tim Anda mengetahui perubahan ini.',
       acknowledge: 'Informasi diterima',

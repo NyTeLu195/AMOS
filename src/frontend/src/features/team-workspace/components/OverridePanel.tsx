@@ -5,6 +5,7 @@ import {
   Countdown,
   LineupView,
   SideBadge,
+  lineupSubstitutions,
   matchesApi,
   sideOf,
   teamName,
@@ -72,6 +73,9 @@ function OverrideCard({
   const nextSide = sideOf(o.proposed, o.targetTeamId);
   const sideChanged = prevSide !== nextSide;
   const changedIds = o.proposed.lineup.filter((e) => !o.previous.lineup.some((p) => p.playerId === e.playerId && p.position === e.position)).map((e) => e.playerId);
+  const replacements = Object.fromEntries(
+    Object.entries(lineupSubstitutions(o.previous.lineup, o.proposed.lineup)).map(([inId, outId]) => [inId, names[outId] ?? '?']),
+  );
   const mustRespond = o.canRespond && canAct;
 
   return (
@@ -109,7 +113,7 @@ function OverrideCard({
               <SideBadge side={nextSide} long />
               {sideChanged && <Badge tone="warning">{t('teamWorkspace.override.changed')}</Badge>}
             </div>
-            <LineupView lineup={o.proposed.lineup} playerNames={names} highlightPlayerIds={changedIds} />
+            <LineupView lineup={o.proposed.lineup} playerNames={names} highlightPlayerIds={changedIds} replacements={replacements} />
           </div>
         </div>
         {mustRespond && (

@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Icon, useToast } from '@/components/ui';
 import { teamName, type MatchSummaryDto } from '@/features/matches';
-import { useAcknowledge, useNotifications, type NotificationDto } from '@/features/notifications';
+import { SubstitutionLine, useAcknowledge, useNotifications, type NotificationDto } from '@/features/notifications';
 import { useErrorText } from '@/i18n/helpers';
 
-/** Side / lineup changes the opponent must acknowledge (ADR-044 keys, plus the older ones still stored). */
-const SIDE_KEYS: ReadonlySet<string> = new Set(['notifications.sides.changed', 'notifications.confirmation.sideChanged']);
+/**
+ * Side choices (changed or kept from the previous game) and lineup changes the opponent must acknowledge (ADR-044 keys,
+ * plus the older ones still stored).
+ */
+const SIDE_KEYS: ReadonlySet<string> = new Set(['notifications.sides.changed', 'notifications.sides.chosen', 'notifications.confirmation.sideChanged']);
 const LINEUP_KEYS: ReadonlySet<string> = new Set(['notifications.lineup.substituted', 'notifications.confirmation.substitution']);
 
 interface LineupChange {
@@ -60,24 +63,19 @@ export function OpponentChangeNotices({ match }: { match: MatchSummaryDto }) {
         const team = (typeof p.teamName === 'string' && p.teamName) || (changedTeamId ? teamName(match, changedTeamId) : t('teamWorkspace.notices.opponent'));
         const game = p.gameNumber ?? '?';
         let title: string;
-        let details: string[] = [];
+        let details: ReactNode[] = [];
         if (SIDE_KEYS.has(n.messageKey)) {
           const side = typeof p.side === 'string' ? p.side : changedTeamId && p.blueTeamId === changedTeamId ? 'Blue' : 'Red';
           const ownSide = side === 'Blue' ? 'Red' : 'Blue';
-          title = t('teamWorkspace.notices.sideTitle', { team, game });
+          const kept = n.messageKey === 'notifications.sides.chosen';
+          title = t(kept ? 'teamWorkspace.notices.sideKeptTitle' : 'teamWorkspace.notices.sideTitle', { team, game });
           details = [
             t('teamWorkspace.notices.sideDetail', { team, side: t(`matches.side.${side}`), ownSide: t(`matches.side.${ownSide}`) }),
           ];
         } else {
           title = t('teamWorkspace.notices.lineupTitle', { team, game });
           const changes = Array.isArray(p.changes) ? (p.changes as LineupChange[]) : [];
-          details = changes.map((c) =>
-            t('teamWorkspace.notices.lineupChange', {
-              position: t(`matches.position.${c.position}`, { defaultValue: c.position }),
-              playerOut: c.playerOut ?? '?',
-              playerIn: c.playerIn ?? '?',
-            }),
-          );
+          details = changes.map((c, i) => <SubstitutionLine key={i} position={c.position} playerIn={c.playerIn} playerOut={c.playerOut} />);
           if (details.length === 0) details = [t('teamWorkspace.notices.lineupGeneric')];
         }
         return (

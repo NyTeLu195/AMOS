@@ -105,3 +105,43 @@
   align-items: flex-start;
   gap: 6px;
 }
+
+/* Highlights in notification texts (ADR-044): chosen side, substitutions IN / OUT */
+.ntf-chip {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ntf-chip--blue {
+  color: var(--match-blue, #1d5fd6);
+  background: var(--match-blue-soft, #e5eefc);
+}
+
+.ntf-chip--red {
+  color: var(--match-red, #c9303e);
+  background: var(--match-red-soft, #fde9eb);
+}
+
+.ntf-chip--in {
+  color: var(--color-success);
+  background: var(--color-success-soft);
+}
+
+.ntf-chip--out {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.ntf-subs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.ntf-sub__pos {
+  font-weight: 600;
+}

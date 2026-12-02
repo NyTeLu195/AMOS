@@ -49,6 +49,7 @@ export const th: ObsMessages = {
     overrideLine: 'การเปลี่ยนแปลงของ {{team}} · รอ {{opponent}}',
     lineups: 'รายชื่อผู้เล่นตัวจริง',
     substitutedHint: 'ผู้เล่นที่ถูกไฮไลต์คือผู้ที่เปลี่ยนตัวเข้ามาเมื่อเทียบกับเกมก่อนหน้า',
+    noSubstitution: 'ไม่มีการเปลี่ยนตัวจากเกมก่อนหน้า',
     revealIn: 'เปิดเผยใน',
     liveDraft: {
       title: 'แบน/พิกสด',

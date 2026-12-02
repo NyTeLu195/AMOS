@@ -50,6 +50,7 @@ export const en = {
     overrideLine: 'Change for {{team}} · waiting for {{opponent}}',
     lineups: 'Starting lineups',
     substitutedHint: 'Highlighted players were substituted in compared with the previous game.',
+    noSubstitution: 'No substitutions since the previous game.',
     revealIn: 'Reveal in',
     liveDraft: {
       title: 'Live Ban/Pick',

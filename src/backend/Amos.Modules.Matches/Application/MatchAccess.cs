@@ -138,7 +138,8 @@ public sealed class MatchAccess(
 
     /// <summary>
     /// Side notification with the detail OBS needs (ADR-044): who chose — or the referee — and which team plays Blue / Red.
-    /// A change must be acknowledged by OBS (and the opposing team when given); keeping the same side is information only.
+    /// Every side choice — a change or keeping the previous game's side — must be acknowledged by OBS and by the opposing
+    /// team when given (<paramref name="acknowledgingTeamId"/>), so both always know which side they play.
     /// </summary>
     public async Task NotifySidesAsync(Match match, Game game, Guid? chooserTeamId, bool changed, bool byReferee, Guid? acknowledgingTeamId, CancellationToken ct)
     {
@@ -152,11 +153,8 @@ public sealed class MatchAccess(
             side = chooserTeamId is { } t ? (t == game.BlueTeamId ? nameof(DraftSide.Blue) : nameof(DraftSide.Red)) : null,
         };
         var key = byReferee ? "notifications.sides.refereeChanged" : changed ? "notifications.sides.changed" : "notifications.sides.chosen";
-        if (changed)
-            await NotifyAsync(match, NotificationCategory.SideSelection, NotificationSeverity.Important, key, parameters,
-                obsAcknowledgement: true, includeTeams: false, ct, acknowledgingTeamId);
-        else
-            await NotifyAsync(match, NotificationCategory.SideSelection, NotificationSeverity.Info, key, parameters, obsAcknowledgement: false, includeTeams: false, ct);
+        await NotifyAsync(match, NotificationCategory.SideSelection, NotificationSeverity.Important, key, parameters,
+            obsAcknowledgement: true, includeTeams: false, ct, acknowledgingTeamId);
     }
 
     /// <summary>Substitution notification listing every change: position, player out, player in (ADR-044).</summary>

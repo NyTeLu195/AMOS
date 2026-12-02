@@ -101,9 +101,12 @@ def main():
     check(len(chosen) == 1 and chosen[0]["parameters"]["teamId"] == teams["teamb"] and chosen[0]["parameters"]["side"] == "Red"
           and chosen[0]["parameters"]["blueTeamName"] == short["teama"] and chosen[0]["parameters"]["redTeamName"] == short["teamb"],
           "OBS: side choice kept (team B Red) with Blue / Red teams")
-    check(len(chosen) == 1 and not chosen[0]["requiresAcknowledgement"], "an unchanged side needs no acknowledgement")
-    check(not [n for n in team_a.get("/api/notifications?page=1&pageSize=50")["items"] if n["matchId"] == mid and n["messageKey"].startswith("notifications.sides.")],
-          "opponent is not asked to acknowledge an unchanged side")
+    check(len(chosen) == 1 and chosen[0]["requiresAcknowledgement"], "OBS must acknowledge a kept side too")
+    opp = [n for n in team_a.get("/api/notifications?page=1&pageSize=50")["items"] if n["matchId"] == mid and n["messageKey"] == "notifications.sides.chosen"]
+    check(len(opp) == 1 and opp[0]["requiresAcknowledgement"] and opp[0]["parameters"]["side"] == "Red",
+          "opponent (team A) is notified of the kept side and must acknowledge it")
+    check(not [n for n in team_b.get("/api/notifications?page=1&pageSize=50")["items"] if n["matchId"] == mid and n["messageKey"].startswith("notifications.sides.")],
+          "the choosing team gets no side notification")
     sub = [n for n in items if n["messageKey"] == "notifications.lineup.substituted"]
     ch = sub[0]["parameters"]["changes"] if sub else []
     check(len(sub) == 1 and sub[0]["requiresAcknowledgement"] and sub[0]["parameters"]["teamName"] == short["teama"]

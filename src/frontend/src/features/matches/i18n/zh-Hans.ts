@@ -113,10 +113,10 @@ export const zhHans: MatchesMessages = {
     },
     positionShort: {
       DarkSlayerLane: 'DSL',
-      Jungle: 'JGL',
+      Jungle: 'JUG',
       MidLane: 'MID',
       DragonLane: 'ADL',
-      Support: 'SUP',
+      Support: 'SP',
     },
     teamConfirmationStatus: {
       Pending: '未确认',
@@ -166,6 +166,8 @@ export const zhHans: MatchesMessages = {
       empty: '暂无阵容。',
       position: '位置',
       player: '选手',
+      in: 'IN',
+      out: 'OUT',
     },
     draft: {
       title: '禁用 / 选用',
@@ -197,6 +199,7 @@ export const zhHans: MatchesMessages = {
       ruleDeciding: '第 {{game}} 局（比分 {{score}}）：重新开放全部英雄，正常禁选。',
       ruleNoReset: 'BO{{bestOf}}：没有重新开放英雄的对局，全局禁选适用至最后一局。',
       cannotPick: '{{team}} 不可选择',
+      cannotPickAgain: '不可再选',
       noneYet: '尚无英雄（第一局）。',
       classFilter: '按英雄职业筛选',
       allClasses: '全部',

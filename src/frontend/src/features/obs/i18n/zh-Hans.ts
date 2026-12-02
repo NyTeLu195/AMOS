@@ -49,6 +49,7 @@ export const zhHans: ObsMessages = {
     overrideLine: '{{team}} 的修改 · 等待 {{opponent}}',
     lineups: '首发阵容',
     substitutedHint: '高亮的选手为相比上一局换上场的选手。',
+    noSubstitution: '与上一局相比无换人。',
     revealIn: '公开倒计时',
     liveDraft: {
       title: '实时禁/选',

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge, Button, Icon } from '@/components/ui';
 import { useFormat } from '@/i18n/helpers';
 import { useNotificationText } from './messages';
+import { NotificationText } from './NotificationText';
 import type { NotificationDto } from './types';
 
 /** DB timestamps are UTC but serialized without a zone designator. */
@@ -41,7 +42,7 @@ export function NotificationItem({
       <div className="ntf-item__body">
         <div className="ntf-item__text">
           <span className="sr-only">{labels.severity(n.severity)}: </span>
-          {labels.text(n.messageKey, n.parameters)}
+          <NotificationText messageKey={n.messageKey} parameters={n.parameters} />
         </div>
         <div className="ntf-item__meta">
           <span>{fmt.dateTime(asUtc(n.createdAt))}</span>

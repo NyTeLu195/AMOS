@@ -8,6 +8,7 @@ import {
   SideBadge,
   TEAM_CONFIRMATION_TONE,
   currentGame,
+  lineupSubstitutions,
   matchesApi,
   opponentOf,
   playerNames,
@@ -392,7 +393,13 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
               <SideBadge side={side ?? currentSide} long />
             </div>
           )}
-          <LineupView lineup={entries} playerNames={Object.fromEntries(players.map((p) => [p.playerId, p.name]))} highlightPlayerIds={entries.filter((e) => !inherited.some((i) => i.playerId === e.playerId)).map((e) => e.playerId)} />
+          <LineupView
+            lineup={entries}
+            playerNames={Object.fromEntries(players.map((p) => [p.playerId, p.name]))}
+            replacements={Object.fromEntries(
+              Object.entries(lineupSubstitutions(inherited, entries)).map(([inId, outId]) => [inId, players.find((p) => p.playerId === outId)?.name ?? '?']),
+            )}
+          />
           <div className="subtle">
             {changedFromInherited ? t('teamWorkspace.confirmation.withChanges', { n: subs }) : t('teamWorkspace.confirmation.noChanges')}
           </div>

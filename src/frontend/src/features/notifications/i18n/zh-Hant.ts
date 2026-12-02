@@ -92,12 +92,12 @@ export const zhHant: NotificationsMessages = {
       sides: {
         chosen: '第 {{gameNumber}} 局：{{teamName}} 選擇{{side}}方。',
         changed: '第 {{gameNumber}} 局：{{teamName}} 選擇{{side}}方。',
-        refereeChanged: '第 {{gameNumber}} 局：{{blueTeamName}} 改為藍方（裁判調整）。',
+        refereeChanged: '第 {{gameNumber}} 局：{{blueTeamName}} 改為{{side}}方（裁判調整）。',
       },
       lineup: {
         substituted: '第 {{gameNumber}} 局：{{teamName}} 換人 · {{details}}。',
         substitutedReferee: '第 {{gameNumber}} 局：{{teamName}} 依裁判調整換人 · {{details}}。',
-        item: '{{position}}：{{playerIn}} 替換 {{playerOut}}',
+        item: '{{position}}：{{playerIn}} IN · {{playerOut}} OUT',
       },
       confirmation: {
         teamConfirmed: '第 {{gameNumber}} 局：一支隊伍已確認出賽名單與陣營。',

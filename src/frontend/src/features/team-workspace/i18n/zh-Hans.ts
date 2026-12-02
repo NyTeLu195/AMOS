@@ -24,9 +24,9 @@ export const zhHans: TeamWorkspaceMessages = {
     },
     notices: {
       sideTitle: '{{team}} 已变更第 {{game}} 局的阵营',
+      sideKeptTitle: '{{team}} 第 {{game}} 局维持原阵营',
       sideDetail: '{{team}} 使用{{side}} – 贵队使用{{ownSide}}。',
       lineupTitle: '{{team}} 已为第 {{game}} 局换人',
-      lineupChange: '{{position}}：{{playerOut}} → {{playerIn}}',
       lineupGeneric: '对手阵容已变更，请查看下方阵容。',
       hint: '按“已收到信息”通知裁判贵队已知悉此变更。',
       acknowledge: '已收到信息',

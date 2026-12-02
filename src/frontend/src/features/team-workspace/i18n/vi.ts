@@ -24,9 +24,9 @@ export const vi: TeamWorkspaceMessages = {
     },
     notices: {
       sideTitle: '{{team}} đã đổi bên sân cho ván {{game}}',
+      sideKeptTitle: '{{team}} giữ nguyên bên sân cho ván {{game}}',
       sideDetail: '{{team}} chơi {{side}} – đội bạn chơi {{ownSide}}.',
       lineupTitle: '{{team}} đã thay người cho ván {{game}}',
-      lineupChange: '{{position}}: {{playerOut}} → {{playerIn}}',
       lineupGeneric: 'Đội hình của đối thủ đã thay đổi, xem phần đội hình bên dưới.',
       hint: 'Bấm "Đã nhận thông tin" để báo trọng tài đội bạn đã nắm được thay đổi.',
       acknowledge: 'Đã nhận thông tin',

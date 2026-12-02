@@ -84,8 +84,18 @@ export function notificationTranslationKey(messageKey: string, params?: Notifica
   return `${MESSAGE_ROOT}${variant(relative, params ?? {})}`;
 }
 
-/** Translates a notification message key + parameters into the current language (falls back to a generic text). */
-export function formatNotificationMessage(t: TFunction, messageKey: string, params: NotificationParams | null | undefined): string {
+/**
+ * Translates a notification message key + parameters into the current language (falls back to a generic text).
+ * `overrides` replaces interpolated values after translation of the parameters (rich rendering uses placeholders).
+ */
+export function formatNotificationMessage(
+  t: TFunction,
+  messageKey: string,
+  params: NotificationParams | null | undefined,
+  overrides?: Record<string, unknown>,
+): string {
+  // A referee adjustment carries no chooser: the text names the team now on Blue.
+  if (messageKey === 'notifications.sides.refereeChanged' && typeof params?.side !== 'string') params = { ...params, side: 'Blue' };
   const key = notificationTranslationKey(messageKey, params);
   const group = key.slice(MESSAGE_ROOT.length).split('.')[0] ?? '';
   const values: Record<string, unknown> = {};
@@ -95,7 +105,7 @@ export function formatNotificationMessage(t: TFunction, messageKey: string, para
       ? t(`notificationCenter.enums.${dictionary}.${value as string}`, { defaultValue: value as string })
       : value;
   }
-  Object.assign(values, derivedValues(t, params ?? {}));
+  Object.assign(values, derivedValues(t, params ?? {}), overrides);
   const text = t(key, { ...values, defaultValue: '' });
   if (text) return text;
   const direct = t(messageKey, { ...values, defaultValue: '' });

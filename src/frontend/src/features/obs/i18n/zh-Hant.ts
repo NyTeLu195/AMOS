@@ -49,6 +49,7 @@ export const zhHant: ObsMessages = {
     overrideLine: '{{team}} 的變更 · 等待 {{opponent}}',
     lineups: '先發名單',
     substitutedHint: '醒目標示的選手為相較上一局換上場的選手。',
+    noSubstitution: '與上一局相比無換人。',
     revealIn: '公開倒數',
     liveDraft: {
       title: '即時禁/選',

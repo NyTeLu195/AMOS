@@ -15,6 +15,8 @@ export interface LineupViewProps {
   side?: DraftSide | null;
   /** Rows to highlight (e.g. substituted players). */
   highlightPlayerIds?: readonly Guid[];
+  /** Substitutions: incoming player id → name of the player replaced; highlighted as "John IN · DucTiep OUT". */
+  replacements?: Record<Guid, string>;
   /** Hero picked by each player (draft mapping) → small avatar next to the name. */
   heroByPlayer?: Record<Guid, HeroInfo | undefined>;
   /** Full position names instead of DSL/JGL/MID/ADL/SUP. */
@@ -22,7 +24,7 @@ export interface LineupViewProps {
 }
 
 /** Five players ordered by lane, with position labels. Read-only. */
-export function LineupView({ lineup, playerNames, title, side, highlightPlayerIds, heroByPlayer, longPositions }: LineupViewProps) {
+export function LineupView({ lineup, playerNames, title, side, highlightPlayerIds, replacements, heroByPlayer, longPositions }: LineupViewProps) {
   const { t } = useTranslation();
   const labels = useMatchLabels();
   const rows = sortLineup(lineup ?? []);
@@ -42,12 +44,27 @@ export function LineupView({ lineup, playerNames, title, side, highlightPlayerId
             {rows.map((row) => {
               const name = 'playerName' in row ? row.playerName : (playerNames?.[row.playerId] ?? '?');
               const hero = heroByPlayer?.[row.playerId];
+              const replaced = replacements?.[row.playerId];
+              const highlight = replaced !== undefined || highlightPlayerIds?.includes(row.playerId);
               return (
-                <tr key={`${row.position}-${row.playerId}`} className={highlightPlayerIds?.includes(row.playerId) ? 'lineup__row--highlight' : undefined}>
+                <tr key={`${row.position}-${row.playerId}`} className={highlight ? 'lineup__row--highlight' : undefined}>
                   <td className="lineup__pos" title={labels.position(row.position)}>
                     {longPositions ? labels.position(row.position) : labels.positionShort(row.position)}
                   </td>
-                  <td className="lineup__player">{name}</td>
+                  <td className="lineup__player">
+                    {replaced === undefined ? (
+                      name
+                    ) : (
+                      <span className="lineup__sub">
+                        <span className="lineup__chip lineup__chip--in">
+                          {name} {t('matches.lineup.in')}
+                        </span>
+                        <span className="lineup__chip lineup__chip--out">
+                          {replaced} {t('matches.lineup.out')}
+                        </span>
+                      </span>
+                    )}
+                  </td>
                   {heroByPlayer && <td style={{ width: 32 }}>{hero && <HeroAvatar hero={hero} size={24} />}</td>}
                 </tr>
               );

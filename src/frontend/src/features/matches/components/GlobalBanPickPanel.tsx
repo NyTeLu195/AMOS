@@ -4,12 +4,14 @@ import { Badge, Button } from '@/components/ui';
 import { copyText } from '@/lib/clipboard';
 import { useHeroCatalog, type HeroCatalog } from '../hooks';
 import { teamName } from '../selectors';
-import type { GlobalBanPickView, Guid, LiveSettings, MatchSummaryDto } from '../types';
+import type { DraftSide, GlobalBanPickView, Guid, LiveSettings, MatchSummaryDto } from '../types';
+import { SideBadge } from './Badges';
 import { HeroAvatar, HeroChips } from './HeroAvatar';
+import { TeamLogo } from './TeamLogo';
 
 export interface GlobalBanPickPanelProps {
   globalBanPick: GlobalBanPickView;
-  match: Pick<MatchSummaryDto, 'teamAId' | 'teamAName' | 'teamBId' | 'teamBName'>;
+  match: Pick<MatchSummaryDto, 'teamAId' | 'teamAName' | 'teamBId' | 'teamBName'> & Partial<Pick<MatchSummaryDto, 'teamALogo' | 'teamBLogo'>>;
   catalog?: HeroCatalog;
   /** List the available hero pool when it is restricted (default true). */
   showAvailable?: boolean;
@@ -25,6 +27,11 @@ export interface GlobalBanPickPanelProps {
   size?: 'md' | 'lg';
   /** Hero class filter (Fighter, Support…) over the hero lists (default true). */
   classFilter?: boolean;
+  /**
+   * Team cards with logo, large name and side colour (as the OBS lineup cards); `sideOf(teamId)` gives the current
+   * side. Without it, a one-line "Team cannot pick" title is shown.
+   */
+  teamHeader?: { sideOf: (teamId: Guid) => DraftSide | null };
 }
 
 /** Hero tiles sorted by name: large enough to compare with the in-game lobby. */
@@ -99,6 +106,7 @@ export function GlobalBanPickPanel({
   gameNumber,
   size = 'md',
   classFilter = true,
+  teamHeader,
 }: GlobalBanPickPanelProps) {
   const { t } = useTranslation();
   const own = useHeroCatalog({ enabled: !catalog });
@@ -177,11 +185,20 @@ export function GlobalBanPickPanel({
           {teams.map((teamId) => {
             const used = g.previouslyUsed[teamId] ?? [];
             const team = teamName(match, teamId);
+            const side = teamHeader?.sideOf(teamId) ?? null;
             return (
-              <section key={teamId} className="gbp-check__card">
+              <section key={teamId} className={`gbp-check__card${teamHeader ? ' gbp-check__card--team' : ''}${side ? ` gbp-check__card--${side.toLowerCase()}` : ''}`}>
+                {teamHeader && (
+                  <header className="gbp-check__team">
+                    <TeamLogo src={teamId === match.teamAId ? match.teamALogo : match.teamBLogo} name={team} size={52} />
+                    <span className="gbp-check__team-name">{team}</span>
+                    <SideBadge side={side} />
+                  </header>
+                )}
                 <header className="gbp-check__card-head">
                   <span className="gbp-check__card-title">
-                    {t('matches.globalBanPick.cannotPick', { team })} <span className="gbp-check__count">{count(used)}</span>
+                    {teamHeader ? t('matches.globalBanPick.cannotPickAgain') : t('matches.globalBanPick.cannotPick', { team })}{' '}
+                    <span className="gbp-check__count">{count(used)}</span>
                   </span>
                   {used.length > 0 && !reset && (
                     <CopyButton text={t('matches.globalBanPick.copyTeam', { team, count: used.length, heroes: names(used) })} />

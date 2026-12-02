@@ -24,9 +24,9 @@ export const th: TeamWorkspaceMessages = {
     },
     notices: {
       sideTitle: '{{team}} เปลี่ยนฝั่งสำหรับเกม {{game}}',
+      sideKeptTitle: '{{team}} เลือกฝั่งเดิมสำหรับเกม {{game}}',
       sideDetail: '{{team}} เล่น{{side}} – ทีมของคุณเล่น{{ownSide}}',
       lineupTitle: '{{team}} เปลี่ยนตัวผู้เล่นสำหรับเกม {{game}}',
-      lineupChange: '{{position}}: {{playerOut}} → {{playerIn}}',
       lineupGeneric: 'รายชื่อผู้เล่นของคู่แข่งเปลี่ยนแปลง ดูรายชื่อด้านล่าง',
       hint: 'กด "รับทราบข้อมูลแล้ว" เพื่อแจ้งกรรมการว่าทีมของคุณรับทราบการเปลี่ยนแปลง',
       acknowledge: 'รับทราบข้อมูลแล้ว',

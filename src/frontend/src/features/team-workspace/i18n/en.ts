@@ -25,9 +25,9 @@ export const en = {
     },
     notices: {
       sideTitle: '{{team}} changed side for game {{game}}',
+      sideKeptTitle: '{{team}} kept its side for game {{game}}',
       sideDetail: '{{team}}: {{side}} – your team: {{ownSide}}.',
       lineupTitle: '{{team}} made a substitution for game {{game}}',
-      lineupChange: '{{position}}: {{playerOut}} → {{playerIn}}',
       lineupGeneric: 'The opponent\'s lineup changed, see the lineups below.',
       hint: 'Press "Information received" to tell the referee your team is aware of the change.',
       acknowledge: 'Information received',

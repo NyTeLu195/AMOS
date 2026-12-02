@@ -92,12 +92,12 @@ export const th: NotificationsMessages = {
       sides: {
         chosen: 'เกมที่ {{gameNumber}}: {{teamName}} เลือกฝั่ง{{side}}',
         changed: 'เกมที่ {{gameNumber}}: {{teamName}} เลือกฝั่ง{{side}}',
-        refereeChanged: 'เกมที่ {{gameNumber}}: {{blueTeamName}} ย้ายไปฝั่งน้ำเงิน (กรรมการปรับ)',
+        refereeChanged: 'เกมที่ {{gameNumber}}: {{blueTeamName}} ย้ายไปฝั่ง{{side}} (กรรมการปรับ)',
       },
       lineup: {
         substituted: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนตัว · {{details}}',
         substitutedReferee: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนตัวตามการปรับของกรรมการ · {{details}}',
-        item: '{{position}}: {{playerIn}} ลงแทน {{playerOut}}',
+        item: '{{position}}: {{playerIn}} IN · {{playerOut}} OUT',
       },
       confirmation: {
         teamConfirmed: 'เกมที่ {{gameNumber}}: ทีมหนึ่งยืนยันรายชื่อผู้เล่นและฝั่งแล้ว',

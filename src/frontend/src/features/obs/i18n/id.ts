@@ -49,6 +49,7 @@ export const id: ObsMessages = {
     overrideLine: 'Perubahan untuk {{team}} · menunggu {{opponent}}',
     lineups: 'Susunan pemain utama',
     substitutedHint: 'Pemain yang disorot adalah pemain pengganti dibandingkan game sebelumnya.',
+    noSubstitution: 'Tidak ada pergantian pemain dari game sebelumnya.',
     revealIn: 'Dibuka dalam',
     liveDraft: {
       title: 'Ban/Pick langsung',

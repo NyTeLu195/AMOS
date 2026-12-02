@@ -83,6 +83,32 @@ export function sortLineup<T extends { position: string }>(lineup: readonly T[])
   return [...lineup].sort((a, b) => PLAYER_POSITIONS.indexOf(a.position as never) - PLAYER_POSITIONS.indexOf(b.position as never));
 }
 
+/**
+ * Substitutions between two lineups: incoming player id → the player it replaced. A new player replaces the outgoing
+ * player of the same position first (the usual case), otherwise the remaining outgoing players in lane order; players
+ * who only moved to another position are not substitutions.
+ */
+export function lineupSubstitutions(
+  previous: readonly { position: string; playerId: Guid }[],
+  next: readonly { position: string; playerId: Guid }[],
+): Record<Guid, Guid> {
+  const ins = sortLineup(next.filter((n) => !previous.some((p) => p.playerId === n.playerId)));
+  const outs = sortLineup(previous.filter((p) => !next.some((n) => n.playerId === p.playerId)));
+  const result: Record<Guid, Guid> = {};
+  const rest = [...ins];
+  for (const i of ins) {
+    const out = outs.find((o) => o.position === i.position);
+    if (!out) continue;
+    result[i.playerId] = out.playerId;
+    outs.splice(outs.indexOf(out), 1);
+    rest.splice(rest.indexOf(i), 1);
+  }
+  rest.forEach((i, k) => {
+    if (outs[k]) result[i.playerId] = outs[k].playerId;
+  });
+  return result;
+}
+
 /** player id → in-game name from every lineup of the snapshot (planned + attempts). */
 export function playerNames(snapshot: LiveSnapshot | null | undefined): Record<Guid, string> {
   const names: Record<Guid, string> = {};

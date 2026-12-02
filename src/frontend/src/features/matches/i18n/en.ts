@@ -114,10 +114,10 @@ export const en = {
     },
     positionShort: {
       DarkSlayerLane: 'DSL',
-      Jungle: 'JGL',
+      Jungle: 'JUG',
       MidLane: 'MID',
       DragonLane: 'ADL',
-      Support: 'SUP',
+      Support: 'SP',
     },
     teamConfirmationStatus: {
       Pending: 'Not confirmed',
@@ -167,6 +167,8 @@ export const en = {
       empty: 'No lineup yet.',
       position: 'Position',
       player: 'Player',
+      in: 'IN',
+      out: 'OUT',
     },
     draft: {
       title: 'Ban / Pick',
@@ -198,6 +200,7 @@ export const en = {
       ruleDeciding: 'Game {{game}} (score {{score}}): every hero is available again, normal ban/pick.',
       ruleNoReset: 'BO{{bestOf}}: no reset game, Global Ban/Pick applies until the last game.',
       cannotPick: '{{team}} cannot pick',
+      cannotPickAgain: 'Cannot pick again',
       noneYet: 'No hero yet (first game).',
       classFilter: 'Filter by hero class',
       allClasses: 'All',

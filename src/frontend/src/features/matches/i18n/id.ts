@@ -113,10 +113,10 @@ export const id: MatchesMessages = {
     },
     positionShort: {
       DarkSlayerLane: 'DSL',
-      Jungle: 'JGL',
+      Jungle: 'JUG',
       MidLane: 'MID',
       DragonLane: 'ADL',
-      Support: 'SUP',
+      Support: 'SP',
     },
     teamConfirmationStatus: {
       Pending: 'Belum dikonfirmasi',
@@ -166,6 +166,8 @@ export const id: MatchesMessages = {
       empty: 'Belum ada lineup.',
       position: 'Posisi',
       player: 'Pemain',
+      in: 'IN',
+      out: 'OUT',
     },
     draft: {
       title: 'Ban / Pick',
@@ -197,6 +199,7 @@ export const id: MatchesMessages = {
       ruleDeciding: 'Game {{game}} (skor {{score}}): semua hero tersedia lagi, ban/pick normal.',
       ruleNoReset: 'BO{{bestOf}}: tidak ada game reset, Global Ban/Pick berlaku sampai game terakhir.',
       cannotPick: '{{team}} tidak boleh memilih',
+      cannotPickAgain: 'Tidak boleh dipilih lagi',
       noneYet: 'Belum ada hero (game pertama).',
       classFilter: 'Filter per kelas hero',
       allClasses: 'Semua',

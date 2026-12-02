@@ -49,6 +49,7 @@ export const vi: ObsMessages = {
     overrideLine: 'Thay đổi cho {{team}} · đang chờ {{opponent}}',
     lineups: 'Đội hình xuất phát',
     substitutedHint: 'Tuyển thủ được tô sáng là người vào sân thay so với ván trước.',
+    noSubstitution: 'Không thay người so với ván trước.',
     revealIn: 'Công bố sau',
     liveDraft: {
       title: 'Cấm/Chọn trực tiếp',

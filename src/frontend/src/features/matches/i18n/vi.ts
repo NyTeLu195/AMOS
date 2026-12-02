@@ -113,10 +113,10 @@ export const vi: MatchesMessages = {
     },
     positionShort: {
       DarkSlayerLane: 'DSL',
-      Jungle: 'JGL',
+      Jungle: 'JUG',
       MidLane: 'MID',
       DragonLane: 'ADL',
-      Support: 'SUP',
+      Support: 'SP',
     },
     teamConfirmationStatus: {
       Pending: 'Chưa xác nhận',
@@ -166,6 +166,8 @@ export const vi: MatchesMessages = {
       empty: 'Chưa có đội hình.',
       position: 'Vị trí',
       player: 'Tuyển thủ',
+      in: 'IN',
+      out: 'OUT',
     },
     draft: {
       title: 'Cấm / Chọn',
@@ -197,6 +199,7 @@ export const vi: MatchesMessages = {
       ruleDeciding: 'Ván {{game}} (tỉ số {{score}}): mở lại toàn bộ tướng, cấm/chọn bình thường.',
       ruleNoReset: 'Trận BO{{bestOf}}: không có ván mở lại tướng, Global Ban/Pick áp dụng đến ván cuối.',
       cannotPick: '{{team}} không được chọn',
+      cannotPickAgain: 'Không được chọn lại',
       noneYet: 'Chưa có tướng nào (ván đầu tiên).',
       classFilter: 'Lọc theo chất tướng',
       allClasses: 'Tất cả',

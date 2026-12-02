@@ -92,12 +92,12 @@ export const id: NotificationsMessages = {
       sides: {
         chosen: 'Game {{gameNumber}}: {{teamName}} memilih {{side}}.',
         changed: 'Game {{gameNumber}}: {{teamName}} memilih {{side}}.',
-        refereeChanged: 'Game {{gameNumber}}: {{blueTeamName}} pindah ke Biru (penyesuaian wasit).',
+        refereeChanged: 'Game {{gameNumber}}: {{blueTeamName}} pindah ke {{side}} (penyesuaian wasit).',
       },
       lineup: {
         substituted: 'Game {{gameNumber}}: pergantian pemain {{teamName}} · {{details}}.',
         substitutedReferee: 'Game {{gameNumber}}: pergantian pemain {{teamName}} oleh penyesuaian wasit · {{details}}.',
-        item: '{{position}}: {{playerIn}} masuk menggantikan {{playerOut}}',
+        item: '{{position}}: {{playerIn}} IN · {{playerOut}} OUT',
       },
       confirmation: {
         teamConfirmed: 'Game {{gameNumber}}: sebuah tim telah mengonfirmasi susunan pemain dan sisi.',

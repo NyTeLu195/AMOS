@@ -92,12 +92,12 @@ export const vi: NotificationsMessages = {
       sides: {
         chosen: 'Ván {{gameNumber}}: {{teamName}} chọn bên {{side}}.',
         changed: 'Ván {{gameNumber}}: {{teamName}} chọn bên {{side}}.',
-        refereeChanged: 'Ván {{gameNumber}}: {{blueTeamName}} sang bên Xanh (trọng tài điều chỉnh).',
+        refereeChanged: 'Ván {{gameNumber}}: {{blueTeamName}} sang bên {{side}} (trọng tài điều chỉnh).',
       },
       lineup: {
         substituted: 'Ván {{gameNumber}}: {{teamName}} thay người · {{details}}.',
         substitutedReferee: 'Ván {{gameNumber}}: {{teamName}} thay người theo điều chỉnh của trọng tài · {{details}}.',
-        item: '{{position}}: {{playerIn}} vào thay {{playerOut}}',
+        item: '{{position}}: {{playerIn}} IN · {{playerOut}} OUT',
       },
       confirmation: {
         teamConfirmed: 'Ván {{gameNumber}}: một đội đã xác nhận đội hình và bên sân.',

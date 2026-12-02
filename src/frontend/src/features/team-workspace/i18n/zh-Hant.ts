@@ -24,9 +24,9 @@ export const zhHant: TeamWorkspaceMessages = {
     },
     notices: {
       sideTitle: '{{team}} 已變更第 {{game}} 局的陣營',
+      sideKeptTitle: '{{team}} 第 {{game}} 局維持原陣營',
       sideDetail: '{{team}} 使用{{side}} – 貴隊使用{{ownSide}}。',
       lineupTitle: '{{team}} 已為第 {{game}} 局換人',
-      lineupChange: '{{position}}：{{playerOut}} → {{playerIn}}',
       lineupGeneric: '對手陣容已變更，請查看下方陣容。',
       hint: '按「已收到資訊」通知裁判貴隊已知悉此變更。',
       acknowledge: '已收到資訊',

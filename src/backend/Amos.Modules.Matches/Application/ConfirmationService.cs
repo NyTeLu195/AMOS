@@ -155,11 +155,11 @@ public sealed class ConfirmationService(
         });
         await access.NotifyAsync(match, NotificationCategory.TeamConfirmation, NotificationSeverity.Info, "notifications.confirmation.teamConfirmed",
             new { teamId = tc.TeamId, gameNumber = game.GameNumber }, false, false, ct);
-        // OBS is told which team took which side (also when the chooser keeps its side) and who replaced whom; a change
-        // must be acknowledged by OBS and the opposing team (ADR-044).
+        // OBS and the opposing team are told which team took which side — also when the chooser keeps the previous game's
+        // side — and who replaced whom; both must acknowledge it (ADR-044).
         var otherTeam = MatchAccess.Opponent(match, tc.TeamId);
         if (side is not null)
-            await access.NotifySidesAsync(match, game, tc.TeamId, sideChanged, byReferee: false, sideChanged ? otherTeam : null, ct);
+            await access.NotifySidesAsync(match, game, tc.TeamId, sideChanged, byReferee: false, otherTeam, ct);
         if (lineupChanged)
             await access.NotifySubstitutionsAsync(match, game, tc.TeamId, inherited, lineup, names, byReferee: false, otherTeam, ct);
     }

@@ -167,13 +167,20 @@ Trưởng trọng tài duyệt; thử xử thua ván/xử thua trận/Walkover.
 
 **UAT-20b – Màn hình OBS gọn (ADR-044)**
 1. Chơi một trận BO3 có đổi bên sân, giữ nguyên bên sân và thay người giữa các ván.
-- Mong đợi: khung Thông báo của OBS chỉ có: bắt đầu trận, "Ván N: X chọn bên Đỏ" (giữ nguyên bên: không cần xác nhận; đổi
-  bên: cần xác nhận), "Ván N: X thay người · Rừng: B vào thay A" (cần xác nhận), kết thúc trận kèm tỉ số. Không
+- Mong đợi: khung Thông báo của OBS chỉ có: bắt đầu trận, "Ván N: X chọn bên Đỏ" (giữ nguyên bên hay đổi
+  bên: OBS và đội còn lại đều phải bấm "Đã nhận thông tin"; đội còn lại thấy "X giữ nguyên bên sân cho ván N" hoặc
+  "X đã đổi bên sân cho ván N"), "Ván N: X thay người · Rừng: B IN · A OUT" (cần xác nhận), kết thúc trận kèm tỉ số. Không
   còn thông báo bắt đầu/kết thúc ván, đồng hồ, override…; không còn khung "Thay đổi gần đây".
-2. Khung **Cấm/Chọn trực tiếp** mặc định thu gọn; bấm Mở rộng/Thu gọn, tải lại trang vẫn giữ lựa chọn.
-3. Khung **Global Ban/Pick** hiển thị ảnh tướng lớn; bấm các nút chất tướng (Đấu sĩ, Trợ thủ…) → mỗi danh sách chỉ còn tướng
-   thuộc chất đó, số đếm dạng "2/10"; nút Sao chép vẫn sao chép đủ danh sách.
-4. Mở trận đã kết thúc ở tab **Lịch sử trận đấu** → cuối bảng "Các ván" mở "Cấm/Chọn · Ván N".
+2. Đầu màn OBS gọn (một hàng): tỉ số màu đen nằm giữa hai thẻ đội, dưới là "Thể thức BO3 · Ván N"; mỗi thẻ đội chỉ một
+   hàng huy hiệu (bên sân, trạng thái xác nhận); đồng hồ xác nhận là thanh mỏng. Khung **Đội hình xuất phát**: mỗi đội một
+   thẻ có logo + tên đội lớn, viền màu bên sân, vị trí viết tắt DSL / JUG / MID / ADL / SP; tuyển thủ vào sân được tô sáng, hiển thị chip xanh lá "<người vào> IN" và chip đỏ "<người ra> OUT"
+   (giống thông báo thay người; thông báo chọn bên hiện tên bên trong chip màu Xanh/Đỏ).
+3. Khung **Cấm/Chọn trực tiếp** mặc định thu gọn; bấm Mở rộng/Thu gọn, tải lại trang vẫn giữ lựa chọn.
+4. Khung **Global Ban/Pick** hiển thị ảnh tướng lớn; bấm các nút chất tướng (Đấu sĩ, Trợ thủ…) → mỗi danh sách chỉ còn tướng
+   thuộc chất đó, số đếm dạng "2/10"; nút Sao chép vẫn sao chép đủ danh sách. Thứ tự khung: ván 1 (chưa đội nào dùng
+   tướng) → Đội hình ở trên, Global Ban/Pick xuống cuối trang; từ ván 2 nếu **không** thay người → Global Ban/Pick lên
+   đầu (ngay dưới tỉ số), Đội hình ghi "Không thay người so với ván trước"; có thay người → Đội hình trước, Global Ban/Pick ngay sau.
+5. Mở trận đã kết thúc ở tab **Lịch sử trận đấu** → cuối bảng "Các ván" mở "Cấm/Chọn · Ván N".
 - Mong đợi: thấy đủ cấm/chọn của từng ván (tướng, tuyển thủ); ván có đấu lại có nút chuyển giữa các lần đấu (lần chính thức
   được chọn sẵn). Bàn trọng tài và phòng thi đấu của đội cũng có phần này.
 

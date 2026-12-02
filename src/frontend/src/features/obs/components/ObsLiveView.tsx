@@ -18,6 +18,7 @@ import {
   currentGame,
   displayedAttempt,
   isDraftHiddenForViewer,
+  lineupSubstitutions,
   playerNames,
   sideOf,
   teamName,
@@ -86,41 +87,71 @@ function ObsBoard({ snapshot, receivedAt }: { snapshot: LiveSnapshot; receivedAt
   }, [attempt, hidden, catalog]);
 
   const lineupOf = (id: Guid) => (running ? running.lineups[id] : undefined) ?? game?.plannedLineups[id] ?? null;
-  const substituted = (id: Guid) => {
-    const prev = [...snapshot.games].filter((g) => game && g.gameNumber < game.gameNumber && g.officialAttemptId).sort((a, b) => b.gameNumber - a.gameNumber)[0];
-    const prevRows = prev?.attempts.find((a) => a.id === prev.officialAttemptId)?.lineups[id];
-    if (!prevRows) return [];
-    return (lineupOf(id) ?? []).filter((r) => !prevRows.some((p) => p.playerId === r.playerId)).map((r) => r.playerId);
+  /** Substitutions against the previous played game: incoming player → name of the player replaced. */
+  const prevGame = [...snapshot.games]
+    .filter((g) => game && g.gameNumber < game.gameNumber && g.officialAttemptId)
+    .sort((a, b) => b.gameNumber - a.gameNumber)[0];
+  const substituted = (id: Guid): Record<Guid, string> => {
+    const prevRows = prevGame?.attempts.find((a) => a.id === prevGame.officialAttemptId)?.lineups[id];
+    if (!prevRows) return {};
+    const subs = lineupSubstitutions(prevRows, lineupOf(id) ?? []);
+    return Object.fromEntries(Object.entries(subs).map(([inId, outId]) => [inId, names[outId] ?? prevRows.find((p) => p.playerId === outId)?.playerName ?? '?']));
   };
+  const replacements: Record<Guid, Record<Guid, string>> = {
+    [match.teamAId]: substituted(match.teamAId),
+    [match.teamBId]: substituted(match.teamBId),
+  };
+  const hasSubstitution = Object.values(replacements).some((r) => Object.keys(r).length > 0);
+
+  // Section order (ADR-044): Global Ban/Pick matters only once a team has used heroes in an earlier game. Game 1 (or a
+  // reset / disabled rule): lineups first, Global Ban/Pick at the bottom. Later games: Global Ban/Pick first when no one
+  // was substituted (the lineups are unchanged), otherwise lineups first so the changes are seen before the hero lists.
+  const gbp = snapshot.globalBanPick;
+  const gbpRelevant = gbp.enabled && !gbp.ignoredInCurrentGame && [match.teamAId, match.teamBId].some((id) => (gbp.previouslyUsed[id] ?? []).length > 0);
+  const gbpPlace: 'top' | 'afterLineups' | 'bottom' = !gbpRelevant ? 'bottom' : hasSubstitution ? 'afterLineups' : 'top';
 
   const team = (id: Guid, key: 'a' | 'b') => {
     const side = sideOf(sides, id);
     const conf = cw?.teams.find((x) => x.teamId === id);
-    const score = key === 'a' ? match.teamAScore : match.teamBScore;
     const winner = match.winnerTeamId === id;
     return (
       <div className={`obs-team obs-team--${key}${side ? ` obs-team--${side.toLowerCase()}` : ''}`}>
-        <TeamLogo src={key === 'a' ? match.teamALogo : match.teamBLogo} name={teamName(match, id)} size={88} />
+        <TeamLogo src={key === 'a' ? match.teamALogo : match.teamBLogo} name={teamName(match, id)} size={56} />
         <div className="obs-team__info">
           <div className="obs-team__name">{teamName(match, id)}</div>
-          <div className="row">
+          {/* One row of badges keeps the header short (ADR-044): side, winner, confirmation state. */}
+          <div className="row obs-team__badges">
             <SideBadge side={side} long />
             {winner && <Badge tone="success">{t('matches.scoreboard.winner')}</Badge>}
-          </div>
-          {conf && (
-            <div className="row obs-team__conf">
+            {conf && (
               <Badge tone={TEAM_CONFIRMATION_TONE[conf.status]} dot={conf.status === 'Pending'}>
                 {labels.teamConfirmationStatus(conf.status)}
               </Badge>
-              {conf.refereeAssisted && <Badge tone="warning">{t('obs.assisted')}</Badge>}
-              {conf.canChooseSide && <Badge tone="info">{t('obs.sideChooser')}</Badge>}
-            </div>
-          )}
+            )}
+            {conf?.refereeAssisted && <Badge tone="warning">{t('obs.assisted')}</Badge>}
+            {conf?.canChooseSide && <Badge tone="info">{t('obs.sideChooser')}</Badge>}
+          </div>
         </div>
-        <div className={`obs-team__score${winner ? ' obs-team__score--winner' : ''}`}>{score}</div>
       </div>
     );
   };
+
+  const globalBanPickSection = (
+    <section className="obs-panel">
+      <div className="obs-panel__title">{t('matches.globalBanPick.title')}</div>
+      <GlobalBanPickPanel
+        globalBanPick={gbp}
+        match={match}
+        catalog={catalog}
+        showAvailable={gbp.enabled}
+        planned={snapshot.settingsSource === 'Planned'}
+        settings={snapshot.settings}
+        gameNumber={snapshot.games.find((x) => x.id === snapshot.currentGameId)?.gameNumber ?? null}
+        size="lg"
+        teamHeader={{ sideOf: (id) => sideOf(sides, id) }}
+      />
+    </section>
+  );
 
   return (
     <div className="obs-board">
@@ -130,9 +161,23 @@ function ObsBoard({ snapshot, receivedAt }: { snapshot: LiveSnapshot; receivedAt
         {team(match.teamAId, 'a')}
         <div className="obs-header__center">
           <div className="obs-header__code">{match.code}</div>
-          <div className="obs-header__bo">{labels.bestOfLong(match.bestOf)}</div>
-          {game && <div className="obs-header__game">{labels.gameNumber(game.gameNumber)}</div>}
-          <div className="row" style={{ justifyContent: 'center' }}>
+          {/* Score between the team cards (A : B) */}
+          <div className="obs-score" aria-label={`${teamName(match, match.teamAId)} ${match.teamAScore} – ${match.teamBScore} ${teamName(match, match.teamBId)}`}>
+            {([
+              [match.teamAId, match.teamAScore],
+              [match.teamBId, match.teamBScore],
+            ] as const).map(([id, value], i) => (
+              <span key={id} className="obs-score__part">
+                {i === 1 && <span className="obs-score__sep">:</span>}
+                <span className="obs-score__value">{value}</span>
+              </span>
+            ))}
+          </div>
+          <div className="obs-header__meta">
+            {labels.bestOfLong(match.bestOf)}
+            {game && <> · <strong>{labels.gameNumber(game.gameNumber)}</strong></>}
+          </div>
+          <div className="row obs-header__badges">
             <MatchStatusBadge status={match.status} />
             {game && <GameStatusBadge status={game.status} />}
             <ResultTypeBadge resultType={match.resultType} />
@@ -153,7 +198,7 @@ function ObsBoard({ snapshot, receivedAt }: { snapshot: LiveSnapshot; receivedAt
             {t('obs.confirmation', { number: game?.gameNumber ?? '' })} · {labels.windowStatus(cw.status)}
             {cw.closeReason ? ` · ${labels.closeReason(cw.closeReason)}` : ''}
           </div>
-          {cw.status === 'Open' && <Countdown timer={cw.timer} receivedAt={receivedAt} size="lg" showBar />}
+          {cw.status === 'Open' && <Countdown timer={cw.timer} receivedAt={receivedAt} size="md" showBar />}
         </section>
       )}
 
@@ -169,40 +214,37 @@ function ObsBoard({ snapshot, receivedAt }: { snapshot: LiveSnapshot; receivedAt
         </section>
       )}
 
+      {gbpPlace === 'top' && globalBanPickSection}
+
       {/* ------------------------------------------------------------ Lineups */}
       <section className="obs-panel">
         <div className="obs-panel__title">{t('obs.lineups')}</div>
         <div className="obs-lineups">
-          {[match.teamAId, match.teamBId].map((id) => (
-            <LineupView
-              key={id}
-              title={teamName(match, id)}
-              side={sideOf(sides, id)}
-              lineup={lineupOf(id)}
-              playerNames={names}
-              heroByPlayer={heroByPlayer}
-              highlightPlayerIds={substituted(id)}
-              longPositions
-            />
-          ))}
+          {[match.teamAId, match.teamBId].map((id) => {
+            const side = sideOf(sides, id);
+            return (
+              <div key={id} className={`obs-lineup${side ? ` obs-lineup--${side.toLowerCase()}` : ''}`}>
+                <LineupView
+                  title={
+                    <span className="obs-lineup__team">
+                      <TeamLogo src={id === match.teamAId ? match.teamALogo : match.teamBLogo} name={teamName(match, id)} size={52} />
+                      <span className="obs-lineup__name">{teamName(match, id)}</span>
+                    </span>
+                  }
+                  side={side}
+                  lineup={lineupOf(id)}
+                  playerNames={names}
+                  heroByPlayer={heroByPlayer}
+                  replacements={replacements[id]}
+                />
+              </div>
+            );
+          })}
         </div>
-        <div className="subtle">{t('obs.substitutedHint')}</div>
+        <div className="subtle">{prevGame && !hasSubstitution ? t('obs.noSubstitution') : t('obs.substitutedHint')}</div>
       </section>
 
-      {/* ------------------------------------------------------------ Global Ban/Pick (large, class filter) */}
-      <section className="obs-panel">
-        <div className="obs-panel__title">{t('matches.globalBanPick.title')}</div>
-        <GlobalBanPickPanel
-          globalBanPick={snapshot.globalBanPick}
-          match={match}
-          catalog={catalog}
-          showAvailable={snapshot.globalBanPick.enabled}
-          planned={snapshot.settingsSource === 'Planned'}
-          settings={snapshot.settings}
-          gameNumber={snapshot.games.find((x) => x.id === snapshot.currentGameId)?.gameNumber ?? null}
-          size="lg"
-        />
-      </section>
+      {gbpPlace === 'afterLineups' && globalBanPickSection}
 
       {/* ------------------------------------------------------------ Live Ban/Pick (collapsible) */}
       <section className={`obs-panel obs-draft${draftOpen ? '' : ' obs-draft--collapsed'}`}>
@@ -245,6 +287,8 @@ function ObsBoard({ snapshot, receivedAt }: { snapshot: LiveSnapshot; receivedAt
         <div className="obs-panel__title">{t('matches.results.title')}</div>
         <GameResultsTable games={snapshot.games} match={match} gameStatistics={snapshot.settings?.gameStatistics} playerNames={names} />
       </section>
+
+      {gbpPlace === 'bottom' && globalBanPickSection}
     </div>
   );
 }

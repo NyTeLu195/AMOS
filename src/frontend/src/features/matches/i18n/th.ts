@@ -113,10 +113,10 @@ export const th: MatchesMessages = {
     },
     positionShort: {
       DarkSlayerLane: 'DSL',
-      Jungle: 'JGL',
+      Jungle: 'JUG',
       MidLane: 'MID',
       DragonLane: 'ADL',
-      Support: 'SUP',
+      Support: 'SP',
     },
     teamConfirmationStatus: {
       Pending: 'ยังไม่ยืนยัน',
@@ -166,6 +166,8 @@ export const th: MatchesMessages = {
       empty: 'ยังไม่มีไลน์อัพ',
       position: 'ตำแหน่ง',
       player: 'ผู้เล่น',
+      in: 'IN',
+      out: 'OUT',
     },
     draft: {
       title: 'แบน / พิก',
@@ -197,6 +199,7 @@ export const th: MatchesMessages = {
       ruleDeciding: 'เกม {{game}} (สกอร์ {{score}}): เปิดฮีโร่ทั้งหมดอีกครั้ง แบน/เลือกตามปกติ',
       ruleNoReset: 'BO{{bestOf}}: ไม่มีเกมที่เปิดฮีโร่ใหม่ Global Ban/Pick ใช้จนถึงเกมสุดท้าย',
       cannotPick: '{{team}} เลือกไม่ได้',
+      cannotPickAgain: 'เลือกซ้ำไม่ได้',
       noneYet: 'ยังไม่มีฮีโร่ (เกมแรก)',
       classFilter: 'กรองตามคลาสฮีโร่',
       allClasses: 'ทั้งหมด',
