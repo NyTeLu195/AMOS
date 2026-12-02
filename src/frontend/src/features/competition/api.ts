@@ -94,12 +94,18 @@ export const competitionApi = {
 
 // ------------------------------------------------------------------ query hooks
 
-export function useStandings(scope: StandingsScope | null) {
+/** Optional polling of read-only views (e.g. the season overview): interval in ms, paused while the tab is hidden. */
+export interface PollOptions {
+  refetchInterval?: number | false;
+}
+
+export function useStandings(scope: StandingsScope | null, opts: PollOptions = {}) {
   return useQuery({
     queryKey: scope ? competitionKeys.standings(scope) : ['competition', 'standings', 'none'],
     queryFn: () => competitionApi.standings(scope!),
     enabled: !!scope,
     placeholderData: keepPreviousData,
+    refetchInterval: opts.refetchInterval,
   });
 }
 
@@ -119,16 +125,17 @@ export function useAdjustments(seasonId: string | undefined) {
   });
 }
 
-export function useStageCompetitionSettings(stageId: string | undefined) {
+export function useStageCompetitionSettings(stageId: string | undefined, opts: PollOptions = {}) {
   return useQuery({
     queryKey: competitionKeys.stageSettings(stageId ?? ''),
     queryFn: () => competitionApi.stageSettings(stageId!),
     enabled: !!stageId,
+    refetchInterval: opts.refetchInterval,
   });
 }
 
 /** Bracket of a stage; `null` when no bracket has been generated yet (404 BRACKET_NOT_FOUND). */
-export function useBracket(stageId: string | undefined) {
+export function useBracket(stageId: string | undefined, opts: PollOptions = {}) {
   return useQuery({
     queryKey: competitionKeys.bracket(stageId ?? ''),
     queryFn: async (): Promise<BracketDto | null> => {
@@ -140,6 +147,7 @@ export function useBracket(stageId: string | undefined) {
       }
     },
     enabled: !!stageId,
+    refetchInterval: opts.refetchInterval,
   });
 }
 

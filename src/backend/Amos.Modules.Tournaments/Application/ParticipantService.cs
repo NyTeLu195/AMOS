@@ -227,6 +227,25 @@ public sealed class ParticipantService(
         };
         db.Set<RosterEntry>().Add(entry);
         audit.Log(AuditActions.RosterModification, nameof(RosterEntry), entry.Id, newValue: new { seasonId, r.TeamId, r.PlayerId, r.MemberType }, scope: new AuditScope(season.TournamentId));
+        if (player.CurrentTeamId is null)
+        {
+            // A free player registered for a team joins that team (Current Team, §12) – recorded as a Join transfer (§13).
+            // A player who already belongs to another team keeps it: changing teams stays an explicit transfer.
+            var join = new PlayerTransfer
+            {
+                PlayerId = player.Id,
+                PreviousTeamId = null,
+                NewTeamId = r.TeamId,
+                TransferType = TransferType.Join,
+                JoinedDate = DateOnly.FromDateTime(clock.UtcNow),
+                Notes = $"Registered in the {season.Code} roster",
+                CreatedBy = currentUser.UserId,
+            };
+            player.CurrentTeamId = r.TeamId;
+            db.Set<PlayerTransfer>().Add(join);
+            audit.Log(AuditActions.PlayerTransfer, nameof(PlayerTransfer), join.Id, new { teamId = (Guid?)null }, new { teamId = r.TeamId, TransferType = TransferType.Join },
+                scope: new AuditScope(season.TournamentId));
+        }
         try
         {
             await db.SaveChangesAsync(ct);

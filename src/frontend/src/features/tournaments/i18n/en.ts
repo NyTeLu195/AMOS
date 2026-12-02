@@ -96,6 +96,7 @@ export const en = {
     },
     season: {
       tabs: {
+        competition: 'Competition overview',
         overview: 'Overview',
         settings: 'Configuration',
         stages: 'Stages & groups',

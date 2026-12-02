@@ -1,5 +1,17 @@
 # PROGRESS
 
+## 2026-12-02 (chiều) – Theo dõi mùa giải, roster, logo
+
+| Hạng mục | Kết quả |
+|---|---|
+| Tổng quan thi đấu | Tab đầu tiên của mùa giải + trang `/overview` (Trọng tài, OBS, Trưởng trọng tài, Admin): Swiss theo vòng và nhóm thành tích (2-0, 1-1…), bảng W-L đi tiếp/bị loại; vòng tròn/bảng; nhánh đấu có giờ thi đấu và BO từng trận; cập nhật realtime + 30 s |
+| Roster | Đưa tuyển thủ chưa thuộc đội vào roster → tự ghi chuyển nhượng "Gia nhập" và đội hiện tại (ADR-039); HLV/Trợ lý HLV/Quản lý không được vào đội hình ra sân (đã sửa lỗi cũ: trước đây được tính đủ điều kiện) |
+| Sửa lỗi | Trận chưa chuẩn bị bị xử Walkover/Forfeit dùng BO3 mặc định thay vì BO của giai đoạn (BO7 → 2–0): nay lấy BO theo Trận > Giai đoạn > Mùa (4–0) |
+| Dữ liệu AIC (UAT) | Tên thi đấu bỏ tag đội, 101 tuyển thủ gắn đội, 24 thành viên ban huấn luyện, logo 16 đội từ Liquipedia |
+| Kiểm thử | Unit 280/280; E2E 5 bộ cũ + thể thức (kèm kiểm tra tỉ số Walkover theo BO) + luồng trận (kiểm tra gắn đội, HLV bị từ chối khỏi đội hình) PASS |
+
+---
+
 ## 2026-12-02 (trưa) – Thể thức AIC 2026 + cải tiến Competition Engine
 
 | Hạng mục | Kết quả |

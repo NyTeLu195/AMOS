@@ -18,6 +18,7 @@ const PAGES: Record<NavKey, LazyExoticComponent<ComponentType>> = {
   obsWorkspace: lazy(() => import('@/features/obs/ObsWorkspacePage')),
   schedule: lazy(() => import('@/features/schedule/SchedulePage')),
   tournaments: lazy(() => import('@/features/tournaments/TournamentsPage')),
+  overview: lazy(() => import('@/features/competition/OverviewPage')),
   teams: lazy(() => import('@/features/teams/TeamsPage')),
   standings: lazy(() => import('@/features/competition/StandingsPage')),
   competition: lazy(() => import('@/features/competition/CompetitionPage')),

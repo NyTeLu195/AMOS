@@ -11,6 +11,7 @@ export type NavKey =
   | 'obsWorkspace'
   | 'schedule'
   | 'tournaments'
+  | 'overview'
   | 'teams'
   | 'standings'
   | 'competition'
@@ -52,6 +53,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'schedule', path: '/schedule', icon: 'calendar', section: 'workspace', requirement: { anyOf: [P.MatchesViewSchedule] } },
 
   { key: 'tournaments', path: '/tournaments', icon: 'trophy', section: 'competition', requirement: { anyOf: [P.TournamentsView, P.TournamentsManage] } },
+  { key: 'overview', path: '/overview', icon: 'bracket', section: 'competition', requirement: { anyOf: [P.StandingsView] } },
   {
     key: 'teams',
     path: '/teams',

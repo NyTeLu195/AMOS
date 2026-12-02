@@ -1,0 +1,300 @@
+/* Season competition overview (read-only): Swiss board, groups, brackets, rounds. */
+
+.ov {
+  min-width: 0;
+}
+
+.ov > *,
+.ov .stack > * {
+  min-width: 0;
+}
+
+.ov-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ov-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-danger);
+  box-shadow: 0 0 0 3px var(--color-danger-soft);
+}
+
+/* ------------------------------------------------------------------ stage header */
+.ov-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.ov-format {
+  margin: 0;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ov-stage-head__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ov-empty-line {
+  margin: 0;
+  padding: var(--space-2) 0;
+}
+
+/* ------------------------------------------------------------------ rounds board */
+.ov-board {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ov-board__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 0 0 240px;
+  width: 240px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.ov-board__col--pending {
+  opacity: 0.75;
+}
+
+.ov-board__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ov-board__sub {
+  font-size: var(--fs-xs);
+}
+
+.ov-pool {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ov-pool + .ov-pool {
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--color-border);
+}
+
+.ov-pool__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+.ov-pool__record {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-pool__hint {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--color-primary-text);
+}
+
+.ov-pool__empty {
+  padding: var(--space-2);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ match card */
+.ov-match {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.ov-match--live {
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 1px var(--color-danger);
+}
+
+.ov-match__head,
+.ov-match__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  min-width: 0;
+}
+
+.ov-match__badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.ov-match__team {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 3px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+.ov-match__team--winner {
+  background: var(--color-success-soft);
+  font-weight: 700;
+}
+
+.ov-match__team--loser {
+  color: var(--color-text-muted);
+}
+
+.ov-match__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ov-match__score {
+  min-width: 1.2em;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-match__time {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ Swiss: board + standings */
+.ov-swiss {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ov-swiss__board,
+.ov-swiss__standings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ov-standings .table td,
+.ov-standings .table th {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.ov-standings .table td.num,
+.ov-standings .table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-standings abbr {
+  text-decoration: none;
+  cursor: help;
+}
+
+.ov-rank {
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ groups */
+.ov-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ov-group + .ov-group {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.ov-group__body {
+  display: grid;
+  grid-template-columns: minmax(340px, 460px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ov-group__body > * {
+  min-width: 0;
+}
+
+.ov-group__body:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ------------------------------------------------------------------ brackets */
+.ov-bracket {
+  min-width: 0;
+}
+
+.ov-planned {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 420px;
+}
+
+.ov-planned__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ov-planned__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+@media (max-width: 1200px) {
+  .ov-swiss,
+  .ov-group__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

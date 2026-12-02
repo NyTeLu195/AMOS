@@ -434,7 +434,7 @@ internal sealed class MatchResultEditHandler(MatchAccess access, IEnumerable<IMa
     {
         var match = await access.GetMatchAsync(entityId, ct);
         var p = ChangePayload.Parse<MatchResultEditPayload>(proposedJson);
-        var wins = SeriesRules.WinsRequired(MatchAccess.BestOf(match));
+        var wins = SeriesRules.WinsRequired(await access.BestOfAsync(match, ct));
         if (p.TeamAScore < 0 || p.TeamBScore < 0 || p.TeamAScore == p.TeamBScore || Math.Max(p.TeamAScore, p.TeamBScore) != wins)
             throw new ValidationException(MatchErrors.ChangeRequestPayloadInvalid);
         if (match.Status != MatchStatus.Completed) throw new BusinessRuleException(MatchErrors.InvalidState);
@@ -590,7 +590,7 @@ internal static class MatchResultFlow
             foreach (var o in observers) await o.OnOfficialResultChangedAsync(match.Id, ct);
             return;
         }
-        var finished = SeriesRules.IsFinished(match.TeamAScore, match.TeamBScore, MatchAccess.BestOf(match));
+        var finished = SeriesRules.IsFinished(match.TeamAScore, match.TeamBScore, await access.BestOfAsync(match, ct));
         var latest = await db.Set<Game>().Where(g => g.MatchId == match.Id).OrderByDescending(g => g.GameNumber).FirstOrDefaultAsync(ct);
         if (latest is null) return;
         if (finished && match.Status == MatchStatus.InProgress && latest.Status is GameStatus.AwaitingConfirmation or GameStatus.Ready or GameStatus.InProgress)

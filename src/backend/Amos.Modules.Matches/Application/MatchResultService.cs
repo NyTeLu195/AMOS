@@ -85,7 +85,7 @@ public sealed class MatchResultService(
 
         await db.InTransactionAsync(async () =>
         {
-            var bestOf = MatchAccess.BestOf(match);
+            var bestOf = await access.BestOfAsync(match, ct);
             var (w, l) = SeriesRules.MatchLossScore(bestOf);
             var old = new { match.TeamAScore, match.TeamBScore, match.ResultType, match.Status };
             var winner = MatchAccess.Opponent(match, losingTeamId);

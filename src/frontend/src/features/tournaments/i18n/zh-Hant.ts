@@ -95,6 +95,7 @@ export const zhHant: TournamentsMessages = {
     },
     season: {
       tabs: {
+        competition: '賽事總覽',
         overview: '總覽',
         settings: '設定',
         stages: '階段與小組',

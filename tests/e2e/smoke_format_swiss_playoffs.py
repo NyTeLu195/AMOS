@@ -126,6 +126,8 @@ def main():
             want = 5 if code.startswith(("UB-R1-", "LB-R1-")) else 7
             check(m["bestOf"] == want, f"{code}: BO{m['bestOf']} (expected BO{want})")
             walkover(m)
+            after = admin.get(f"/api/matches/{m['id']}")
+            check(max(after["teamAScore"], after["teamBScore"]) == want // 2 + 1, f"{code}: walkover score {after['teamAScore']}-{after['teamBScore']} fits BO{want}")
             played.add(code)
         time.sleep(3)  # automatic progression creates the next matches
     ms = bracket_matches()

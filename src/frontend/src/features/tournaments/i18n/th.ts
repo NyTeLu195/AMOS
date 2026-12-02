@@ -95,6 +95,7 @@ export const th: TournamentsMessages = {
     },
     season: {
       tabs: {
+        competition: 'ภาพรวมการแข่งขัน',
         overview: 'ภาพรวม',
         settings: 'การตั้งค่า',
         stages: 'สเตจและกลุ่ม',

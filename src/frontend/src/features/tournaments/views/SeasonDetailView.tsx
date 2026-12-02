@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card, ErrorState, LoadingState, PageHeader, Tabs, useToast } from '@/components/ui';
 import { useInvalidatingMutation } from '@/features/admin/api';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { SeasonOverview } from '@/features/competition/overview/SeasonOverview';
 import { useDateFormat } from '@/features/teams/components/shared';
 import { Permissions } from '@/lib/auth/permissions';
 import { tournamentKeys, tournamentsApi, useEffectiveSettings, useRoster, useSeason, useSeasonTeams, useStages, useSystemDefault, useTournament } from '../api';
@@ -16,7 +17,7 @@ import { SeasonTransfersTab } from './SeasonTransfersTab';
 import { SettingsLevelPanel } from './SettingsLevelPanel';
 import { StagesTab } from './StagesTab';
 
-const TABS = ['overview', 'settings', 'stages', 'teams', 'roster', 'transfers'] as const;
+const TABS = ['competition', 'overview', 'settings', 'stages', 'teams', 'roster', 'transfers'] as const;
 type Tab = (typeof TABS)[number];
 
 export function SeasonDetailView() {
@@ -27,8 +28,11 @@ export function SeasonDetailView() {
   const toast = useToast();
   const { hasPermission } = useAuth();
   const canManage = hasPermission(Permissions.TournamentsManage);
+  // The competition overview reads standings / brackets (Standings.View).
+  const tabs = TABS.filter((id) => id !== 'competition' || hasPermission(Permissions.StandingsView));
+  const firstTab = tabs[0];
   const [params, setParams] = useSearchParams();
-  const tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'overview';
+  const tab = (tabs as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : firstTab;
   const [editing, setEditing] = useState(false);
 
   const tournament = useTournament(tournamentId);
@@ -80,10 +84,27 @@ export function SeasonDetailView() {
         }
       />
       <Tabs
-        items={TABS.map((id) => ({ id, label: t(`tournaments.season.tabs.${id}`) }))}
+        items={tabs.map((id) => ({ id, label: t(`tournaments.season.tabs.${id}`) }))}
         value={tab}
-        onChange={(id) => setParams(id === 'overview' ? {} : { tab: id }, { replace: true })}
+        onChange={(id) => setParams(id === firstTab ? {} : { tab: id }, { replace: true })}
       />
+
+      {tab === 'competition' && (
+        <SeasonOverview
+          seasonId={seasonId}
+          stageId={params.get('stage') ?? undefined}
+          onStageChange={(id) =>
+            setParams(
+              (p) => {
+                const next = new URLSearchParams(p);
+                next.set('stage', id);
+                return next;
+              },
+              { replace: true },
+            )
+          }
+        />
+      )}
 
       {tab === 'overview' && (
         <>

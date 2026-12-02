@@ -95,6 +95,7 @@ export const zhHans: TournamentsMessages = {
     },
     season: {
       tabs: {
+        competition: '赛事总览',
         overview: '概览',
         settings: '配置',
         stages: '阶段与小组',

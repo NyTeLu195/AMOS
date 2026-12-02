@@ -167,7 +167,7 @@ tài khoản/mật khẩu game của file Excel nguồn).
 
 | Mục | Cấu hình trong hệ thống |
 |---|---|
-| Đội | 16 đội (SGP, FPL, BME, BOX, BRU, FS, EA, TEN, ANK, DCG, FW, HKA, BMG, ONE, KOG, SLX), 101 tuyển thủ, dự bị đánh dấu Substitute; mỗi đội 1 tài khoản Team `aic2026_<tag>` |
+| Đội | 16 đội (SGP, FPL, BME, BOX, BRU, FS, EA, TEN, ANK, DCG, FW, HKA, BMG, ONE, KOG, SLX), 101 tuyển thủ (tên thi đấu không kèm tag đội, đã gắn đội hiện tại), dự bị đánh dấu Substitute, 24 thành viên ban huấn luyện (Coach / Assistant Coach – không được vào đội hình ra sân); mỗi đội 1 tài khoản Team `aic2026_<tag>` |
 | Mùa giải `AIC26` | BO3, **Global Ban/Pick bật** (tướng một đội đã chọn ở ván trước trong trận thì đội đó không dùng lại), ván quyết định: chỉ áp dụng cho **BO7** → ván 7 mở lại toàn bộ tướng, cấm/chọn bình thường (không hidden, không mirror) |
 | Tướng bị cấm toàn giải | **Volkath** (Volkart) |
 | Giai đoạn `Swiss Stage` | BO3, chạm 3 thắng đi tiếp / 3 thua bị loại, trận quyết định (một đội còn 1 thắng hoặc 1 thua) **BO5**, lấy **8 đội** |

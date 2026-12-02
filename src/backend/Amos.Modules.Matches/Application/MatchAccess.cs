@@ -29,8 +29,17 @@ public sealed class MatchAccess(
     ICurrentUser currentUser,
     ITournamentDirectory tournaments,
     IRealtimePublisher realtime,
-    INotificationService notifications)
+    INotificationService notifications,
+    IMatchSettingsResolver settingsResolver)
 {
+    /// <summary>
+    /// Best Of of a match at any state: the settings snapshot once prepared, otherwise the effective configuration
+    /// Match &gt; Stage &gt; Season &gt; System Default (a walkover of an unprepared BO7 playoff match is 4–0, not 2–0).
+    /// </summary>
+    public async Task<int> BestOfAsync(Match match, CancellationToken ct) =>
+        match.SettingsSnapshotJson is not null ? Settings(match).BestOf
+        : match.BestOfOverride ?? (await settingsResolver.ResolveAsync(match.SeasonId, match.StageId, SettingsJson.Deserialize<SettingsOverride>(match.SettingsOverrideJson), ct)).BestOf;
+
     public static readonly JsonSerializerOptions Json = SettingsJson.Options;
 
     public async Task<Match> GetMatchAsync(Guid matchId, CancellationToken ct) =>
@@ -215,12 +224,11 @@ public sealed class MatchAccess(
         {
             match.TeamAScore = games.Count(g => g.Status == GameStatus.Completed && g.OfficialWinnerTeamId == match.TeamAId);
             match.TeamBScore = games.Count(g => g.Status == GameStatus.Completed && g.OfficialWinnerTeamId == match.TeamBId);
-            var bestOf = BestOf(match);
+            var bestOf = await BestOfAsync(match, ct);
             match.WinnerTeamId = SeriesRules.IsFinished(match.TeamAScore, match.TeamBScore, bestOf)
                 ? (match.TeamAScore > match.TeamBScore ? match.TeamAId : match.TeamBId)
                 : null;
         }
     }
 
-    public static int BestOf(Match match) => match.SettingsSnapshotJson is not null ? Settings(match).BestOf : match.BestOfOverride ?? 3;
 }

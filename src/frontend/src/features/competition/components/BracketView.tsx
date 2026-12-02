@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui';
-import { MatchStatusBadge, type MatchStatus } from '@/features/matches';
+import { MatchStatusBadge, useMatchLabels, type MatchStatus } from '@/features/matches';
 import { NODE_STATE_TONE, useCompetitionLabels } from '../labels';
+import { useMatchTimeFormat } from '../overview/time';
 import type { BracketDto, BracketNodeDto, BracketSection, TeamRef } from '../types';
 import { MatchLink } from './MatchLink';
 import { TeamCell } from './TeamCell';
 
 const SECTIONS: BracketSection[] = ['Upper', 'Lower', 'GrandFinal'];
+const NOT_STARTED = ['Scheduled', 'Postponed', 'Cancelled'];
 
 function Slot({ team, seed, score, winner }: { team: TeamRef | null; seed: number | null; score: number | null; winner: boolean }) {
   const { t } = useTranslation();
@@ -20,10 +22,23 @@ function Slot({ team, seed, score, winner }: { team: TeamRef | null; seed: numbe
   );
 }
 
-/** Elimination bracket by section and round; `actions` renders per-node controls (persisted brackets only). */
-export function BracketView({ bracket, actions }: { bracket: BracketDto; actions?: (node: BracketNodeDto) => ReactNode }) {
+/**
+ * Elimination bracket by section and round; `actions` renders per-node controls (persisted brackets only).
+ * `showSchedule` adds the Best Of (planned for nodes without a match) and the scheduled time (local) of each node.
+ */
+export function BracketView({
+  bracket,
+  actions,
+  showSchedule,
+}: {
+  bracket: BracketDto;
+  actions?: (node: BracketNodeDto) => ReactNode;
+  showSchedule?: boolean;
+}) {
   const { t } = useTranslation();
   const labels = useCompetitionLabels();
+  const matchLabels = useMatchLabels();
+  const time = useMatchTimeFormat();
   const sections = SECTIONS.map((section) => {
     const nodes = bracket.nodes.filter((n) => n.section === section);
     const rounds = [...new Set(nodes.map((n) => n.round))].sort((a, b) => a - b);
@@ -42,14 +57,24 @@ export function BracketView({ bracket, actions }: { bracket: BracketDto; actions
                 <div className="comp-bracket__nodes">
                   {nodes.map((n) => {
                     const winnerId = n.winner?.teamId;
+                    // Scores of a match that has not started are 0–0 placeholders: hidden.
+                    const scored = !!n.matchStatus && !NOT_STARTED.includes(n.matchStatus);
                     return (
                       <div key={n.code} className={`comp-node comp-node--${n.state.toLowerCase()}`}>
                         <div className="comp-node__head">
                           <span className="mono">{n.code}</span>
                           <Badge tone={NODE_STATE_TONE[n.state] ?? 'neutral'}>{labels.nodeState(n.state)}</Badge>
                         </div>
-                        <Slot team={n.teamA} seed={n.seedA} score={n.teamAScore} winner={!!winnerId && winnerId === n.teamA?.teamId} />
-                        <Slot team={n.teamB} seed={n.seedB} score={n.teamBScore} winner={!!winnerId && winnerId === n.teamB?.teamId} />
+                        {showSchedule && (n.bestOf || n.scheduledStartTime) && (
+                          <div className="comp-node__schedule">
+                            <span className="subtle" title={n.scheduledStartTime ? time.full(n.scheduledStartTime) : undefined}>
+                              {n.scheduledStartTime ? time.short(n.scheduledStartTime) : n.matchId ? t('competition.overview.timeTbd') : ''}
+                            </span>
+                            {n.bestOf ? <Badge tone="neutral">{matchLabels.bestOf(n.bestOf)}</Badge> : null}
+                          </div>
+                        )}
+                        <Slot team={n.teamA} seed={n.seedA} score={scored ? n.teamAScore : null} winner={!!winnerId && winnerId === n.teamA?.teamId} />
+                        <Slot team={n.teamB} seed={n.seedB} score={scored ? n.teamBScore : null} winner={!!winnerId && winnerId === n.teamB?.teamId} />
                         <div className="comp-node__foot">
                           {n.matchId && n.matchCode ? <MatchLink matchId={n.matchId} label={n.matchCode} /> : <span className="subtle">{t('competition.engine.bracket.noMatch')}</span>}
                           {n.matchStatus && <MatchStatusBadge status={n.matchStatus as MatchStatus} />}

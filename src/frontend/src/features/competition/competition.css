@@ -360,6 +360,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.comp-node__schedule {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+
 .comp-node__route {
   font-size: var(--fs-xs);
 }

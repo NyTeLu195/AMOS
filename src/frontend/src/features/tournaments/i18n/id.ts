@@ -95,6 +95,7 @@ export const id: TournamentsMessages = {
     },
     season: {
       tabs: {
+        competition: 'Ikhtisar kompetisi',
         overview: 'Ringkasan',
         settings: 'Konfigurasi',
         stages: 'Stage & grup',

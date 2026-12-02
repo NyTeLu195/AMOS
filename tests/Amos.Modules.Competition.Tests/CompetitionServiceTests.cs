@@ -319,7 +319,7 @@ public sealed class CompetitionServiceTests : IDisposable
     private CompetitionMatchFactory Factory() => new(_db, Audit(), Realtime());
 
     private StandingsService Standings() => new(_db, Loader(), Access(), Factory(), Audit(), SystemUser.Instance, _clock, Realtime());
-    private BracketService Brackets() => new(_db, Access(), Factory(), Audit(), SystemUser.Instance, Realtime());
+    private BracketService Brackets() => new(_db, Access(), Factory(), Audit(), SystemUser.Instance, Realtime(), new MatchSettingsResolver(_db));
     private CompetitionAutomationService Automation() => new(_db, Directory(), Standings(), Brackets());
 
     private CompetitionEngineService Engine() => new(_db, Access(), Loader(), Factory(),

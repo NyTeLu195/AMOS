@@ -401,6 +401,10 @@ export interface BracketNodeDto {
   teamBScore: number | null;
   winner: TeamRef | null;
   warning: string | null;
+  /** Scheduled start of the node's match (ISO UTC, often without "Z"); null without a match or time. */
+  scheduledStartTime?: IsoDateTime | null;
+  /** Best Of of the node: the match's effective Best Of, or the planned one (stage bracketBestOf) before a match exists. */
+  bestOf?: number | null;
 }
 
 export interface BracketWarning {

@@ -37,7 +37,10 @@ public sealed class TournamentDirectory(AmosDbContext db) : ITournamentDirectory
                join p in db.Set<Player>().AsNoTracking() on r.PlayerId equals p.Id
                where r.SeasonId == seasonId && r.TeamId == teamId && r.RemovedAt == null
                orderby p.InGameName
-               select new RosterPlayerInfo(p.Id, r.TeamId, p.InGameName, p.FullName, r.IsEligible && p.Status == PlayerStatus.Active,
+               select new RosterPlayerInfo(p.Id, r.TeamId, p.InGameName, p.FullName,
+                   // Staff members are part of the roster but never of a Starting Lineup (§12.1).
+                   r.IsEligible && p.Status == PlayerStatus.Active && r.MemberType != RosterMemberType.Coach &&
+                   r.MemberType != RosterMemberType.AssistantCoach && r.MemberType != RosterMemberType.TeamManager,
                    r.MemberType, p.PrimaryPosition)).ToListAsync(ct);
 
     public Task<bool> IsRefereeAssignedAsync(Guid userId, Guid tournamentId, CancellationToken ct) =>

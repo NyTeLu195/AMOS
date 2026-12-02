@@ -79,16 +79,18 @@ export function useScopeData(scope: ScopeParams): ScopeData {
 
 /**
  * Cascading selectors. `allowSeasonScope`: stage may stay empty (whole season standings).
- * `showGroups`: group selector (empty = whole stage).
+ * `showGroups`: group selector (empty = whole stage). `seasonOnly`: tournament + season only (the page picks the stage).
  */
 export function ScopeSelector({
   scope,
   allowSeasonScope,
   showGroups,
+  seasonOnly,
 }: {
   scope: ReturnType<typeof useScopeParams>;
   allowSeasonScope?: boolean;
   showGroups?: boolean;
+  seasonOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const labels = useTournamentLabels();
@@ -122,17 +124,19 @@ export function ScopeSelector({
         disabled={!scope.tournamentId}
         options={[{ value: '', label: choose }, ...(data.seasons ?? []).map((x) => ({ value: x.id, label: `${x.name} (${x.code})` }))]}
       />
-      <Select
-        label={t('competition.scope.stage')}
-        value={scope.stageId ?? ''}
-        onChange={(e) => scope.set('stage', e.target.value || undefined)}
-        disabled={!scope.seasonId}
-        options={[
-          { value: '', label: allowSeasonScope ? t('competition.scope.wholeSeason') : choose },
-          ...sortedStages.map((x) => ({ value: x.id, label: `${x.name} · ${labels.stageType(x.type)}` })),
-        ]}
-      />
-      {showGroups && (
+      {!seasonOnly && (
+        <Select
+          label={t('competition.scope.stage')}
+          value={scope.stageId ?? ''}
+          onChange={(e) => scope.set('stage', e.target.value || undefined)}
+          disabled={!scope.seasonId}
+          options={[
+            { value: '', label: allowSeasonScope ? t('competition.scope.wholeSeason') : choose },
+            ...sortedStages.map((x) => ({ value: x.id, label: `${x.name} · ${labels.stageType(x.type)}` })),
+          ]}
+        />
+      )}
+      {showGroups && !seasonOnly && (
         <Select
           label={t('competition.scope.group')}
           value={scope.groupId ?? ''}

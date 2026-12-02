@@ -16,7 +16,8 @@ public sealed record BracketRequest(BracketFormat Format, IReadOnlyList<Guid>? S
 public sealed record BracketNodeDto(
     Guid? Id, string Code, string Section, int Round, int Position, int? SeedA, int? SeedB, TeamRef? TeamA, TeamRef? TeamB,
     string? WinnerToCode, string? WinnerToSlot, string? LoserToCode, string? LoserToSlot, string State,
-    Guid? MatchId, string? MatchCode, string? MatchStatus, int? TeamAScore, int? TeamBScore, TeamRef? Winner, string? Warning);
+    Guid? MatchId, string? MatchCode, string? MatchStatus, int? TeamAScore, int? TeamBScore, TeamRef? Winner, string? Warning,
+    DateTime? ScheduledStartTime = null, int? BestOf = null);
 public sealed record BracketDto(Guid StageId, string? Format, bool IsPersisted, bool AutoProgression, IReadOnlyList<BracketNodeDto> Nodes, IReadOnlyList<BracketWarning> Warnings);
 public sealed record BracketNodeTeamsRequest(Guid? TeamAId, Guid? TeamBId, string Reason);
 public sealed record OptionalReasonRequest(string? Reason);
@@ -33,7 +34,8 @@ public sealed class BracketService(
     CompetitionMatchFactory matchFactory,
     IAuditLogger audit,
     ICurrentUser currentUser,
-    IRealtimePublisher realtime)
+    IRealtimePublisher realtime,
+    Amos.Modules.Tournaments.IMatchSettingsResolver settingsResolver)
 {
     public async Task<BracketDto> GetAsync(Guid stageId, CancellationToken ct)
     {
@@ -257,17 +259,21 @@ public sealed class BracketService(
     {
         var matchIds = nodes.Where(n => n.MatchId is not null).Select(n => n.MatchId!.Value).ToList();
         var matches = await db.Set<Match>().AsNoTracking().Where(m => matchIds.Contains(m.Id))
-            .Select(m => new { m.Id, m.Code, m.Status, m.TeamAScore, m.TeamBScore }).ToDictionaryAsync(m => m.Id, ct);
+            .Select(m => new { m.Id, m.Code, m.Status, m.TeamAScore, m.TeamBScore, m.ScheduledStartTime, m.BestOfOverride }).ToDictionaryAsync(m => m.Id, ct);
         var teamIds = nodes.SelectMany(n => new[] { n.TeamAId, n.TeamBId, n.WinnerTeamId }).Where(t => t is not null).Select(t => t!.Value);
         var teams = await access.TeamsAsync(teamIds, ct);
         var settings = await access.StageSettingsAsync(stageId, ct);
+        // Best Of shown for every node, including future ones: match override → bracket round setting → stage/season Best Of.
+        var bestOfByRound = FormatRules.ParseBracketBestOf(settings?.BracketBestOfJson);
+        var stageBestOf = nodes.Count == 0 ? (int?)null : (await settingsResolver.ResolveAsync(nodes[0].SeasonId, stageId, null, ct)).BestOf;
         var dtos = nodes.OrderBy(n => n.Section).ThenBy(n => n.Round).ThenBy(n => n.Position).Select(n =>
         {
             var m = n.MatchId is { } id && matches.TryGetValue(id, out var x) ? x : null;
             return new BracketNodeDto(persisted ? n.Id : null, n.Code, n.Section.ToString(), n.Round, n.Position, n.SeedA, n.SeedB,
                 TeamRef.OfNullable(n.TeamAId, teams), TeamRef.OfNullable(n.TeamBId, teams), n.WinnerToCode, n.WinnerToSlot?.ToString(),
                 n.LoserToCode, n.LoserToSlot?.ToString(), n.State.ToString(), n.MatchId, m?.Code, m?.Status.ToString(), m?.TeamAScore, m?.TeamBScore,
-                TeamRef.OfNullable(n.WinnerTeamId, teams), n.Warning);
+                TeamRef.OfNullable(n.WinnerTeamId, teams), n.Warning, m?.ScheduledStartTime,
+                m?.BestOfOverride ?? (bestOfByRound.TryGetValue(FormatRules.BracketRoundKey(n), out var bo) ? bo : stageBestOf));
         }).ToList();
         return new BracketDto(stageId, nodes.FirstOrDefault()?.Format.ToString(), persisted, settings?.AutoProgression ?? false, dtos, warnings);
     }

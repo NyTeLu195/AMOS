@@ -95,6 +95,7 @@ export const vi: TournamentsMessages = {
     },
     season: {
       tabs: {
+        competition: 'Tổng quan thi đấu',
         overview: 'Tổng quan',
         settings: 'Cấu hình',
         stages: 'Giai đoạn & bảng đấu',

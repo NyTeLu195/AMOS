@@ -2,7 +2,8 @@
 Creates a whole tournament from a JSON spec through the public HTTP API (no direct database access).
 
 Spec (see docs/testing/uat-guide.md, section AIC 2026): tournament, season, season settings override (Best Of, Global
-Ban/Pick, deciding-game rules), tournament-disabled heroes (matched by name), teams with players (substitutes marked),
+Ban/Pick, deciding-game rules), tournament-disabled heroes (matched by name), teams with players (substitutes marked,
+team tag removed from in-game names, optional logo file) and staff (Coach / AssistantCoach / TeamManager roster members),
 stages with settings override and competition settings (Swiss first-to-N + decisive Best Of, bracket Best Of per
 round, qualification), and optionally the first Swiss round with kick-off times.
 
@@ -16,6 +17,7 @@ Run once per environment: tournament, team and player codes must be unique.
 """
 import argparse
 import json
+import os
 import secrets
 import sys
 import unicodedata
@@ -65,6 +67,24 @@ def find_hero(heroes, name):
     if len(close) == 1:
         return close[0]
     raise SystemExit(f"Hero '{name}' not found unambiguously; candidates: {[h['defaultName'] for h in close or exact]}")
+
+
+def upload_logo(api, team_id, path):
+    data = open(path, "rb").read()
+    boundary = "----amos" + secrets.token_hex(8)
+    head = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{os.path.basename(path)}\"\r\n"
+            "Content-Type: application/octet-stream\r\n\r\n")
+    body = head.encode() + data + f"\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(f"{api.base}/api/teams/{team_id}/logo", data=body, method="POST")
+    req.add_header("Authorization", "Bearer " + api.token)
+    req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
+    with urllib.request.urlopen(req, timeout=60) as r:
+        r.read()
+
+
+def strip_tag(name, tag):
+    """In-game names are stored without the team tag ("SGP Nolan" -> "Nolan")."""
+    return name[len(tag) + 1:] if name.upper().startswith(tag.upper() + " ") else name
 
 
 def password():
@@ -124,14 +144,20 @@ def main():
                                           "countryRegion": team.get("countryRegion"), "description": None, "status": "Active",
                                           "accountUserId": account_id})
         teams[team["code"]] = created
+        if team.get("logoFile"):
+            # Relative to the spec file. The server validates the image (magic bytes, size).
+            upload_logo(api, created["id"], os.path.join(os.path.dirname(os.path.abspath(a.spec)), team["logoFile"]))
         api.post(f"/api/seasons/{sid}/teams", {"teamId": created["id"], "seed": team.get("seed")})
-        for p in team["players"]:
-            player = api.post("/api/players", {"fullName": p.get("fullName") or p["inGameName"], "inGameName": p["inGameName"], "dateOfBirth": None,
-                                               "nationality": p.get("nationality"), "primaryPosition": p["position"], "secondaryPosition": None,
+        members = [(p, "Substitute" if p.get("substitute") else "Player") for p in team["players"]]
+        members += [(m, m["memberType"]) for m in team.get("staff", [])]  # Coach / AssistantCoach / TeamManager
+        for p, member_type in members:
+            name = strip_tag(p["inGameName"], team["code"])
+            player = api.post("/api/players", {"fullName": p.get("fullName") or name, "inGameName": name, "dateOfBirth": None,
+                                               "nationality": p.get("nationality"), "primaryPosition": p.get("position"), "secondaryPosition": None,
                                                "status": "Active"})
-            api.post(f"/api/seasons/{sid}/roster", {"teamId": created["id"], "playerId": player["id"],
-                                                    "memberType": "Substitute" if p.get("substitute") else "Player"})
-        print(f"  team {team['code']:4} {team['fullName']} ({len(team['players'])} players)")
+            # Registering a team-less player in the roster also records the "Join" transfer (current team).
+            api.post(f"/api/seasons/{sid}/roster", {"teamId": created["id"], "playerId": player["id"], "memberType": member_type})
+        print(f"  team {team['code']:4} {team['fullName']} ({len(team['players'])} players, {len(team.get('staff', []))} staff)")
 
     for name in filter(None, (x.strip() for x in a.referees.split(","))):
         found = [u for u in api.get(f"/api/admin/users?search={urllib.parse.quote(name)}&pageSize=50")["items"] if u["userName"] == name]

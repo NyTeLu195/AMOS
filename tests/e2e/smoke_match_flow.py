@@ -102,6 +102,10 @@ def main():
             p = admin.post("/api/players", {"fullName": f"P{i} {key} {sfx}", "inGameName": f"{key}{i}{sfx}", "dateOfBirth": None, "nationality": "VN", "primaryPosition": positions[i % 5], "secondaryPosition": None, "status": "Active"})
             admin.post(f"/api/seasons/{season['id']}/roster", {"teamId": teams[key]["id"], "playerId": p["id"], "memberType": "Player" if i < 5 else "Substitute"})
             players[key].append(p["id"])
+    first = admin.get(f"/api/players/{players['teama'][0]}")
+    check(first["currentTeamId"] == teams["teama"]["id"], "player registered in the roster joined the team (current team, Join transfer)")
+    coach = admin.post("/api/players", {"fullName": f"Coach {sfx}", "inGameName": f"coach{sfx}", "dateOfBirth": None, "nationality": "VN", "primaryPosition": None, "secondaryPosition": None, "status": "Active"})
+    admin.post(f"/api/seasons/{season['id']}/roster", {"teamId": teams["teama"]["id"], "playerId": coach["id"], "memberType": "Coach"})
     admin.post(f"/api/tournaments/{t['id']}/referees", {"userId": users["ref"]["id"]})
     settings = {"bestOf": 3, "globalBanPickEnabled": True}
     match = admin.post("/api/matches", {"seasonId": season["id"], "teamAId": teams["teama"]["id"], "teamBId": teams["teamb"]["id"], "bestOf": 3, "stageId": None, "groupId": None, "round": 1, "scheduledStartTime": None, "matchOrder": 1, "code": None, "bracketPosition": None, "assignedRefereeId": None, "description": None, "kind": "Regular", "settings": settings})
@@ -116,6 +120,12 @@ def main():
     team_b, _ = login(a.base, users["teamb"]["userName"], pw, devices[1])
 
     lineup = lambda key: [{"position": positions[i], "playerId": players[key][i]} for i in range(5)]
+    rosters = admin.get(f"/api/matches/{match['id']}/rosters")
+    coach_row = [p for r in rosters for p in r["players"] if p["playerId"] == coach["id"]]
+    check(coach_row and not coach_row[0]["isEligible"], "coach in the roster is not eligible for a starting lineup (§12.1)")
+    bad = [{"position": positions[i], "playerId": players["teama"][i]} for i in range(4)] + [{"position": positions[4], "playerId": coach["id"]}]
+    r = admin.call("POST", f"/api/matches/{match['id']}/prepare", {"teamASide": "Blue", "teamALineup": bad, "teamBLineup": lineup("teamb")}, expect=422)
+    check(r is not None and r.get("code", "").startswith(("LINEUP", "MATCH_LINEUP", "PLAYER")), f"lineup with a coach rejected ({r and r.get('code')})")
     print("Prepare / start")
     ref.post(f"/api/matches/{match['id']}/prepare", {"teamASide": "Blue", "teamALineup": lineup("teama"), "teamBLineup": lineup("teamb")}, expect=204)
     check(team_a.get("/api/matches/current")["matchId"] == match["id"], "team A sees its active match (§17.1)")
