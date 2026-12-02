@@ -7,11 +7,11 @@ Tài liệu dành cho người kiểm thử nghiệp vụ (Admin, Trưởng tr�
 
 | Mục | Giá trị |
 |---|---|
-| Địa chỉ | `http://<IP máy chủ UAT>/` – hiện tại `http://192.168.1.5/` (Wi-Fi) hoặc `http://192.168.1.12/` (dây mạng). Máy kiểm thử phải cùng mạng LAN |
+| Địa chỉ | `http://<IP máy chủ UAT>:55555/` – hiện tại `http://192.168.1.5:55555/` (Wi-Fi) hoặc `http://192.168.1.12:55555/` (dây mạng). Chỉ máy cùng mạng LAN truy cập được |
 | Trình duyệt | Chrome / Edge bản mới. Mỗi người kiểm thử dùng một hồ sơ trình duyệt riêng (hoặc cửa sổ ẩn danh) cho mỗi tài khoản |
 | Tài khoản | Do quản trị UAT cung cấp riêng (file `.local/uat-accounts.md` trên máy chủ, không đưa lên Git) |
 | Dữ liệu có sẵn | Giải `UAT Championship …`, mùa `Mùa 1`, 4 đội (UAT Phoenix `PHX`, UAT Tiger `TGR`, UAT Dragon `DRG`, UAT Falcon `FLC`), mỗi đội 5 tuyển thủ chính + 1 dự bị, 2 trọng tài được phân công, 2 trận đã xếp lịch: `S1-M001` PHX vs TGR (BO3), `S1-M002` DRG vs FLC (BO1), 130 tướng kèm ảnh |
-| Swagger (cho kỹ thuật) | `http://<IP>/swagger` |
+| Swagger (cho kỹ thuật) | `http://<IP>:55555/swagger` |
 
 | Vai trò | Tài khoản (mẫu tên) | Dùng để |
 |---|---|---|
@@ -27,10 +27,11 @@ Tài liệu dành cho người kiểm thử nghiệp vụ (Admin, Trưởng tr�
 
 1. Khởi động: `docker compose -p amos-uat -f deploy/docker-compose.local.yml --env-file deploy/.env.uat up -d --build`
 2. Nạp dữ liệu (đã chạy): `python -I deploy/uat/seed_uat.py --base http://localhost --admin-user admin --admin-password <mật khẩu> --accounts-out .local/uat-accounts.md`
-3. Kiểm tra: `http://<IP>/health` trả `Healthy`.
-4. Tường lửa Windows phải cho phép cổng HTTP (hiện dùng cổng 80, đã có rule "PUBLIC DOCKER"). Đổi cổng: sửa
-   `HTTP_PORT` trong `deploy/.env.uat` rồi mở cổng bằng PowerShell **chạy với quyền Administrator**:
-   `New-NetFirewallRule -DisplayName "AMOS UAT" -Direction Inbound -Protocol TCP -LocalPort <cổng> -Action Allow`
+3. Kiểm tra: `http://<IP>:55555/health` trả `Healthy`.
+4. Cổng web: `HTTP_PORT=55555` trong `deploy/.env.uat` (dải 55553–55555 dành cho UAT). Tường lửa Windows chỉ mở cho
+   mạng LAN – chạy một lần bằng PowerShell **quyền Administrator**:
+   `New-NetFirewallRule -DisplayName "AMOS UAT 55553-55555 (LAN)" -Direction Inbound -Protocol TCP -LocalPort 55553-55555 -RemoteAddress LocalSubnet -Action Allow`
+   (`LocalSubnet` = chỉ máy cùng dải mạng, không mở ra Internet; không cần port forwarding trên router).
 5. Xem log: `docker compose -p amos-uat -f deploy/docker-compose.local.yml logs -f backend`
 6. Dừng: `... down` (giữ dữ liệu) · Làm lại từ đầu: `... down -v` rồi bước 1–2 (**xóa toàn bộ dữ liệu UAT**).
 
