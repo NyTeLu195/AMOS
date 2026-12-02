@@ -1,0 +1,98 @@
+import type { TFunction } from 'i18next';
+import { useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { BadgeTone } from '@/components/ui';
+import type { ToastTone } from '@/components/ui/Toast';
+import type { NotificationParams, NotificationSeverity } from './types';
+
+/**
+ * Notification texts (§43): the backend stores a message key + parameters and every client renders them in the
+ * reader's language. Backend keys look like `notifications.<group>.<event>` (e.g. `notifications.penalty.issued`);
+ * they are resolved under this module's namespace: `notificationCenter.messages.<group>.<event>`.
+ * Enum-valued parameters (penalty type, remake type, timer action…) are translated before interpolation.
+ */
+const BACKEND_PREFIX = 'notifications.';
+const MESSAGE_ROOT = 'notificationCenter.messages.';
+
+/** Which enum dictionary (notificationCenter.enums.<name>) translates a parameter, per message group. */
+function enumFor(group: string, param: string): string | null {
+  switch (param) {
+    case 'type':
+      switch (group) {
+        case 'penalty':
+          return 'penaltyType';
+        case 'incident':
+          return 'incidentType';
+        case 'approval':
+          return 'changeRequestType';
+        case 'game':
+          return 'remakeType';
+        default:
+          return null;
+      }
+    case 'status':
+      return group === 'approval' ? 'changeRequestStatus' : null;
+    case 'action':
+      return group === 'timer' ? 'timerAction' : null;
+    case 'resultType':
+      return 'matchResultType';
+    default:
+      return null;
+  }
+}
+
+/** Keys the backend emits with different parameter sets get a dedicated text per variant. */
+function variant(relative: string, params: NotificationParams): string {
+  // MatchResultService revokes a match-loss result with {matchCode}; PenaltyService revokes a penalty with {type}.
+  if (relative === 'penalty.revoked' && params.matchCode !== undefined && params.type === undefined) return 'penalty.revokedResult';
+  return relative;
+}
+
+export function notificationTranslationKey(messageKey: string, params?: NotificationParams | null): string {
+  const relative = messageKey.startsWith(BACKEND_PREFIX) ? messageKey.slice(BACKEND_PREFIX.length) : messageKey;
+  return `${MESSAGE_ROOT}${variant(relative, params ?? {})}`;
+}
+
+/** Translates a notification message key + parameters into the current language (falls back to a generic text). */
+export function formatNotificationMessage(t: TFunction, messageKey: string, params: NotificationParams | null | undefined): string {
+  const key = notificationTranslationKey(messageKey, params);
+  const group = key.slice(MESSAGE_ROOT.length).split('.')[0] ?? '';
+  const values: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(params ?? {})) {
+    const dictionary = typeof value === 'string' ? enumFor(group, name) : null;
+    values[name] = dictionary
+      ? t(`notificationCenter.enums.${dictionary}.${value as string}`, { defaultValue: value as string })
+      : value;
+  }
+  const text = t(key, { ...values, defaultValue: '' });
+  if (text) return text;
+  const direct = t(messageKey, { ...values, defaultValue: '' });
+  if (direct && direct !== messageKey) return direct;
+  return t('notificationCenter.unknownMessage', { key: messageKey });
+}
+
+export function severityTone(severity: NotificationSeverity | string): BadgeTone {
+  return severity === 'Critical' ? 'danger' : severity === 'Important' ? 'warning' : 'info';
+}
+
+export function severityToastTone(severity: NotificationSeverity | string): ToastTone {
+  return severity === 'Critical' ? 'error' : severity === 'Important' ? 'warning' : 'info';
+}
+
+/** Hook form: `text(messageKey, params)`, `severity(s)`, `category(c)`, `recipientState(s)` labels. */
+export function useNotificationText() {
+  const { t } = useTranslation();
+  const text = useCallback(
+    (messageKey: string, params: NotificationParams | null | undefined) => formatNotificationMessage(t, messageKey, params),
+    [t],
+  );
+  return useMemo(
+    () => ({
+      text,
+      severity: (s: string) => t(`notificationCenter.severity.${s}`, { defaultValue: s }),
+      category: (c: string) => t(`notificationCenter.category.${c}`, { defaultValue: c }),
+      recipientState: (s: string) => t(`notificationCenter.recipientState.${s}`, { defaultValue: s }),
+    }),
+    [t, text],
+  );
+}

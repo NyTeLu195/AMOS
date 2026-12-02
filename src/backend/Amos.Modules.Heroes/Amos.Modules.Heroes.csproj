@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="AngleSharp" Version="1.11.0" />
+  
+    <ProjectReference Include="..\Amos.BuildingBlocks\Amos.BuildingBlocks.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Amos.Modules.Heroes.Tests" />
+  </ItemGroup>
+</Project>

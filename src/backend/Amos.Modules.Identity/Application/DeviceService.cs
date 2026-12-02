@@ -1,0 +1,170 @@
+using Amos.BuildingBlocks.Auditing;
+using Amos.BuildingBlocks.Errors;
+using Amos.BuildingBlocks.Persistence;
+using Amos.BuildingBlocks.Security;
+using Amos.BuildingBlocks.Time;
+using Amos.Modules.Identity.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace Amos.Modules.Identity.Application;
+
+public sealed record RegisterDeviceRequest(string Code, string Name, DeviceType DeviceType, IReadOnlyList<string>? AllowedRoles, string? AssignedRoom, bool ApproveImmediately);
+
+public sealed record UpdateDeviceRequest(string Name, DeviceType DeviceType, IReadOnlyList<string>? AllowedRoles, string? AssignedRoom);
+
+/// <summary>Returned once at registration. The secret is stored by the browser and never shown again.</summary>
+public sealed record DeviceRegistrationResult(DeviceDto Device, string DeviceSecret);
+
+public sealed record DeviceDto(Guid Id, string Code, string Name, string DeviceType, IReadOnlyList<string> AllowedRoles, string? AssignedRoom,
+    DateTime RegisteredAt, Guid? RegisteredBy, Guid? ApprovedBy, DateTime? ApprovedAt, DateTime? LastConnectedAt,
+    string Status, string? RevokedReason, int ActiveSessions, bool Online);
+
+public sealed record DevicePolicyDto(string Role, bool RequireRegisteredDevice);
+
+public sealed record DeviceStatusResult(bool Valid, string? Status, string? Name, string? Code);
+
+public sealed class DeviceService(
+    AmosDbContext db,
+    SessionService sessions,
+    IAuditLogger audit,
+    ICurrentUser currentUser,
+    IClock clock)
+{
+    public async Task<IReadOnlyList<DeviceDto>> ListAsync(CancellationToken ct)
+    {
+        var now = clock.UtcNow;
+        var devices = await db.Set<Device>().AsNoTracking().OrderBy(d => d.Code).ToListAsync(ct);
+        var stats = await db.Set<Session>().AsNoTracking()
+            .Where(s => s.DeviceId != null && s.RevokedAt == null && s.ExpiresAt > now)
+            .GroupBy(s => s.DeviceId!.Value)
+            .Select(g => new { DeviceId = g.Key, Count = g.Count(), Online = g.Any(s => s.ConnectionStatus == ConnectionStatus.Online) })
+            .ToListAsync(ct);
+        return devices.Select(d =>
+        {
+            var st = stats.FirstOrDefault(s => s.DeviceId == d.Id);
+            return ToDto(d, st?.Count ?? 0, st?.Online ?? false);
+        }).ToList();
+    }
+
+    /// <summary>
+    /// Registers the browser the request comes from. The device credential is a random 256-bit secret
+    /// (ADR-006); only its hash is stored.
+    /// </summary>
+    public async Task<DeviceRegistrationResult> RegisterAsync(RegisterDeviceRequest request, CancellationToken ct)
+    {
+        var code = Guard.NotBlank(request.Code, "code", 64).ToUpperInvariant();
+        var name = Guard.NotBlank(request.Name, "name", 128);
+        var roles = ValidateRoles(request.AllowedRoles);
+        if (await db.Set<Device>().AnyAsync(d => d.Code == code, ct)) throw new ConflictException(IdentityErrors.DeviceCodeTaken);
+
+        var secret = TokenService.CreateOpaqueToken();
+        var now = clock.UtcNow;
+        var device = new Device
+        {
+            Code = code,
+            Name = name,
+            DeviceType = request.DeviceType,
+            AllowedRoles = string.Join(',', roles),
+            AssignedRoom = Guard.Optional(request.AssignedRoom, "assignedRoom", 128),
+            SecretHash = TokenService.Hash(secret),
+            RegisteredAt = now,
+            RegisteredBy = currentUser.UserId,
+            Status = DeviceStatus.Pending,
+        };
+        if (request.ApproveImmediately)
+        {
+            device.Status = DeviceStatus.Active;
+            device.ApprovedAt = now;
+            device.ApprovedBy = currentUser.UserId;
+        }
+
+        db.Set<Device>().Add(device);
+        audit.Log(AuditActions.DeviceRegistered, nameof(Device), device.Id, newValue: new { code, name, device.DeviceType, roles, device.Status });
+        if (request.ApproveImmediately) audit.Log(AuditActions.DeviceApproved, nameof(Device), device.Id);
+        await db.SaveChangesAsync(ct);
+        return new DeviceRegistrationResult(ToDto(device, 0, false), secret);
+    }
+
+    public async Task<DeviceDto> UpdateAsync(Guid id, UpdateDeviceRequest request, CancellationToken ct)
+    {
+        var device = await GetAsync(id, ct);
+        var old = ToDto(device, 0, false);
+        device.Name = Guard.NotBlank(request.Name, "name", 128);
+        device.DeviceType = request.DeviceType;
+        device.AllowedRoles = string.Join(',', ValidateRoles(request.AllowedRoles));
+        device.AssignedRoom = Guard.Optional(request.AssignedRoom, "assignedRoom", 128);
+        audit.Log(AuditActions.DeviceUpdated, nameof(Device), device.Id, old, ToDto(device, 0, false));
+        await db.SaveChangesAsync(ct);
+        return ToDto(device, 0, false);
+    }
+
+    public Task ApproveAsync(Guid id, CancellationToken ct) => TransitionAsync(id, DeviceStatus.Active, [DeviceStatus.Pending, DeviceStatus.Disabled], null, AuditActions.DeviceApproved, ct);
+
+    public Task RejectAsync(Guid id, string reason, CancellationToken ct) => TransitionAsync(id, DeviceStatus.Rejected, [DeviceStatus.Pending], Guard.Reason(reason), AuditActions.DeviceRejected, ct);
+
+    public Task DisableAsync(Guid id, string reason, CancellationToken ct) => TransitionAsync(id, DeviceStatus.Disabled, [DeviceStatus.Active], Guard.Reason(reason), AuditActions.DeviceUpdated, ct);
+
+    /// <summary>Revocation is final: the device credential can never be used again and its sessions end.</summary>
+    public Task RevokeAsync(Guid id, string reason, CancellationToken ct) => TransitionAsync(id, DeviceStatus.Revoked,
+        [DeviceStatus.Pending, DeviceStatus.Active, DeviceStatus.Disabled], Guard.Reason(reason), AuditActions.DeviceRevoked, ct);
+
+    public async Task<DeviceStatusResult> CheckCredentialAsync(Guid? deviceId, string? secret, CancellationToken ct)
+    {
+        if (deviceId is null || string.IsNullOrEmpty(secret)) return new DeviceStatusResult(false, null, null, null);
+        var device = await db.Set<Device>().AsNoTracking().FirstOrDefaultAsync(d => d.Id == deviceId, ct);
+        if (device is null || device.SecretHash != TokenService.Hash(secret)) return new DeviceStatusResult(false, null, null, null);
+        return new DeviceStatusResult(device.Status == DeviceStatus.Active, device.Status.ToString(), device.Name, device.Code);
+    }
+
+    public async Task<IReadOnlyList<DevicePolicyDto>> GetPoliciesAsync(CancellationToken ct) =>
+        await db.Set<DevicePolicy>().AsNoTracking().OrderBy(p => p.Role)
+            .Select(p => new DevicePolicyDto(p.Role, p.RequireRegisteredDevice)).ToListAsync(ct);
+
+    public async Task SetPolicyAsync(string role, bool required, string reason, CancellationToken ct)
+    {
+        if (!Roles.IsValid(role)) throw new ValidationException(IdentityErrors.RoleInvalid);
+        reason = Guard.Reason(reason);
+        var policy = await db.Set<DevicePolicy>().FirstOrDefaultAsync(p => p.Role == role, ct);
+        var old = policy?.RequireRegisteredDevice;
+        if (policy is null) db.Set<DevicePolicy>().Add(policy = new DevicePolicy { Role = role });
+        policy.RequireRegisteredDevice = required;
+        audit.Log(AuditActions.ConfigurationChanged, nameof(DevicePolicy), role, new { required = old }, new { required }, reason);
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task TransitionAsync(Guid id, DeviceStatus target, DeviceStatus[] allowedFrom, string? reason, string action, CancellationToken ct)
+    {
+        var device = await GetAsync(id, ct);
+        if (!allowedFrom.Contains(device.Status))
+            throw new BusinessRuleException(IdentityErrors.DeviceInvalidState, new Dictionary<string, object?> { ["status"] = device.Status.ToString() });
+        var old = device.Status;
+        device.Status = target;
+        if (target == DeviceStatus.Active)
+        {
+            device.ApprovedAt = clock.UtcNow;
+            device.ApprovedBy = currentUser.UserId;
+        }
+        if (target is DeviceStatus.Revoked or DeviceStatus.Rejected or DeviceStatus.Disabled) device.RevokedReason = reason;
+        audit.Log(action, nameof(Device), device.Id, new { status = old.ToString() }, new { status = target.ToString() }, reason);
+        await db.InTransactionAsync(async () =>
+        {
+            await db.SaveChangesAsync(ct);
+            if (target is DeviceStatus.Revoked or DeviceStatus.Disabled)
+                await sessions.ForceLogoutDeviceAsync(device.Id, reason ?? action, ct);
+        }, ct);
+    }
+
+    private async Task<Device> GetAsync(Guid id, CancellationToken ct) =>
+        await db.Set<Device>().FirstOrDefaultAsync(d => d.Id == id, ct) ?? throw new NotFoundException(IdentityErrors.DeviceNotFound);
+
+    private static List<string> ValidateRoles(IReadOnlyList<string>? roles)
+    {
+        var list = (roles ?? []).Distinct().ToList();
+        if (list.Any(r => !Roles.IsValid(r))) throw new ValidationException(IdentityErrors.RoleInvalid);
+        return list;
+    }
+
+    private static DeviceDto ToDto(Device d, int sessions, bool online) => new(d.Id, d.Code, d.Name, d.DeviceType.ToString(),
+        d.AllowedRoleList, d.AssignedRoom, d.RegisteredAt, d.RegisteredBy, d.ApprovedBy, d.ApprovedAt, d.LastConnectedAt,
+        d.Status.ToString(), d.RevokedReason, sessions, online);
+}

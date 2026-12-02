@@ -1,0 +1,133 @@
+import {
+  PLAYER_POSITIONS,
+  type DraftSide,
+  type DraftSlotView,
+  type Guid,
+  type LineupEntry,
+  type LineupPlayer,
+  type LiveAttempt,
+  type LiveGame,
+  type LiveSnapshot,
+  type MatchSummaryDto,
+  type TeamConfirmationView,
+} from './types';
+
+/** Pure helpers over the live snapshot / match summary (no React). */
+
+/** The current game (highest number), or null before Prepare Match. */
+export function currentGame(snapshot: LiveSnapshot | null | undefined): LiveGame | null {
+  if (!snapshot) return null;
+  return snapshot.games.find((g) => g.id === snapshot.currentGameId) ?? snapshot.games[snapshot.games.length - 1] ?? null;
+}
+
+/** The running attempt of the current game, or null between games. */
+export function currentAttempt(snapshot: LiveSnapshot | null | undefined): LiveAttempt | null {
+  const game = currentGame(snapshot);
+  if (!game || !snapshot?.currentAttemptId) return null;
+  return game.attempts.find((a) => a.id === snapshot.currentAttemptId) ?? null;
+}
+
+/** The latest non-cancelled attempt of a game (official one if completed). */
+export function latestAttempt(game: LiveGame | null | undefined): LiveAttempt | null {
+  if (!game) return null;
+  if (game.officialAttemptId) {
+    const official = game.attempts.find((a) => a.id === game.officialAttemptId);
+    if (official) return official;
+  }
+  const live = game.attempts.filter((a) => a.status !== 'Cancelled');
+  return live[live.length - 1] ?? game.attempts[game.attempts.length - 1] ?? null;
+}
+
+/** The attempt whose draft should be displayed for the current game (running, else latest). */
+export function displayedAttempt(snapshot: LiveSnapshot | null | undefined): LiveAttempt | null {
+  return currentAttempt(snapshot) ?? latestAttempt(currentGame(snapshot));
+}
+
+export function isTeamA(match: Pick<MatchSummaryDto, 'teamAId'>, teamId: Guid | null | undefined): boolean {
+  return !!teamId && match.teamAId === teamId;
+}
+
+/** Short name of team A/B by id ("?" for unknown ids). */
+export function teamName(match: Pick<MatchSummaryDto, 'teamAId' | 'teamAName' | 'teamBId' | 'teamBName'>, teamId: Guid | null | undefined): string {
+  if (!teamId) return '—';
+  if (teamId === match.teamAId) return match.teamAName;
+  if (teamId === match.teamBId) return match.teamBName;
+  return '?';
+}
+
+export function teamLogo(match: Pick<MatchSummaryDto, 'teamAId' | 'teamALogo' | 'teamBId' | 'teamBLogo'>, teamId: Guid | null | undefined): string | null {
+  if (teamId === match.teamAId) return match.teamALogo;
+  if (teamId === match.teamBId) return match.teamBLogo;
+  return null;
+}
+
+export function opponentOf(match: Pick<MatchSummaryDto, 'teamAId' | 'teamBId'>, teamId: Guid): Guid {
+  return teamId === match.teamAId ? match.teamBId : match.teamAId;
+}
+
+/** Side of a team in a game / attempt (null when the team is not playing it). */
+export function sideOf(sides: { blueTeamId: Guid; redTeamId: Guid } | null | undefined, teamId: Guid | null | undefined): DraftSide | null {
+  if (!sides || !teamId) return null;
+  if (sides.blueTeamId === teamId) return 'Blue';
+  if (sides.redTeamId === teamId) return 'Red';
+  return null;
+}
+
+/** Team id playing a side. */
+export function teamOnSide(sides: { blueTeamId: Guid; redTeamId: Guid }, side: DraftSide): Guid {
+  return side === 'Blue' ? sides.blueTeamId : sides.redTeamId;
+}
+
+/** Sorts lineup rows by lane order (DSL, Jungle, Mid, Dragon, Support). */
+export function sortLineup<T extends { position: string }>(lineup: readonly T[]): T[] {
+  return [...lineup].sort((a, b) => PLAYER_POSITIONS.indexOf(a.position as never) - PLAYER_POSITIONS.indexOf(b.position as never));
+}
+
+/** player id → in-game name from every lineup of the snapshot (planned + attempts). */
+export function playerNames(snapshot: LiveSnapshot | null | undefined): Record<Guid, string> {
+  const names: Record<Guid, string> = {};
+  if (!snapshot) return names;
+  const add = (rows: LineupPlayer[] | undefined) => rows?.forEach((r) => (names[r.playerId] = r.playerName));
+  for (const game of snapshot.games) {
+    Object.values(game.plannedLineups).forEach(add);
+    for (const attempt of game.attempts) Object.values(attempt.lineups).forEach(add);
+  }
+  return names;
+}
+
+/** Converts LineupEntry rows (ids only) to LineupPlayer rows using a name map. */
+export function withPlayerNames(entries: readonly LineupEntry[], names: Record<Guid, string>): LineupPlayer[] {
+  return entries.map((e) => ({ position: e.position, playerId: e.playerId, playerName: names[e.playerId] ?? '?' }));
+}
+
+/**
+ * The slot whose turn it is while the draft is being edited: the first Empty slot in action order
+ * (null when the draft is saved, complete or hidden).
+ */
+export function currentTurnOrder(attempt: LiveAttempt | null | undefined): number | null {
+  if (!attempt || attempt.status !== 'InProgress' || attempt.draftStatus === 'Saved') return null;
+  const next = [...attempt.draft].sort((a, b) => a.actionOrder - b.actionOrder).find((s) => s.status === 'Empty');
+  return next?.actionOrder ?? null;
+}
+
+/** Slots of one side, split into bans and picks, in action order. */
+export function slotsOfSide(draft: readonly DraftSlotView[], side: DraftSide): { bans: DraftSlotView[]; picks: DraftSlotView[] } {
+  const own = draft.filter((s) => s.side === side).sort((a, b) => a.actionOrder - b.actionOrder);
+  return { bans: own.filter((s) => s.actionType === 'Ban'), picks: own.filter((s) => s.actionType === 'Pick') };
+}
+
+/** True when the draft of this attempt is hidden from the viewer (unrevealed hidden draft, Team/OBS). */
+export function isDraftHiddenForViewer(attempt: LiveAttempt | null | undefined): boolean {
+  return !!attempt && attempt.draft.some((s) => s.status === 'Hidden');
+}
+
+/** Confirmation state of one team in the current window. */
+export function teamConfirmation(snapshot: LiveSnapshot | null | undefined, teamId: Guid | null | undefined): TeamConfirmationView | null {
+  if (!snapshot?.confirmation || !teamId) return null;
+  return snapshot.confirmation.teams.find((t) => t.teamId === teamId) ?? null;
+}
+
+/** Wins needed to take the series. */
+export function winsRequired(bestOf: number): number {
+  return Math.floor(bestOf / 2) + 1;
+}

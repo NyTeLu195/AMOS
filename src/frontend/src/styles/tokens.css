@@ -1,0 +1,106 @@
+/*
+ * Design tokens. The product ships a light theme; every color is a variable and a complete dark
+ * set is available through <html data-theme="dark"> for venues / OBS stations that need it.
+ */
+:root {
+  --font-sans: 'Inter', 'Segoe UI', 'Noto Sans', 'Noto Sans Thai', 'Noto Sans TC', 'Noto Sans SC', 'Microsoft JhengHei',
+    'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', ui-monospace, monospace;
+
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+  --fs-2xl: 22px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --sidebar-width: 240px;
+  --sidebar-collapsed-width: 56px;
+  --topbar-height: 52px;
+  --control-height: 32px;
+  --control-height-sm: 26px;
+
+  --color-bg: #f4f6fa;
+  --color-surface: #ffffff;
+  --color-surface-2: #f8f9fc;
+  --color-surface-hover: #eef2f8;
+  --color-border: #dfe4ec;
+  --color-border-strong: #c5cdd9;
+  --color-text: #18202e;
+  --color-text-muted: #5b6678;
+  --color-text-subtle: #8792a3;
+  --color-text-inverse: #ffffff;
+
+  --color-primary: #1f4fd1;
+  --color-primary-hover: #1a43b3;
+  --color-primary-soft: #e7eeff;
+  --color-primary-text: #1a43b3;
+
+  --color-success: #138a4b;
+  --color-success-soft: #e3f6ec;
+  --color-warning: #b26a00;
+  --color-warning-soft: #fff4dc;
+  --color-danger: #c62f3b;
+  --color-danger-hover: #a92631;
+  --color-danger-soft: #fde8ea;
+  --color-info: #0f6fa8;
+  --color-info-soft: #e2f2fb;
+  --color-neutral-soft: #eceff4;
+
+  --color-sidebar-bg: #111a2c;
+  --color-sidebar-text: #c2cadb;
+  --color-sidebar-text-muted: #7c88a1;
+  --color-sidebar-active-bg: #23345a;
+  --color-sidebar-active-text: #ffffff;
+  --color-sidebar-hover-bg: #1a2640;
+
+  --color-focus: #4f7bff;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.1);
+  --shadow-lg: 0 16px 40px rgba(16, 24, 40, 0.2);
+  --overlay: rgba(12, 18, 30, 0.5);
+}
+
+:root[data-theme='dark'] {
+  --color-bg: #0e1420;
+  --color-surface: #161e2d;
+  --color-surface-2: #1b2435;
+  --color-surface-hover: #212c40;
+  --color-border: #2a3549;
+  --color-border-strong: #3a475f;
+  --color-text: #e5eaf3;
+  --color-text-muted: #a3adbf;
+  --color-text-subtle: #75819a;
+  --color-primary: #5b85ff;
+  --color-primary-hover: #7598ff;
+  --color-primary-soft: #1d2c52;
+  --color-primary-text: #9db6ff;
+  --color-success: #3cc27d;
+  --color-success-soft: #123326;
+  --color-warning: #f0a93a;
+  --color-warning-soft: #3a2b10;
+  --color-danger: #f0646f;
+  --color-danger-hover: #ff7c86;
+  --color-danger-soft: #3d1a1f;
+  --color-info: #4ab3ec;
+  --color-info-soft: #122d3d;
+  --color-neutral-soft: #232d3f;
+  --color-sidebar-bg: #0a0f19;
+  --color-sidebar-hover-bg: #141c2c;
+  --color-sidebar-active-bg: #1f2d4d;
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+  --overlay: rgba(0, 0, 0, 0.6);
+}

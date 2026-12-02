@@ -1,0 +1,205 @@
+/**
+ * DTOs mirrored from the ASP.NET Core backend (JSON camelCase, enums as strings, DateTime as ISO string).
+ * Source of truth: src/backend/Amos.Modules.Identity/Application/*.cs and Api/IdentityControllers.cs.
+ */
+
+export type Guid = string;
+/** ISO-8601 UTC timestamp. */
+export type IsoDateTime = string;
+
+export const ROLES = ['Team', 'OBS', 'Referee', 'RefereeLead', 'Admin'] as const;
+export type Role = (typeof ROLES)[number];
+
+export const LANGUAGES = ['vi', 'en', 'th', 'id', 'zh-Hant', 'zh-Hans'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export const USER_STATUSES = ['Active', 'Disabled'] as const;
+export type UserStatus = (typeof USER_STATUSES)[number];
+
+export const DEVICE_TYPES = ['StrategyRoom', 'RefereeStation', 'ObsStation', 'AdminStation', 'Other'] as const;
+export type DeviceType = (typeof DEVICE_TYPES)[number];
+
+export const DEVICE_STATUSES = ['Pending', 'Active', 'Rejected', 'Disabled', 'Revoked'] as const;
+export type DeviceStatus = (typeof DEVICE_STATUSES)[number];
+
+export type ConnectionStatus = 'Online' | 'Offline';
+
+export interface PagedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+/** Error contract: { code, parameters, fieldErrors, correlationId } (AmosControllerBase.ErrorResponse). */
+export interface ErrorResponse {
+  code: string;
+  parameters?: Record<string, unknown> | null;
+  fieldErrors?: Record<string, string[]> | null;
+  correlationId?: string | null;
+}
+
+// ------------------------------------------------------------------ Auth
+
+export interface MeResponse {
+  id: Guid;
+  userName: string;
+  displayName: string;
+  roles: string[];
+  permissions: string[];
+  preferredLanguage: string;
+  deviceId: Guid | null;
+  sessionId: Guid;
+}
+
+export interface AuthResult {
+  accessToken: string;
+  accessTokenExpiresAt: IsoDateTime;
+  refreshToken: string;
+  refreshTokenExpiresAt: IsoDateTime;
+  sessionId: Guid;
+  user: MeResponse;
+}
+
+export interface LoginRequest {
+  userName: string;
+  password: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+// ------------------------------------------------------------------ Users
+
+export interface UserDto {
+  id: Guid;
+  userName: string;
+  displayName: string;
+  roles: string[];
+  status: UserStatus;
+  preferredLanguage: string;
+  lastLoginAt: IsoDateTime | null;
+  createdAt: IsoDateTime;
+}
+
+export interface CreateUserRequest {
+  userName: string;
+  displayName: string;
+  password: string;
+  roles: string[];
+  preferredLanguage: string | null;
+}
+
+export interface UpdateUserRequest {
+  displayName: string;
+  roles: string[];
+  status: UserStatus;
+  preferredLanguage: string | null;
+}
+
+export interface ResetPasswordRequest {
+  newPassword: string;
+  reason: string;
+}
+
+// ------------------------------------------------------------------ Roles & permissions
+
+export interface RolePermissionsDto {
+  role: string;
+  permissions: string[];
+}
+
+export interface SetRolePermissionsRequest {
+  permissions: string[];
+  reason: string;
+}
+
+// ------------------------------------------------------------------ Sessions
+
+export interface SessionDto {
+  id: Guid;
+  userId: Guid;
+  userName: string;
+  roles: string[];
+  deviceId: Guid | null;
+  deviceName: string | null;
+  loginAt: IsoDateTime;
+  lastActivityAt: IsoDateTime;
+  ipAddress: string | null;
+  connectionStatus: ConnectionStatus;
+  expiresAt: IsoDateTime;
+  revokedAt: IsoDateTime | null;
+  revokedBy: Guid | null;
+  revokedReason: string | null;
+  isActive: boolean;
+}
+
+export interface ReasonRequest {
+  reason: string;
+}
+
+// ------------------------------------------------------------------ Devices
+
+export interface DeviceDto {
+  id: Guid;
+  code: string;
+  name: string;
+  deviceType: DeviceType;
+  allowedRoles: string[];
+  assignedRoom: string | null;
+  registeredAt: IsoDateTime;
+  registeredBy: Guid | null;
+  approvedBy: Guid | null;
+  approvedAt: IsoDateTime | null;
+  lastConnectedAt: IsoDateTime | null;
+  status: DeviceStatus;
+  revokedReason: string | null;
+  activeSessions: number;
+  online: boolean;
+}
+
+export interface RegisterDeviceRequest {
+  code: string;
+  name: string;
+  deviceType: DeviceType;
+  allowedRoles: string[];
+  assignedRoom: string | null;
+  approveImmediately: boolean;
+}
+
+export interface UpdateDeviceRequest {
+  name: string;
+  deviceType: DeviceType;
+  allowedRoles: string[];
+  assignedRoom: string | null;
+}
+
+export interface DeviceRegistrationResult {
+  device: DeviceDto;
+  deviceSecret: string;
+}
+
+export interface DeviceStatusResult {
+  valid: boolean;
+  status: DeviceStatus | null;
+  name: string | null;
+  code: string | null;
+}
+
+export interface DevicePolicyDto {
+  role: string;
+  requireRegisteredDevice: boolean;
+}
+
+export interface SetDevicePolicyRequest {
+  requireRegisteredDevice: boolean;
+  reason: string;
+}
+
+// ------------------------------------------------------------------ System
+
+export interface ServerTimeResponse {
+  utcNow: IsoDateTime;
+}

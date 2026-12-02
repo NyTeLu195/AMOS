@@ -1,0 +1,506 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Alert, Badge, Button, Card, ConfirmDialog, ErrorState, LoadingState, useToast } from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { Permissions } from '@/lib/auth/permissions';
+import {
+  ACTIVE_MATCH_STATUSES,
+  ConnectionPanel,
+  DraftBoard,
+  GameResultsTable,
+  GameStatusBadge,
+  GlobalBanPickPanel,
+  LineupView,
+  MatchEvents,
+  Scoreboard,
+  currentAttempt,
+  currentGame,
+  matchesApi,
+  playerNames as snapshotPlayerNames,
+  sideOf,
+  teamName,
+  useConnections,
+  useCurrentMatch,
+  useHeroCatalog,
+  useLiveMatch,
+  useMatchLabels,
+  useMatchRosters,
+  type Guid,
+  type LiveGame,
+  type LiveSnapshot,
+  type MatchEventName,
+  type MatchEventPayloads,
+} from '@/features/matches';
+import { useHeroDtos, useRefereeCommand } from '../hooks';
+import { computeGates, previousGame, type CommandGates } from '../logic';
+import { CommandButton } from './CommandButton';
+import { ConfirmationPanel } from './ConfirmationPanel';
+import { DraftEditor } from './DraftEditor';
+import { EndGameDialog } from './EndGameDialog';
+import { CreateOverrideDialog, OverridePanel } from './OverridePanel';
+import { PreparePanel } from './PreparePanel';
+import { RemakeDialog, SideDecisionDialog } from './RemakeDialog';
+import { AckMonitor, QuickActions } from './SidePanels';
+
+type DialogName = 'forceStart' | 'saveDraft' | 'endGame' | 'override' | 'sideDecision' | 'remake' | 'endMatch' | null;
+
+/** One match operated by the Referee: scoreboard header, stage area (prepare / room / draft / between games), right rail. */
+export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const labels = useMatchLabels();
+  const { hasPermission } = useAuth();
+
+  const onEvent = useCallback(
+    (event: MatchEventName, data: MatchEventPayloads[MatchEventName]) => {
+      switch (event) {
+        case MatchEvents.ConfirmationTeamConfirmed: {
+          const d = data as MatchEventPayloads['confirmation.teamConfirmed'];
+          toast.info(t(d.assisted ? 'referee.events.teamAssisted' : 'referee.events.teamConfirmed', { team: nameRef.current(d.teamId) }));
+          break;
+        }
+        case MatchEvents.ConfirmationClosed: {
+          const d = data as MatchEventPayloads['confirmation.closed'];
+          toast.info(t('referee.events.confirmationClosed', { reason: labels.closeReason(d.reason) }));
+          break;
+        }
+        case MatchEvents.OverrideResolved: {
+          const d = data as MatchEventPayloads['override.resolved'];
+          const tone = d.status === 'Accepted' ? 'success' : 'warning';
+          toast.show(t('referee.events.overrideResolved', { status: labels.overrideStatus(d.status) }), tone);
+          break;
+        }
+        case MatchEvents.HiddenDraftRevealed:
+          toast.success(t('referee.events.hiddenRevealed'));
+          break;
+      }
+    },
+    [toast, t, labels],
+  );
+
+  const live = useLiveMatch(matchId, { onEvent });
+  const snapshot = live.snapshot;
+  const nameRef = useNameRef(snapshot);
+
+  const active = snapshot ? ACTIVE_MATCH_STATUSES.includes(snapshot.match.status) : false;
+  const connections = useConnections(matchId, { enabled: active });
+  const current = useCurrentMatch();
+  const catalog = useHeroCatalog();
+  const heroDtos = useHeroDtos();
+  const roster = useMatchRosters(matchId);
+  const [dialog, setDialog] = useState<DialogName>(null);
+  const closeDialog = () => setDialog(null);
+
+  const caps = {
+    operate: hasPermission(Permissions.MatchesOperate),
+    forceStart: hasPermission(Permissions.MatchesForceStart),
+    controlTimer: hasPermission(Permissions.MatchesControlTimer),
+    override: hasPermission(Permissions.MatchesOverride),
+    remake: hasPermission(Permissions.MatchesRemake),
+  };
+
+  const start = useRefereeCommand(matchId, (args: { force: boolean; reason: string | null }) => matchesApi.start(matchId, args), 'referee.toast.started');
+  const nextGame = useRefereeCommand(matchId, () => matchesApi.nextGame(matchId), 'referee.toast.nextGame');
+  const endMatch = useRefereeCommand(matchId, () => matchesApi.end(matchId), 'referee.toast.matchEnded');
+  const attemptForSave = currentAttempt(snapshot);
+  const saveDraft = useRefereeCommand(matchId, (attemptId: Guid) => matchesApi.saveDraft(attemptId), 'referee.toast.draftSaved');
+
+  const names = useMemo(() => ({ ...roster.names, ...snapshotPlayerNames(snapshot) }), [roster.names, snapshot]);
+  const code = snapshot?.match.code;
+  useEffect(() => {
+    if (code) document.title = `${code} · ${t('nav.refereeWorkspace')} · ${t('common.appName')}`;
+  }, [code, t]);
+
+  if (live.isLoading) return <LoadingState />;
+  if (!snapshot)
+    return (
+      <div className="stack">
+        <ErrorState error={live.error} onRetry={() => void live.refetch()} />
+        <div>
+          <Button icon="chevronLeft" onClick={onBack}>
+            {t('referee.backToPicker')}
+          </Button>
+        </div>
+      </div>
+    );
+
+  const m = snapshot.match;
+  const game = currentGame(snapshot);
+  const attempt = currentAttempt(snapshot);
+  const bothJoined = !!connections.data && connections.data.length === 2 && connections.data.every((c) => c.joined);
+  const gates = computeGates({ snapshot, caps, activeMatchId: current.data, bothJoined });
+  const prev = previousGame(snapshot);
+  const penaltyDecision = !!game && !!prev && !!prev.officialResultSource && prev.officialResultSource !== 'Played' && gates.sideDecision.ok;
+
+  return (
+    <div className="ref-workspace">
+      <div className="ref-header">
+        <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <Button size="sm" variant="ghost" icon="chevronLeft" onClick={onBack}>
+              {t('referee.matches')}
+            </Button>
+            <span className="mono ref-header__code">{m.code}</span>
+            <Badge>{labels.matchKind(m.kind)}</Badge>
+            {snapshot.settings && <Badge tone="info">{labels.validationMode(snapshot.settings.draftValidationMode)}</Badge>}
+            {live.isFetching && <span className="subtle">{t('referee.syncing')}</span>}
+          </div>
+          {game && (
+            <div className="row" style={{ gap: 6 }}>
+              <span className="subtle">{labels.gameNumber(game.gameNumber)}</span>
+              <GameStatusBadge status={game.status} />
+              {game.isDecidingGame && <Badge tone="warning">{t('matches.deciding')}</Badge>}
+            </div>
+          )}
+        </div>
+        <Scoreboard match={m} sides={attempt ?? game} gameNumber={game?.gameNumber} forceStarted={snapshot.forceStarted} compact />
+      </div>
+
+      <div className="ref-layout">
+        <div className="ref-main">
+          {current.data && current.data !== m.id && m.status === 'Scheduled' && <Alert tone="warning">{t('referee.anotherActiveAlert')}</Alert>}
+          <Stage
+            snapshot={snapshot}
+            game={game}
+            gates={gates}
+            receivedAt={live.receivedAt}
+            names={names}
+            catalog={catalog}
+            heroes={heroDtos.data ?? []}
+            heroesLoading={heroDtos.isLoading}
+            connections={connections}
+            onDialog={setDialog}
+            onStart={() => void start.run({ force: false, reason: null })}
+            starting={start.isPending}
+            onNextGame={() => void nextGame.run(undefined)}
+            nextPending={nextGame.isPending}
+            onEndMatch={() => setDialog('endMatch')}
+          />
+
+          {penaltyDecision && game && prev && (
+            <Alert tone="warning">
+              {t('referee.sideDecision.prompt', { game: prev.gameNumber, source: labels.gameResultSource(prev.officialResultSource) })}{' '}
+              <Button size="sm" onClick={() => setDialog('sideDecision')}>
+                {t('referee.actions.sideDecision')}
+              </Button>
+            </Alert>
+          )}
+
+          {snapshot.games.length > 0 && (
+            <Card title={t('referee.games.title')}>
+              <GameResultsTable games={snapshot.games} match={m} gameStatistics={snapshot.settings?.gameStatistics} playerNames={names} />
+              <AttemptHistory snapshot={snapshot} names={names} />
+            </Card>
+          )}
+          {snapshot.settings && (
+            <Card title={t('matches.globalBanPick.title')}>
+              <GlobalBanPickPanel globalBanPick={snapshot.globalBanPick} match={m} catalog={catalog} />
+            </Card>
+          )}
+        </div>
+
+        <aside className="ref-rail">
+          <Card title={t('referee.controls.title')}>
+            <Controls
+              gates={gates}
+              onStart={() => void start.run({ force: false, reason: null })}
+              starting={start.isPending}
+              onNextGame={() => void nextGame.run(undefined)}
+              nextPending={nextGame.isPending}
+              onDialog={setDialog}
+            />
+          </Card>
+          {game && !attempt && <ConfirmationPanel snapshot={snapshot} game={game} gates={gates} receivedAt={live.receivedAt} playerNames={names} />}
+          <OverridePanel snapshot={snapshot} receivedAt={live.receivedAt} playerNames={names} canCancel={caps.override} />
+          {active && (
+            <Card title={t('matches.connections.title')}>
+              <ConnectionPanel
+                connections={connections.data ?? snapshot.connections}
+                match={m}
+                loading={connections.isLoading}
+                error={connections.error}
+                onRetry={() => void connections.refetch()}
+              />
+            </Card>
+          )}
+          {m.status !== 'Scheduled' && <QuickActions matchId={m.id} gameId={game?.id ?? null} attemptId={attempt?.id ?? game?.officialAttemptId ?? null} />}
+          {m.status !== 'Scheduled' && <AckMonitor matchId={m.id} />}
+        </aside>
+      </div>
+
+      {/* ---------------------------------------------------------------- dialogs */}
+      <ConfirmDialog
+        open={dialog === 'forceStart'}
+        title={t('referee.forceStart.title')}
+        message={t('referee.forceStart.message')}
+        warning={bothJoined ? undefined : t('referee.forceStart.notJoined')}
+        confirmLabel={t('referee.actions.forceStart')}
+        onClose={closeDialog}
+        onConfirm={(reason) => start.submit({ force: true, reason })}
+      />
+      <ConfirmDialog
+        open={dialog === 'saveDraft'}
+        title={t('referee.saveDraft.title', { game: game?.gameNumber ?? '' })}
+        message={attempt?.isHiddenDraft && !attempt.hiddenDraftRevealed ? t('referee.saveDraft.hiddenMessage') : t('referee.saveDraft.message')}
+        warning={
+          attempt && attempt.draft.some((s) => (s.warnings?.length ?? 0) > 0) ? t('referee.saveDraft.withWarnings') : undefined
+        }
+        tone="primary"
+        requireReason={false}
+        confirmLabel={t('referee.actions.saveDraft')}
+        onClose={closeDialog}
+        onConfirm={() => (attemptForSave ? saveDraft.submit(attemptForSave.id) : undefined)}
+      />
+      <ConfirmDialog
+        open={dialog === 'endMatch'}
+        title={t('referee.endMatch.title', { code: m.code })}
+        message={t('referee.endMatch.message', { a: m.teamAScore, b: m.teamBScore, winner: teamName(m, m.winnerTeamId) })}
+        warning={t('referee.endMatch.warning')}
+        tone="danger"
+        irreversible
+        requireReason={false}
+        confirmLabel={t('referee.actions.endMatch')}
+        onClose={closeDialog}
+        onConfirm={() => endMatch.submit(undefined)}
+      />
+      {game && attempt && (
+        <EndGameDialog
+          open={dialog === 'endGame'}
+          onClose={closeDialog}
+          snapshot={snapshot}
+          game={game}
+          attempt={attempt}
+        />
+      )}
+      {game && attempt && <RemakeDialog open={dialog === 'remake'} onClose={closeDialog} snapshot={snapshot} game={game} attempt={attempt} />}
+      {game && <CreateOverrideDialog open={dialog === 'override'} onClose={closeDialog} snapshot={snapshot} game={game} gate={gates.createOverride} />}
+      {game && <SideDecisionDialog open={dialog === 'sideDecision'} onClose={closeDialog} snapshot={snapshot} game={game} />}
+    </div>
+  );
+}
+
+/** Team name lookup usable from realtime callbacks registered before the snapshot is loaded. */
+function useNameRef(snapshot: LiveSnapshot | undefined) {
+  const ref = useRef<(id: Guid) => string>(() => '?');
+  ref.current = (id: Guid) => (snapshot ? teamName(snapshot.match, id) : '?');
+  return ref;
+}
+
+function Controls({
+  gates,
+  onStart,
+  starting,
+  onNextGame,
+  nextPending,
+  onDialog,
+}: {
+  gates: CommandGates;
+  onStart: () => void;
+  starting: boolean;
+  onNextGame: () => void;
+  nextPending: boolean;
+  onDialog: (d: DialogName) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="ref-controls">
+      <CommandButton gate={gates.start} variant="primary" icon="whistle" loading={starting} onClick={onStart}>
+        {t('referee.actions.start')}
+      </CommandButton>
+      <CommandButton gate={gates.forceStart} icon="alert" onClick={() => onDialog('forceStart')}>
+        {t('referee.actions.forceStart')}
+      </CommandButton>
+      <CommandButton gate={gates.saveDraft} variant="primary" icon="check" onClick={() => onDialog('saveDraft')}>
+        {t('referee.actions.saveDraft')}
+      </CommandButton>
+      <CommandButton gate={gates.endGame} variant="primary" icon="flag" onClick={() => onDialog('endGame')}>
+        {t('referee.actions.endGame')}
+      </CommandButton>
+      <CommandButton gate={gates.nextGame} variant="primary" icon="chevronRight" loading={nextPending} onClick={onNextGame}>
+        {t('referee.actions.nextGame')}
+      </CommandButton>
+      <CommandButton gate={gates.createOverride} icon="edit" onClick={() => onDialog('override')}>
+        {t('referee.actions.override')}
+      </CommandButton>
+      <CommandButton gate={gates.sideDecision} icon="sync" onClick={() => onDialog('sideDecision')}>
+        {t('referee.actions.sideDecision')}
+      </CommandButton>
+      <CommandButton gate={gates.remake} variant="danger-ghost" icon="refresh" onClick={() => onDialog('remake')}>
+        {t('referee.actions.remake')}
+      </CommandButton>
+      <CommandButton gate={gates.endMatch} variant="danger" icon="trophy" onClick={() => onDialog('endMatch')}>
+        {t('referee.actions.endMatch')}
+      </CommandButton>
+    </div>
+  );
+}
+
+interface StageProps {
+  snapshot: LiveSnapshot;
+  game: LiveGame | null;
+  gates: CommandGates;
+  receivedAt: number;
+  names: Record<Guid, string>;
+  catalog: ReturnType<typeof useHeroCatalog>;
+  heroes: NonNullable<ReturnType<typeof useHeroDtos>['data']>;
+  heroesLoading: boolean;
+  connections: ReturnType<typeof useConnections>;
+  onDialog: (d: DialogName) => void;
+  onStart: () => void;
+  starting: boolean;
+  onNextGame: () => void;
+  nextPending: boolean;
+  onEndMatch: () => void;
+}
+
+/** The main area for the current lifecycle stage (§19). */
+function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, heroesLoading, connections, onDialog, onStart, starting, onNextGame, nextPending, onEndMatch }: StageProps) {
+  const { t } = useTranslation();
+  const labels = useMatchLabels();
+  const m = snapshot.match;
+  const attempt = currentAttempt(snapshot);
+
+  const plannedLineups = (g: LiveGame) => (
+    <div className="ref-grid-2">
+      {[m.teamAId, m.teamBId].map((teamId) => (
+        <LineupView
+          key={teamId}
+          title={teamName(m, teamId)}
+          side={sideOf(g, teamId)}
+          lineup={g.plannedLineups[teamId]}
+          playerNames={names}
+          longPositions
+        />
+      ))}
+    </div>
+  );
+
+  switch (m.status) {
+    case 'Scheduled':
+      return <PreparePanel snapshot={snapshot} gate={gates.prepare} />;
+    case 'Postponed':
+    case 'Cancelled':
+      return <Alert tone="warning">{t('referee.stage.notOperable', { status: labels.matchStatus(m.status) })}</Alert>;
+    case 'Preparing':
+    case 'WaitingForTeams':
+      return (
+        <Card title={t('referee.room.title')} subtitle={t('referee.room.subtitle')}>
+          <div className="stack">
+            <ConnectionPanel
+              connections={connections.data ?? snapshot.connections}
+              match={m}
+              loading={connections.isLoading}
+              error={connections.error}
+              onRetry={() => void connections.refetch()}
+            />
+            {game && plannedLineups(game)}
+            <div className="ref-actions-row">
+              <CommandButton gate={gates.start} variant="primary" icon="whistle" block={false} loading={starting} onClick={onStart}>
+                {t('referee.actions.start')}
+              </CommandButton>
+              <CommandButton gate={gates.forceStart} icon="alert" block={false} onClick={() => onDialog('forceStart')}>
+                {t('referee.actions.forceStart')}
+              </CommandButton>
+            </div>
+          </div>
+        </Card>
+      );
+    case 'InProgress':
+      if (game && attempt)
+        return (
+          <DraftEditor
+            snapshot={snapshot}
+            game={game}
+            attempt={attempt}
+            gates={gates}
+            receivedAt={receivedAt}
+            catalog={catalog}
+            heroes={heroes}
+            heroesLoading={heroesLoading}
+            playerNames={names}
+            onSaveDraft={() => onDialog('saveDraft')}
+            onEndGame={() => onDialog('endGame')}
+          />
+        );
+      if (!game) return <LoadingState />;
+      return (
+        <Card title={t('referee.between.title', { game: game.gameNumber })} subtitle={t('referee.between.subtitle')}>
+          <div className="stack">
+            {game.status === 'AwaitingConfirmation' && <Alert tone="info">{t('referee.between.awaiting')}</Alert>}
+            {game.status === 'Ready' && <Alert tone="success">{t('referee.between.ready')}</Alert>}
+            {game.sideChooserTeamId ? (
+              <div className="subtle">{t('referee.between.sideChooser', { team: teamName(m, game.sideChooserTeamId) })}</div>
+            ) : (
+              <div className="subtle">{t('referee.between.noSideChooser')}</div>
+            )}
+            {plannedLineups(game)}
+            {Object.keys(snapshot.substitutions).length > 0 && (
+              <div className="subtle">
+                {t('referee.between.substitutions')}:{' '}
+                {Object.entries(snapshot.substitutions)
+                  .map(([teamId, n]) => `${teamName(m, teamId)} ${n}`)
+                  .join(' · ')}
+              </div>
+            )}
+            <div className="ref-actions-row">
+              <CommandButton gate={gates.nextGame} variant="primary" icon="chevronRight" block={false} loading={nextPending} onClick={onNextGame}>
+                {t('referee.actions.nextGame')}
+              </CommandButton>
+              <CommandButton gate={gates.createOverride} icon="edit" block={false} onClick={() => onDialog('override')}>
+                {t('referee.actions.override')}
+              </CommandButton>
+            </div>
+          </div>
+        </Card>
+      );
+    case 'PendingFinalization':
+      return (
+        <Card title={t('referee.finalize.title')}>
+          <div className="stack">
+            <Alert tone="success">
+              {t('referee.finalize.message', { winner: teamName(m, m.winnerTeamId), a: m.teamAScore, b: m.teamBScore })}
+            </Alert>
+            <Alert tone="warning">{t('referee.endMatch.warning')}</Alert>
+            <div className="ref-actions-row">
+              <CommandButton gate={gates.endMatch} variant="danger" icon="trophy" block={false} onClick={onEndMatch}>
+                {t('referee.actions.endMatch')}
+              </CommandButton>
+            </div>
+          </div>
+        </Card>
+      );
+    case 'Completed':
+      return (
+        <Alert tone="info">{t('referee.stage.completed', { winner: teamName(m, m.winnerTeamId), a: m.teamAScore, b: m.teamBScore })}</Alert>
+      );
+    default:
+      return null;
+  }
+}
+
+/** Cancelled attempts (remakes) of every game, with their draft, kept for history (§29.4). */
+function AttemptHistory({ snapshot, names }: { snapshot: LiveSnapshot; names: Record<Guid, string> }) {
+  const { t } = useTranslation();
+  const labels = useMatchLabels();
+  const cancelled = snapshot.games.flatMap((g) => g.attempts.filter((a) => a.status === 'Cancelled').map((a) => ({ g, a })));
+  if (cancelled.length === 0) return null;
+  return (
+    <details className="ref-details" style={{ marginTop: 12 }}>
+      <summary>{t('referee.games.cancelledAttempts', { count: cancelled.length })}</summary>
+      <div className="stack">
+        {cancelled.map(({ g, a }) => (
+          <div key={a.id} className="ref-attempt">
+            <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+              <strong>
+                {labels.gameNumber(g.gameNumber)} · {t('matches.attemptNumber', { number: a.attemptNumber })}
+              </strong>
+              <Badge tone="danger">{labels.attemptStatus(a.status)}</Badge>
+              {a.cancelReason && <span className="subtle">{a.cancelReason}</span>}
+            </div>
+            <DraftBoard attempt={a} match={snapshot.match} playerNames={names} currentTurn={null} showSequence={false} />
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}

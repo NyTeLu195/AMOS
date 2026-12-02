@@ -1,0 +1,368 @@
+using Amos.BuildingBlocks.Domain;
+using Amos.Modules.Tournaments.Domain;
+using Amos.Modules.Tournaments.Settings;
+
+namespace Amos.Modules.Matches.Domain;
+
+/// <summary>Match states (§19). <see cref="Preparing"/> is reserved for a future multi-step preparation.</summary>
+public enum MatchStatus { Scheduled, Preparing, WaitingForTeams, InProgress, PendingFinalization, Completed, Postponed, Cancelled }
+
+/// <summary>
+/// Normal = official derived from games. Penalty types = official set by a penalty. Adjusted = official score set
+/// through the approval workflow. Voided = official result cancelled (excluded from standings).
+/// </summary>
+public enum MatchResultType { Normal, MatchLoss, Forfeit, Walkover, Disqualification, Adjusted, Voided }
+
+public enum MatchKind { Regular, Friendly, TieBreak, Additional }
+
+public sealed class Match : AggregateRoot
+{
+    public string Code { get; set; } = null!;
+    public Guid TournamentId { get; set; }
+    public Guid SeasonId { get; set; }
+    public Guid? StageId { get; set; }
+    public Guid? GroupId { get; set; }
+    public int? Round { get; set; }
+    public int? MatchOrder { get; set; }
+    public string? BracketPosition { get; set; }
+    public string? Description { get; set; }
+    public MatchKind Kind { get; set; } = MatchKind.Regular;
+    public Guid TeamAId { get; set; }
+    public Guid TeamBId { get; set; }
+    /// <summary>Best Of chosen at scheduling; null = inherited from configuration.</summary>
+    public int? BestOfOverride { get; set; }
+    public DateTime? ScheduledStartTime { get; set; }
+    public DateTime? ActualStartTime { get; set; }
+    public DateTime? ActualEndTime { get; set; }
+    /// <summary>Official score (used by standings/bracket).</summary>
+    public int TeamAScore { get; set; }
+    public int TeamBScore { get; set; }
+    /// <summary>Actual score from played games, never overwritten by penalties (§15, §31.6).</summary>
+    public int ActualTeamAScore { get; set; }
+    public int ActualTeamBScore { get; set; }
+    public Guid? WinnerTeamId { get; set; }
+    public Guid? AssignedRefereeId { get; set; }
+    public MatchStatus Status { get; set; } = MatchStatus.Scheduled;
+    public MatchResultType ResultType { get; set; } = MatchResultType.Normal;
+    public Guid? ResultPenaltyId { get; set; }
+    /// <summary>JSON SettingsOverride at match level (§10).</summary>
+    public string? SettingsOverrideJson { get; set; }
+    /// <summary>JSON MatchSettings resolved at Prepare Match; immutable afterwards.</summary>
+    public string? SettingsSnapshotJson { get; set; }
+    public string? TeamASnapshotJson { get; set; }
+    public string? TeamBSnapshotJson { get; set; }
+    /// <summary>True while the match is active; a filtered unique index allows only one (ADR-010).</summary>
+    public bool? OperationLock { get; set; }
+    public bool ForceStarted { get; set; }
+    public string? ForceStartReason { get; set; }
+    public Guid? PreparedBy { get; set; }
+    public DateTime? PreparedAt { get; set; }
+    public string? PostponeReason { get; set; }
+    public string? CancelReason { get; set; }
+
+    public bool IsActive => Status is MatchStatus.WaitingForTeams or MatchStatus.InProgress or MatchStatus.PendingFinalization;
+}
+
+public enum GameStatus { AwaitingConfirmation, Ready, InProgress, Completed, NotPlayed }
+
+public enum GameResultSource { Played, PenaltyGameLoss, PenaltyMatchLoss }
+
+public sealed class Game : AggregateRoot
+{
+    public Guid MatchId { get; set; }
+    public int GameNumber { get; set; }
+    public GameStatus Status { get; set; }
+    public bool IsDecidingGame { get; set; }
+    /// <summary>Planned sides for the next attempt (inherited / confirmed).</summary>
+    public Guid BlueTeamId { get; set; }
+    public Guid RedTeamId { get; set; }
+    /// <summary>Team entitled to choose the side (loser of the previous game, or Referee decision after Game Loss).</summary>
+    public Guid? SideChooserTeamId { get; set; }
+    public string? SideChooserDecisionReason { get; set; }
+    public Guid? OfficialWinnerTeamId { get; set; }
+    public Guid? OfficialLoserTeamId { get; set; }
+    public GameResultSource? OfficialResultSource { get; set; }
+    public Guid? OfficialAttemptId { get; set; }
+    public Guid? PenaltyId { get; set; }
+    /// <summary>Referee decision for a penalized game that was drafted and played (§21, §31.5).</summary>
+    public bool CountsForGlobalBanPick { get; set; } = true;
+    public bool CountsForStatistics { get; set; } = true;
+    public string? PenaltyDecisionReason { get; set; }
+}
+
+public enum AttemptStatus { InProgress, Completed, Cancelled }
+
+public enum DraftStatus { Editing, Saved }
+
+public enum RemakeType { SameDraft, NewDraft, Full }
+
+public enum TimerStatus { Running, Paused, Expired, Ended }
+
+/// <summary>
+/// Server-authoritative countdown (§26, ADR-012). Remaining time is always computed from server timestamps.
+/// </summary>
+public sealed class TimerState
+{
+    public DateTime StartedAt { get; set; }
+    public int DurationSeconds { get; set; }
+    public DateTime? PausedAt { get; set; }
+    public double PausedSeconds { get; set; }
+    public TimerStatus Status { get; set; }
+    public DateTime? FinishedAt { get; set; }
+
+    public static TimerState Start(DateTime now, int seconds) => new() { StartedAt = now, DurationSeconds = seconds, Status = TimerStatus.Running };
+
+    public double RemainingSeconds(DateTime now)
+    {
+        if (Status is TimerStatus.Expired or TimerStatus.Ended) return 0;
+        var pausedNow = Status == TimerStatus.Paused && PausedAt is { } p ? (now - p).TotalSeconds : 0;
+        var elapsed = (now - StartedAt).TotalSeconds - PausedSeconds - pausedNow;
+        return Math.Max(0, DurationSeconds - elapsed);
+    }
+
+    public DateTime? ExpiresAt => Status == TimerStatus.Running ? StartedAt.AddSeconds(DurationSeconds + PausedSeconds) : null;
+
+    public bool IsFinished => Status is TimerStatus.Expired or TimerStatus.Ended;
+
+    /// <summary>Returns true when the timer has just expired.</summary>
+    public bool CheckExpiry(DateTime now)
+    {
+        if (Status != TimerStatus.Running || RemainingSeconds(now) > 0) return false;
+        Status = TimerStatus.Expired;
+        FinishedAt = now;
+        return true;
+    }
+}
+
+public sealed class GameAttempt : AggregateRoot
+{
+    public Guid MatchId { get; set; }
+    public Guid GameId { get; set; }
+    public int AttemptNumber { get; set; }
+    public Guid BlueTeamId { get; set; }
+    public Guid RedTeamId { get; set; }
+    public AttemptStatus Status { get; set; }
+    public DateTime StartedAt { get; set; }
+    public DateTime? EndedAt { get; set; }
+    public Guid? ActualWinnerTeamId { get; set; }
+    public DraftStatus DraftStatus { get; set; } = DraftStatus.Editing;
+    public DateTime? DraftSavedAt { get; set; }
+    public Guid? DraftSavedBy { get; set; }
+    public int DraftVersion { get; set; }
+    public bool IsHiddenDraft { get; set; }
+    public TimerState? HiddenDraftTimer { get; set; }
+    public DateTime? HiddenDraftRevealedAt { get; set; }
+    public bool IgnoreGlobalBanPick { get; set; }
+    public bool AllowMirrorPick { get; set; }
+    /// <summary>JSON list of DraftStep used for this attempt.</summary>
+    public string DraftSequenceJson { get; set; } = "[]";
+    public RemakeType? CreatedByRemake { get; set; }
+    public string? CancelReason { get; set; }
+    public Guid? CancelledBy { get; set; }
+    public DateTime? CancelledAt { get; set; }
+
+    public bool IsDraftVisibleToPublic => !IsHiddenDraft || HiddenDraftRevealedAt is not null;
+}
+
+/// <summary>
+/// Official planned lineup of a team for the next attempt of a game: inherited from the previous game,
+/// replaced only by a valid confirmation / referee assist / accepted override (never by unconfirmed selections).
+/// </summary>
+public sealed class GameLineup
+{
+    public Guid GameId { get; set; }
+    public Guid TeamId { get; set; }
+    public PlayerPosition Position { get; set; }
+    public Guid PlayerId { get; set; }
+    public string PlayerName { get; set; } = null!;
+}
+
+/// <summary>Starting lineup of a team for one attempt (immutable once the attempt starts).</summary>
+public sealed class AttemptLineup
+{
+    public Guid AttemptId { get; set; }
+    public Guid TeamId { get; set; }
+    public PlayerPosition Position { get; set; }
+    public Guid PlayerId { get; set; }
+    public string PlayerName { get; set; } = null!;
+}
+
+public enum DraftSlotStatus { Empty, Entered, Forfeited }
+
+public sealed class DraftSlot
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid AttemptId { get; set; }
+    public int ActionOrder { get; set; }
+    public int Phase { get; set; }
+    public DraftSide Side { get; set; }
+    public Guid TeamId { get; set; }
+    public DraftActionType ActionType { get; set; }
+    public Guid? HeroId { get; set; }
+    public Guid? PlayerId { get; set; }
+    public DraftSlotStatus Status { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+    public Guid? UpdatedBy { get; set; }
+}
+
+/// <summary>Rule violations accepted in Warning Only mode (§20.4).</summary>
+public sealed class DraftViolation
+{
+    public long Id { get; set; }
+    public Guid AttemptId { get; set; }
+    public int ActionOrder { get; set; }
+    public string Code { get; set; } = null!;
+    public Guid? HeroId { get; set; }
+    public Guid? TeamId { get; set; }
+    public DateTime RecordedAt { get; set; }
+    public Guid? RecordedBy { get; set; }
+    public bool Resolved { get; set; }
+}
+
+public enum ConfirmationWindowStatus { Open, Closed }
+public enum ConfirmationCloseReason { BothConfirmed, Timeout, EndedEarly }
+
+/// <summary>Deadline for both teams to confirm side + lineup for the next game (§25). Not a break timer.</summary>
+public sealed class ConfirmationWindow : AggregateRoot
+{
+    public Guid MatchId { get; set; }
+    public Guid GameId { get; set; }
+    public ConfirmationWindowStatus Status { get; set; }
+    public TimerState Timer { get; set; } = null!;
+    public DateTime? ClosedAt { get; set; }
+    public ConfirmationCloseReason? CloseReason { get; set; }
+}
+
+public enum TeamConfirmationStatus { Pending, Confirmed, TimedOut }
+
+public sealed class TeamConfirmation : AggregateRoot
+{
+    public Guid WindowId { get; set; }
+    public Guid TeamId { get; set; }
+    public bool CanChooseSide { get; set; }
+    public TeamConfirmationStatus Status { get; set; }
+    /// <summary>Unconfirmed working selection, visible only to the team itself (§25.2).</summary>
+    public DraftSide? PendingSide { get; set; }
+    public string? PendingLineupJson { get; set; }
+    public DraftSide? ConfirmedSide { get; set; }
+    public string? ConfirmedLineupJson { get; set; }
+    public DateTime? ConfirmedAt { get; set; }
+    public Guid? ConfirmedByUserId { get; set; }
+    public Guid? ConfirmedSessionId { get; set; }
+    public Guid? ConfirmedDeviceId { get; set; }
+    public bool RefereeAssisted { get; set; }
+    public string? RefereeAssistReason { get; set; }
+}
+
+/// <summary>Substitutions counted when a game attempt starts (§24.1).</summary>
+public sealed class SubstitutionRecord
+{
+    public long Id { get; set; }
+    public Guid MatchId { get; set; }
+    public Guid GameId { get; set; }
+    public Guid AttemptId { get; set; }
+    public Guid TeamId { get; set; }
+    public PlayerPosition Position { get; set; }
+    public Guid OutPlayerId { get; set; }
+    public Guid InPlayerId { get; set; }
+    public DateTime CountedAt { get; set; }
+}
+
+public enum OverrideStatus { Pending, Accepted, Rejected, Expired, Cancelled }
+
+/// <summary>Referee Override Case 2 (§27.2): change after confirm/timeout that the opponent must accept.</summary>
+public sealed class OverrideRequest : AggregateRoot
+{
+    public Guid MatchId { get; set; }
+    public Guid GameId { get; set; }
+    public Guid TargetTeamId { get; set; }
+    public Guid OpponentTeamId { get; set; }
+    public string PreviousDataJson { get; set; } = null!;
+    public string ProposedDataJson { get; set; } = null!;
+    public string Reason { get; set; } = null!;
+    public Guid RequestedBy { get; set; }
+    public DateTime RequestedAt { get; set; }
+    public TimerState Timer { get; set; } = null!;
+    public OverrideStatus Status { get; set; }
+    public Guid? RespondedBy { get; set; }
+    public DateTime? RespondedAt { get; set; }
+    public string? ResponseNote { get; set; }
+}
+
+public sealed class MatchRoomPresence
+{
+    public Guid MatchId { get; set; }
+    public Guid SessionId { get; set; }
+    public Guid UserId { get; set; }
+    public Guid? TeamId { get; set; }
+    public Guid? DeviceId { get; set; }
+    public DateTime FirstJoinedAt { get; set; }
+    public DateTime LastJoinedAt { get; set; }
+    public int JoinCount { get; set; }
+}
+
+public sealed class TeamGameStatistics
+{
+    public Guid AttemptId { get; set; }
+    public Guid TeamId { get; set; }
+    public int? TowersDestroyed { get; set; }
+    public int? Kills { get; set; }
+    public int? Gold { get; set; }
+    public int? Objectives { get; set; }
+}
+
+public sealed class PlayerGameStatistics
+{
+    public Guid AttemptId { get; set; }
+    public Guid PlayerId { get; set; }
+    public Guid TeamId { get; set; }
+    public int? Kills { get; set; }
+    public int? Deaths { get; set; }
+    public int? Assists { get; set; }
+}
+
+public sealed class AttemptResultDetails
+{
+    public Guid AttemptId { get; set; }
+    public int? DurationSeconds { get; set; }
+    public Guid? MvpPlayerId { get; set; }
+    public string? ScreenshotPath { get; set; }
+    public string? RefereeNotes { get; set; }
+}
+
+public enum ChangeRequestType
+{
+    DraftEdit, SideEdit, LineupEdit, GameResultEdit, MatchResultEdit, ResultCancellation, RemakeCompletedGame, PenaltyEdit,
+}
+
+public enum ChangeRequestStatus { Pending, Approved, Rejected, Cancelled, Applied, ApplyFailed }
+
+/// <summary>Approval workflow request (§28). One Referee Lead or Admin approval is enough.</summary>
+public sealed class ChangeRequest : AggregateRoot
+{
+    public ChangeRequestType RequestType { get; set; }
+    public string RelatedEntityType { get; set; } = null!;
+    public Guid RelatedEntityId { get; set; }
+    public Guid? TournamentId { get; set; }
+    public Guid? MatchId { get; set; }
+    public Guid? GameId { get; set; }
+    public string OriginalDataJson { get; set; } = null!;
+    public string ProposedDataJson { get; set; } = null!;
+    /// <summary>Hash of the original data; Apply fails if the data changed since the request (§28 Data Version).</summary>
+    public string DataVersion { get; set; } = null!;
+    public string Reason { get; set; } = null!;
+    public string? EvidencePath { get; set; }
+    public Guid RequestedBy { get; set; }
+    public DateTime RequestedAt { get; set; }
+    public Guid? ReviewedBy { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public string? ReviewNotes { get; set; }
+    public ChangeRequestStatus Status { get; set; }
+    public string? ApplyError { get; set; }
+    public string? ImpactJson { get; set; }
+    public bool IsDirectEdit { get; set; }
+}
+
+public sealed record TeamSnapshot(Guid Id, string Code, string FullName, string ShortName, string? LogoPath);
+
+public sealed record LineupEntry(PlayerPosition Position, Guid PlayerId);

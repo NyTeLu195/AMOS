@@ -1,0 +1,399 @@
+/**
+ * DTOs of the Competition module (Amos.Modules.Competition/Application/*.cs, Api/CompetitionControllers.cs).
+ * JSON is camelCase, enums are strings, Guid = string, DateTime = ISO UTC.
+ */
+import type { Guid, IsoDateTime } from '@/lib/api/types';
+
+export const QUALIFICATION_STATUSES = ['Pending', 'Qualified', 'Eliminated'] as const;
+export type QualificationStatus = (typeof QUALIFICATION_STATUSES)[number];
+export type DecisionSource = 'Automatic' | 'Manual';
+
+export const GROUP_DRAW_METHODS = ['Random', 'SeededSnake', 'SeededPots'] as const;
+export type GroupDrawMethod = (typeof GROUP_DRAW_METHODS)[number];
+
+export const BRACKET_FORMATS = ['SingleElimination', 'DoubleElimination'] as const;
+export type BracketFormat = (typeof BRACKET_FORMATS)[number];
+export type BracketSection = 'Upper' | 'Lower' | 'GrandFinal';
+export type BracketNodeState = 'Pending' | 'Ready' | 'Scheduled' | 'Completed' | 'Bye' | 'Void';
+
+export type RankingPointsMode = 'PerMatchWin' | 'PerGameWin' | 'PerScore';
+
+/** Team reference carried by every competition DTO (no full name). */
+export interface TeamRef {
+  teamId: Guid;
+  code: string | null;
+  shortName: string | null;
+  logoPath: string | null;
+}
+
+// ------------------------------------------------------------------ standings
+
+export interface ExplanationStep {
+  criterion: string;
+  detail: string | null;
+  /** Separated | Equal | SkippedIncompleteData | SkippedIncompleteHeadToHead | NotAvailable | Unresolved | Disqualified */
+  outcome: string;
+  teamsCompared: number;
+}
+
+export interface RankingExplanation {
+  decidedBy: string | null;
+  decidedByDetail: string | null;
+  pendingTieBreak: boolean;
+  steps: ExplanationStep[];
+}
+
+export interface StandingsWarning {
+  code: string;
+  matchId: Guid | null;
+  teamId: Guid | null;
+}
+
+export interface ScorePointsRule {
+  bestOf: number;
+  winnerGames: number;
+  loserGames: number;
+  winnerPoints: number;
+  loserPoints: number;
+}
+
+export interface RankingSettings {
+  mode: RankingPointsMode;
+  pointsPerMatchWin: number;
+  pointsPerGameWin: number;
+  scoreRules: ScorePointsRule[];
+  tieBreakers: string[];
+}
+
+export interface StandingRowDto {
+  teamId: Guid;
+  team: TeamRef;
+  matchesPlayed: number;
+  matchesWon: number;
+  matchesLost: number;
+  gamesWon: number;
+  gamesLost: number;
+  gameDifference: number;
+  basePoints: number;
+  deductionPoints: number;
+  adjustmentPoints: number;
+  rankingPoints: number;
+  towersDestroyed: number | null;
+  towersLost: number | null;
+  towerDifference: number | null;
+  towerDataComplete: boolean;
+  isDisqualified: boolean;
+  calculatedRank: number;
+  manualRank: number | null;
+  manualRankReason: string | null;
+  effectiveRank: number;
+  officialRank: number | null;
+  officialRankIsManual: boolean;
+  rankWarning: boolean;
+  isPendingTieBreak: boolean;
+  tieGroup: number | null;
+  qualificationStatus: QualificationStatus;
+  qualificationSource: DecisionSource;
+  qualificationReason: string | null;
+  explanation: RankingExplanation | null;
+}
+
+export interface StandingsTableDto {
+  /** Null for a live (not persisted) calculation. */
+  id: Guid | null;
+  isPersisted: boolean;
+  tournamentId: Guid;
+  seasonId: Guid;
+  stageId: Guid | null;
+  groupId: Guid | null;
+  version: number;
+  calculatedAt: IsoDateTime | null;
+  isPublished: boolean;
+  publishedVersion: number;
+  publishedAt: IsoDateTime | null;
+  towerDataComplete: boolean;
+  hasPendingTieBreak: boolean;
+  hasRankWarning: boolean;
+  scopeCompleted: boolean;
+  ranking: RankingSettings | null;
+  warnings: StandingsWarning[];
+  rows: StandingRowDto[];
+}
+
+export interface StandingsScope {
+  seasonId: Guid;
+  stageId: Guid | null;
+  groupId: Guid | null;
+}
+
+export interface ManualRankItem {
+  teamId: Guid;
+  manualRank: number | null;
+}
+
+export interface ManualRankingRequest {
+  ranks: ManualRankItem[];
+  reason: string;
+  preview: boolean;
+  expectedVersion: number | null;
+}
+
+export interface RankImpact {
+  teamId: Guid;
+  calculatedRank: number;
+  previousManualRank: number | null;
+  newManualRank: number | null;
+  previousEffectiveRank: number;
+  newEffectiveRank: number;
+  previousQualification: QualificationStatus;
+  projectedQualification: QualificationStatus;
+}
+
+export interface RankingChangeResult {
+  applied: boolean;
+  table: StandingsTableDto;
+  impact: RankImpact[];
+  warnings: string[];
+}
+
+export interface RestoreAutomaticRankRequest {
+  teamIds: Guid[] | null;
+  reason: string;
+  expectedVersion: number | null;
+}
+
+export interface PublishStandingsRequest {
+  reason: string | null;
+  allowPendingTieBreak: boolean;
+  expectedVersion: number | null;
+}
+
+export interface QualificationRequest {
+  items: { teamId: Guid; status: QualificationStatus }[];
+  reason: string;
+  expectedVersion: number | null;
+}
+
+export interface RestoreQualificationRequest {
+  teamIds: Guid[] | null;
+  reason: string;
+}
+
+export interface TieBreakMatchRequest {
+  teamAId: Guid;
+  teamBId: Guid;
+  bestOf: number | null;
+  reason: string;
+}
+
+export interface PublishedRow {
+  teamId: Guid;
+  officialRank: number;
+  isManual: boolean;
+  calculatedRank: number;
+  rankingPoints: number;
+  matchesWon: number;
+  gameDifference: number;
+  qualificationStatus: QualificationStatus;
+}
+
+export interface PublicationDto {
+  id: Guid;
+  version: number;
+  publishedAt: IsoDateTime;
+  publishedBy: Guid | null;
+  isAutomatic: boolean;
+  reason: string | null;
+  rows: PublishedRow[];
+}
+
+// ------------------------------------------------------------------ adjustments & stage settings
+
+export interface PointAdjustmentDto {
+  id: Guid;
+  seasonId: Guid;
+  stageId: Guid | null;
+  team: TeamRef;
+  points: number;
+  reason: string;
+  createdBy: Guid | null;
+  createdAt: IsoDateTime;
+  revokedAt: IsoDateTime | null;
+  revokedBy: Guid | null;
+  revokeReason: string | null;
+}
+
+export interface PointAdjustmentRequest {
+  teamId: Guid;
+  stageId: Guid | null;
+  points: number;
+  reason: string;
+}
+
+export interface StageCompetitionSettingsDto {
+  stageId: Guid;
+  autoProgression: boolean;
+  qualifiedCount: number | null;
+  updatedAt: IsoDateTime | null;
+  updatedBy: Guid | null;
+}
+
+export interface StageCompetitionSettingsRequest {
+  autoProgression: boolean;
+  qualifiedCount: number | null;
+  reason: string;
+}
+
+// ------------------------------------------------------------------ engine
+
+export interface GroupDrawPreviewRequest {
+  method: GroupDrawMethod;
+  teamIds: Guid[] | null;
+  randomSeed: number | null;
+}
+
+export interface GroupAssignmentDto {
+  groupId: Guid;
+  groupName: string;
+  teams: TeamRef[];
+}
+
+export interface GroupDrawPreviewDto {
+  method: GroupDrawMethod;
+  randomSeed: number;
+  groups: GroupAssignmentDto[];
+}
+
+export interface GroupDrawApplyRequest {
+  assignments: { groupId: Guid; teamIds: Guid[] }[];
+  reason: string;
+}
+
+export interface RoundRobinRequest {
+  groupId: Guid | null;
+  teamIds: Guid[] | null;
+  legs: number | null;
+  reason: string | null;
+}
+
+export interface PairingDto {
+  teamA: TeamRef;
+  teamB: TeamRef;
+}
+
+export interface PairingRoundDto {
+  round: number;
+  pairings: PairingDto[];
+  bye: TeamRef | null;
+}
+
+export interface GroupScheduleDto {
+  groupId: Guid | null;
+  legs: number;
+  teams: TeamRef[];
+  rounds: PairingRoundDto[];
+  matchCount: number;
+}
+
+export interface SchedulePreviewDto {
+  stageId: Guid;
+  schedules: GroupScheduleDto[];
+}
+
+export interface ScheduleApplyResult {
+  stageId: Guid;
+  matchIds: Guid[];
+}
+
+export interface SwissPreviewRequest {
+  groupId: Guid | null;
+  round: number | null;
+}
+
+export interface SwissPairDto {
+  teamA: TeamRef;
+  teamB: TeamRef;
+  isRematch: boolean;
+  isFloat: boolean;
+}
+
+export interface SwissTeamRecordDto {
+  team: TeamRef;
+  matchWins: number;
+  gameDifference: number;
+  seed: number | null;
+  hadBye: boolean;
+}
+
+export interface SwissPreviewDto {
+  stageId: Guid;
+  groupId: Guid | null;
+  round: number;
+  standings: SwissTeamRecordDto[];
+  pairs: SwissPairDto[];
+  bye: TeamRef | null;
+  warnings: string[];
+}
+
+export interface SwissApplyRequest {
+  groupId: Guid | null;
+  round: number;
+  pairings: { teamAId: Guid; teamBId: Guid }[];
+  byeTeamId: Guid | null;
+  allowRematches: boolean;
+  reason: string;
+}
+
+// ------------------------------------------------------------------ brackets
+
+export interface BracketRequest {
+  format: BracketFormat;
+  seedTeamIds: Guid[] | null;
+  createMatches: boolean;
+  reason: string | null;
+}
+
+export interface BracketNodeDto {
+  /** Null in a preview. */
+  id: Guid | null;
+  code: string;
+  section: BracketSection;
+  round: number;
+  position: number;
+  seedA: number | null;
+  seedB: number | null;
+  teamA: TeamRef | null;
+  teamB: TeamRef | null;
+  winnerToCode: string | null;
+  winnerToSlot: 'A' | 'B' | null;
+  loserToCode: string | null;
+  loserToSlot: 'A' | 'B' | null;
+  state: BracketNodeState;
+  matchId: Guid | null;
+  matchCode: string | null;
+  matchStatus: string | null;
+  teamAScore: number | null;
+  teamBScore: number | null;
+  winner: TeamRef | null;
+  warning: string | null;
+}
+
+export interface BracketWarning {
+  nodeCode: string;
+  code: string;
+}
+
+export interface BracketDto {
+  stageId: Guid;
+  format: BracketFormat | null;
+  isPersisted: boolean;
+  autoProgression: boolean;
+  nodes: BracketNodeDto[];
+  warnings: BracketWarning[];
+}
+
+export interface BracketNodeTeamsRequest {
+  teamAId: Guid | null;
+  teamBId: Guid | null;
+  reason: string;
+}

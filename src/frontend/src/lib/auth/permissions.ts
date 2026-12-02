@@ -1,0 +1,131 @@
+/**
+ * Permission catalog mirrored from Amos.BuildingBlocks/Security/Permissions.cs.
+ * The UI only uses permissions to hide/show navigation and actions; the backend enforces every one.
+ */
+export const Permissions = {
+  UsersManage: 'Users.Manage',
+  RolesManage: 'Roles.Manage',
+  PasswordReset: 'Users.PasswordReset',
+  SessionsView: 'Sessions.View',
+  SessionsForceLogout: 'Sessions.ForceLogout',
+  DevicesView: 'Devices.View',
+  DevicesManage: 'Devices.Manage',
+  SystemConfigure: 'System.Configure',
+  DataSyncManage: 'DataSync.Manage',
+  AuditView: 'Audit.View',
+
+  TournamentsView: 'Tournaments.View',
+  TournamentsManage: 'Tournaments.Manage',
+  TeamsManage: 'Teams.Manage',
+  PlayersManage: 'Players.Manage',
+  RostersManage: 'Rosters.Manage',
+  TransfersManage: 'Transfers.Manage',
+  RefereesAssign: 'Referees.Assign',
+
+  HeroesView: 'Heroes.View',
+  HeroesManage: 'Heroes.Manage',
+  HeroesManageAvailability: 'Heroes.ManageAvailability',
+  HeroSyncExecute: 'HeroSync.Execute',
+  HeroSyncViewHistory: 'HeroSync.ViewHistory',
+
+  MatchesViewSchedule: 'Matches.ViewSchedule',
+  MatchesSchedule: 'Matches.Schedule',
+  MatchesCreateTieBreak: 'Matches.CreateTieBreak',
+  MatchesOperate: 'Matches.Operate',
+  MatchesForceStart: 'Matches.ForceStart',
+  MatchesControlTimer: 'Matches.ControlTimer',
+  MatchesOverride: 'Matches.Override',
+  MatchesRemake: 'Matches.Remake',
+  MatchesViewLive: 'Matches.ViewLive',
+  MatchesViewHistory: 'Matches.ViewHistory',
+  MatchesDirectEdit: 'Matches.DirectEdit',
+  TeamParticipate: 'Team.Participate',
+
+  IncidentsManage: 'Incidents.Manage',
+  ViolationsRecord: 'Violations.Record',
+  PenaltiesWarn: 'Penalties.Warn',
+  PenaltiesRequest: 'Penalties.Request',
+  PenaltiesManage: 'Penalties.Manage',
+
+  ChangeRequestsCreate: 'ChangeRequests.Create',
+  ChangeRequestsReview: 'ChangeRequests.Review',
+
+  StandingsView: 'Standings.View',
+  StandingsConfigureRankingPoints: 'Standings.ConfigureRankingPoints',
+  StandingsConfigureTieBreaker: 'Standings.ConfigureTieBreaker',
+  StandingsManualRank: 'Standings.ManualRank',
+  StandingsAdjustPoints: 'Standings.AdjustPoints',
+  StandingsPublish: 'Standings.Publish',
+  StandingsRestoreAutomaticRank: 'Standings.RestoreAutomaticRank',
+  StandingsManageQualification: 'Standings.ManageQualification',
+  CompetitionManage: 'Competition.Manage',
+
+  NotificationsAcknowledge: 'Notifications.Acknowledge',
+  NotificationsMonitor: 'Notifications.Monitor',
+} as const;
+
+export type Permission = (typeof Permissions)[keyof typeof Permissions];
+
+export type PermissionGroup =
+  | 'identity'
+  | 'tournament'
+  | 'heroes'
+  | 'matches'
+  | 'discipline'
+  | 'approval'
+  | 'competition'
+  | 'notifications'
+  | 'other';
+
+export const PERMISSION_GROUP_ORDER: PermissionGroup[] = [
+  'identity',
+  'tournament',
+  'heroes',
+  'matches',
+  'discipline',
+  'approval',
+  'competition',
+  'notifications',
+  'other',
+];
+
+const PREFIX_GROUPS: Record<string, PermissionGroup> = {
+  Users: 'identity',
+  Roles: 'identity',
+  Sessions: 'identity',
+  Devices: 'identity',
+  System: 'identity',
+  DataSync: 'identity',
+  Audit: 'identity',
+  Tournaments: 'tournament',
+  Teams: 'tournament',
+  Players: 'tournament',
+  Rosters: 'tournament',
+  Transfers: 'tournament',
+  Referees: 'tournament',
+  Heroes: 'heroes',
+  HeroSync: 'heroes',
+  Matches: 'matches',
+  Team: 'matches',
+  Incidents: 'discipline',
+  Violations: 'discipline',
+  Penalties: 'discipline',
+  ChangeRequests: 'approval',
+  Standings: 'competition',
+  Competition: 'competition',
+  Notifications: 'notifications',
+};
+
+export function permissionGroup(permission: string): PermissionGroup {
+  return PREFIX_GROUPS[permission.split('.')[0]] ?? 'other';
+}
+
+/** Requirement for a route/nav item: any of the listed permissions (empty = any signed-in user). */
+export interface PermissionRequirement {
+  anyOf?: readonly string[];
+}
+
+export function satisfies(granted: ReadonlySet<string>, requirement: PermissionRequirement | undefined): boolean {
+  if (!requirement?.anyOf || requirement.anyOf.length === 0) return true;
+  return requirement.anyOf.some((p) => granted.has(p));
+}

@@ -1,0 +1,394 @@
+/* Tournaments, seasons, stages, groups and the match settings editor. */
+
+.card-pad {
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.row--muted td {
+  color: var(--color-text-muted);
+  background: var(--color-surface-2);
+}
+
+/* ------------------------------------------------------------------ Stat tiles */
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--space-3);
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.stat-tile:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-tile__value {
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.stat-tile__label {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------------ Groups */
+.group-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+}
+
+.group-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: var(--color-surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.group-card__title {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.group-card__teams {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.group-card__teams li {
+  display: list-item;
+}
+
+.group-card__teams li > * {
+  vertical-align: middle;
+  margin-right: var(--space-2);
+}
+
+/* ------------------------------------------------------------------ Settings layout */
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.settings-layout__aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  position: sticky;
+  top: var(--space-4);
+}
+
+@media (max-width: 1200px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-layout__aside {
+    position: static;
+  }
+}
+
+/* ------------------------------------------------------------------ Match settings editor */
+.ms-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.ms-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.ms-section__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.ms-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.1fr) minmax(140px, 0.9fr) minmax(0, 1.6fr);
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+  align-items: start;
+}
+
+.ms-editor--full .ms-row {
+  grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr);
+}
+
+.ms-row--wide {
+  grid-template-columns: minmax(180px, 1.1fr) minmax(140px, 0.9fr) minmax(0, 1.6fr);
+}
+
+.ms-row--overridden .ms-row__inherited {
+  text-decoration: line-through;
+  text-decoration-color: var(--color-text-subtle);
+  color: var(--color-text-subtle);
+}
+
+.ms-row__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+
+.ms-row__hint {
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+.ms-row__inherited {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-sm);
+  min-width: 0;
+}
+
+.ms-row__caption {
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-subtle);
+}
+
+.ms-row__value {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ms-row__editor .select,
+.ms-row__editor .input {
+  max-width: 100%;
+}
+
+.ms-subtitle {
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  margin-top: var(--space-2);
+}
+
+.ms-number {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-width: 220px;
+}
+
+.ms-number .field {
+  flex: 1;
+}
+
+.ms-number__suffix {
+  padding-bottom: 8px;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.ms-input-xs {
+  width: 80px;
+}
+
+.ms-rot svg {
+  transform: rotate(90deg);
+}
+
+/* Draft sequence */
+.ms-seq-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.ms-seq-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--color-text-inverse);
+}
+
+.ms-seq-chip--blue {
+  background: var(--color-info);
+}
+
+.ms-seq-chip--red {
+  background: var(--color-danger);
+}
+
+.ms-seq-chip--ban {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.ms-seq-table-wrap {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.ms-seq-table td,
+.ms-seq-table th {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+/* Heroes */
+.ms-hero-search {
+  max-width: 240px;
+}
+
+.ms-hero-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: var(--space-2);
+  max-height: 300px;
+  overflow: auto;
+  padding: 2px;
+}
+
+.ms-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.ms-hero img,
+.ms-hero__ph {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--color-surface-2);
+}
+
+.ms-hero__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ms-hero--on {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.ms-hero--locked {
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+.ms-hero--inactive {
+  opacity: 0.55;
+}
+
+.ms-hero:disabled:not(.ms-hero--locked) {
+  cursor: default;
+}
+
+/* Statistics */
+.ms-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+
+.ms-stats__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+.ms-stats__row .select {
+  width: 130px;
+}
+
+/* Ranked lists (tie-breakers, group seeds) */
+.ms-tb-list {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ms-tb-list li > * {
+  vertical-align: middle;
+}
+
+.ms-tb-list li {
+  padding: 2px 0;
+}
+
+.ms-tb-list li .row {
+  display: inline-flex;
+  margin-left: var(--space-2);
+}
+
+/* Effective summary */
+.ms-summary__item {
+  display: contents;
+}
+
+@media (max-width: 1000px) {
+  .ms-row,
+  .ms-row--wide,
+  .ms-editor--full .ms-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

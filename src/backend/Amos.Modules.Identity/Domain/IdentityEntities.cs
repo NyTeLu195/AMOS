@@ -1,0 +1,111 @@
+using Amos.BuildingBlocks.Domain;
+
+namespace Amos.Modules.Identity.Domain;
+
+public enum UserStatus { Active, Disabled }
+
+public sealed class User : AggregateRoot
+{
+    private readonly List<UserRole> _roles = [];
+
+    private User() { }
+
+    public User(string userName, string displayName, string preferredLanguage)
+    {
+        UserName = userName;
+        NormalizedUserName = Normalize(userName);
+        DisplayName = displayName;
+        PreferredLanguage = preferredLanguage;
+        Status = UserStatus.Active;
+    }
+
+    public string UserName { get; private set; } = null!;
+    public string NormalizedUserName { get; private set; } = null!;
+    public string DisplayName { get; set; } = null!;
+    public string PasswordHash { get; set; } = string.Empty;
+    public UserStatus Status { get; set; }
+    public string PreferredLanguage { get; set; } = "vi";
+    public DateTime? LastLoginAt { get; set; }
+    public DateTime? PasswordChangedAt { get; set; }
+    public IReadOnlyCollection<UserRole> Roles => _roles;
+
+    public static string Normalize(string userName) => userName.Trim().ToUpperInvariant();
+
+    public void SetRoles(IEnumerable<string> roles)
+    {
+        var target = roles.Distinct().ToList();
+        _roles.RemoveAll(r => !target.Contains(r.Role));
+        foreach (var role in target.Where(r => _roles.All(x => x.Role != r)))
+            _roles.Add(new UserRole { UserId = Id, Role = role });
+    }
+}
+
+public sealed class UserRole
+{
+    public Guid UserId { get; set; }
+    public string Role { get; set; } = null!;
+}
+
+public sealed class RolePermission
+{
+    public string Role { get; set; } = null!;
+    public string Permission { get; set; } = null!;
+}
+
+public enum DeviceType { StrategyRoom, RefereeStation, ObsStation, AdminStation, Other }
+
+public enum DeviceStatus { Pending, Active, Rejected, Disabled, Revoked }
+
+/// <summary>A registered workstation (§18). Never bound to a fixed team.</summary>
+public sealed class Device : AggregateRoot
+{
+    public string Code { get; set; } = null!;
+    public string Name { get; set; } = null!;
+    public DeviceType DeviceType { get; set; }
+    /// <summary>SHA-256 of the device secret. The secret itself is never stored.</summary>
+    public string SecretHash { get; set; } = null!;
+    /// <summary>Comma separated roles allowed to sign in from this device.</summary>
+    public string AllowedRoles { get; set; } = string.Empty;
+    public string? AssignedRoom { get; set; }
+    public DateTime RegisteredAt { get; set; }
+    public Guid? RegisteredBy { get; set; }
+    public Guid? ApprovedBy { get; set; }
+    public DateTime? ApprovedAt { get; set; }
+    public DateTime? LastConnectedAt { get; set; }
+    public DeviceStatus Status { get; set; }
+    public string? RevokedReason { get; set; }
+
+    public IReadOnlyList<string> AllowedRoleList =>
+        AllowedRoles.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
+
+/// <summary>Whether a role must sign in from a registered device (§18.3).</summary>
+public sealed class DevicePolicy
+{
+    public string Role { get; set; } = null!;
+    public bool RequireRegisteredDevice { get; set; }
+}
+
+public enum ConnectionStatus { Offline, Online }
+
+/// <summary>An independent login session (§38). Revocation is enforced on every request.</summary>
+public sealed class Session : IVersioned
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public Guid? DeviceId { get; set; }
+    public DateTime LoginAt { get; set; }
+    public DateTime LastActivityAt { get; set; }
+    public string? IpAddress { get; set; }
+    public string? UserAgent { get; set; }
+    public ConnectionStatus ConnectionStatus { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? RevokedAt { get; set; }
+    public Guid? RevokedBy { get; set; }
+    public string? RevokedReason { get; set; }
+    public string RefreshTokenHash { get; set; } = null!;
+    public DateTime RefreshTokenExpiresAt { get; set; }
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
+    public bool IsActive(DateTime now) => RevokedAt is null && ExpiresAt > now;
+}

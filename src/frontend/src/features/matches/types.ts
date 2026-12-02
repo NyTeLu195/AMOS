@@ -1,0 +1,843 @@
+/**
+ * Matches module DTOs mirrored from the backend (JSON camelCase, enums as strings, DateTime ISO UTC, Guid string).
+ * Sources of truth:
+ * - src/backend/Amos.Modules.Matches/Api/MatchControllers.cs
+ * - src/backend/Amos.Modules.Matches/Application/*.cs (LiveSnapshotService, MatchOperationsService, DraftService,
+ *   ConfirmationService, OverrideService, ScheduleService, MatchAccess, MatchContracts)
+ * - src/backend/Amos.Modules.Matches/Domain/MatchEntities.cs
+ * - src/backend/Amos.Modules.Tournaments/Settings/MatchSettings.cs
+ * Dictionary keys are NOT camel-cased by the server (Guid keys, statistic field names stay PascalCase).
+ */
+import type { ConnectionStatus, Guid, IsoDateTime, PagedResult } from '@/lib/api/types';
+
+export type { Guid, IsoDateTime, PagedResult };
+
+// ------------------------------------------------------------------ Enums (string unions + arrays)
+
+export const MATCH_STATUSES = [
+  'Scheduled',
+  'Preparing',
+  'WaitingForTeams',
+  'InProgress',
+  'PendingFinalization',
+  'Completed',
+  'Postponed',
+  'Cancelled',
+] as const;
+export type MatchStatus = (typeof MATCH_STATUSES)[number];
+
+/** Statuses of an active match (OperationLock held, Match Room open). */
+export const ACTIVE_MATCH_STATUSES: readonly MatchStatus[] = ['WaitingForTeams', 'InProgress', 'PendingFinalization'];
+/** Statuses editable through scheduling (§9.3). */
+export const EDITABLE_MATCH_STATUSES: readonly MatchStatus[] = ['Scheduled', 'Postponed'];
+
+export const MATCH_RESULT_TYPES = ['Normal', 'MatchLoss', 'Forfeit', 'Walkover', 'Disqualification', 'Adjusted', 'Voided'] as const;
+export type MatchResultType = (typeof MATCH_RESULT_TYPES)[number];
+
+export const MATCH_KINDS = ['Regular', 'Friendly', 'TieBreak', 'Additional'] as const;
+export type MatchKind = (typeof MATCH_KINDS)[number];
+
+export const BEST_OF_VALUES = [1, 3, 5, 7] as const;
+export type BestOf = (typeof BEST_OF_VALUES)[number];
+
+export const GAME_STATUSES = ['AwaitingConfirmation', 'Ready', 'InProgress', 'Completed', 'NotPlayed'] as const;
+export type GameStatus = (typeof GAME_STATUSES)[number];
+
+export const GAME_RESULT_SOURCES = ['Played', 'PenaltyGameLoss', 'PenaltyMatchLoss'] as const;
+export type GameResultSource = (typeof GAME_RESULT_SOURCES)[number];
+
+export const ATTEMPT_STATUSES = ['InProgress', 'Completed', 'Cancelled'] as const;
+export type AttemptStatus = (typeof ATTEMPT_STATUSES)[number];
+
+export const DRAFT_STATUSES = ['Editing', 'Saved'] as const;
+export type DraftStatus = (typeof DRAFT_STATUSES)[number];
+
+export const REMAKE_TYPES = ['SameDraft', 'NewDraft', 'Full'] as const;
+export type RemakeType = (typeof REMAKE_TYPES)[number];
+
+export const TIMER_STATUSES = ['Running', 'Paused', 'Expired', 'Ended'] as const;
+export type TimerStatus = (typeof TIMER_STATUSES)[number];
+
+export const TIMER_ACTIONS = ['Pause', 'Resume', 'Reset', 'Extend', 'EndEarly'] as const;
+export type TimerAction = (typeof TIMER_ACTIONS)[number];
+
+export const DRAFT_SLOT_STATUSES = ['Empty', 'Entered', 'Forfeited'] as const;
+export type DraftSlotStatus = (typeof DRAFT_SLOT_STATUSES)[number];
+/** In the live snapshot an unrevealed hidden-draft slot is reported as "Hidden" to Team/OBS viewers. */
+export const DRAFT_SLOT_VIEW_STATUSES = [...DRAFT_SLOT_STATUSES, 'Hidden'] as const;
+export type DraftSlotViewStatus = (typeof DRAFT_SLOT_VIEW_STATUSES)[number];
+
+export const DRAFT_SIDES = ['Blue', 'Red'] as const;
+export type DraftSide = (typeof DRAFT_SIDES)[number];
+
+export const DRAFT_ACTION_TYPES = ['Ban', 'Pick'] as const;
+export type DraftActionType = (typeof DRAFT_ACTION_TYPES)[number];
+
+export const DRAFT_VALIDATION_MODES = ['Strict', 'WarningOnly'] as const;
+export type DraftValidationMode = (typeof DRAFT_VALIDATION_MODES)[number];
+
+export const STATISTIC_REQUIREMENTS = ['Disabled', 'Optional', 'Required'] as const;
+export type StatisticRequirement = (typeof STATISTIC_REQUIREMENTS)[number];
+
+/** StatisticFields.All (order as configured on the server). */
+export const STATISTIC_FIELDS = [
+  'TowersDestroyed',
+  'Duration',
+  'Kills',
+  'Gold',
+  'PlayerKda',
+  'Mvp',
+  'Objectives',
+  'ResultScreenshot',
+  'RefereeNotes',
+] as const;
+export type StatisticField = (typeof STATISTIC_FIELDS)[number];
+
+/** PlayerPosition (Tournaments) — lane order used for lineups. */
+export const PLAYER_POSITIONS = ['DarkSlayerLane', 'Jungle', 'MidLane', 'DragonLane', 'Support'] as const;
+export type PlayerPosition = (typeof PLAYER_POSITIONS)[number];
+
+export const CONFIRMATION_WINDOW_STATUSES = ['Open', 'Closed'] as const;
+export type ConfirmationWindowStatus = (typeof CONFIRMATION_WINDOW_STATUSES)[number];
+
+export const CONFIRMATION_CLOSE_REASONS = ['BothConfirmed', 'Timeout', 'EndedEarly'] as const;
+export type ConfirmationCloseReason = (typeof CONFIRMATION_CLOSE_REASONS)[number];
+
+export const TEAM_CONFIRMATION_STATUSES = ['Pending', 'Confirmed', 'TimedOut'] as const;
+export type TeamConfirmationStatus = (typeof TEAM_CONFIRMATION_STATUSES)[number];
+
+export const OVERRIDE_STATUSES = ['Pending', 'Accepted', 'Rejected', 'Expired', 'Cancelled'] as const;
+export type OverrideStatus = (typeof OVERRIDE_STATUSES)[number];
+
+export const MATCH_VIEWER_ROLES = ['Referee', 'Obs', 'Team'] as const;
+export type MatchViewerRole = (typeof MATCH_VIEWER_ROLES)[number];
+
+export const RANKING_POINTS_MODES = ['PerMatchWin', 'PerGameWin', 'PerScore'] as const;
+export type RankingPointsMode = (typeof RANKING_POINTS_MODES)[number];
+
+// ------------------------------------------------------------------ Settings (MatchSettings.cs)
+
+/** One step of the configured Ban/Pick order. */
+export interface DraftStep {
+  phase: number;
+  side: DraftSide;
+  action: DraftActionType;
+}
+
+export interface DecidingGameSettings {
+  ignoreGlobalBanPick: boolean;
+  allowMirrorPick: boolean;
+  hiddenDraft: boolean;
+  hiddenDraftDurationSeconds: number;
+  draftSequence: DraftStep[] | null;
+  availableHeroIds: Guid[] | null;
+}
+
+export interface ScorePointsRule {
+  bestOf: number;
+  winnerGames: number;
+  loserGames: number;
+  winnerPoints: number;
+  loserPoints: number;
+}
+
+export interface RankingSettings {
+  mode: RankingPointsMode;
+  pointsPerMatchWin: number;
+  pointsPerGameWin: number;
+  scoreRules: ScorePointsRule[];
+  tieBreakers: string[];
+}
+
+/** Statistic requirements keyed by field name (PascalCase keys, not camel-cased). */
+export type GameStatisticsSettings = Partial<Record<StatisticField, StatisticRequirement>>;
+
+/** Fully resolved configuration (GET /api/seasons/{id}/effective-settings, system default). */
+export interface MatchSettings {
+  bestOf: number;
+  confirmationTimeLimitSeconds: number;
+  overrideConfirmationTimeLimitSeconds: number;
+  overridePasswordConfirmation: boolean;
+  globalBanPickEnabled: boolean;
+  draftValidationMode: DraftValidationMode;
+  draftSequence: DraftStep[];
+  hiddenDraftDurationSeconds: number;
+  decidingGame: DecidingGameSettings;
+  availableHeroIds: Guid[] | null;
+  disabledHeroIds: Guid[];
+  maxSubstitutionsPerGame: number | null;
+  maxSubstitutionsPerMatch: number | null;
+  gameStatistics: GameStatisticsSettings;
+  ranking: RankingSettings;
+  /** Computed on the server. */
+  unlimitedSubstitutions?: boolean;
+  winsRequired?: number;
+}
+
+/** Partial configuration at Season / Stage / Match level. Omitted / null = inherit. */
+export interface SettingsOverride {
+  bestOf?: number | null;
+  confirmationTimeLimitSeconds?: number | null;
+  overrideConfirmationTimeLimitSeconds?: number | null;
+  overridePasswordConfirmation?: boolean | null;
+  globalBanPickEnabled?: boolean | null;
+  draftValidationMode?: DraftValidationMode | null;
+  draftSequence?: DraftStep[] | null;
+  hiddenDraftDurationSeconds?: number | null;
+  decidingGame?: DecidingGameSettings | null;
+  availableHeroIds?: Guid[] | null;
+  disabledHeroIds?: Guid[] | null;
+  /** true clears substitution limits at this level (unlimited). */
+  unlimitedSubstitutions?: boolean | null;
+  maxSubstitutionsPerGame?: number | null;
+  maxSubstitutionsPerMatch?: number | null;
+  gameStatistics?: GameStatisticsSettings | null;
+  ranking?: RankingSettings | null;
+}
+
+// ------------------------------------------------------------------ Schedule (ScheduleService.cs)
+
+export interface MatchSummaryDto {
+  id: Guid;
+  code: string;
+  tournamentId: Guid;
+  seasonId: Guid;
+  stageId: Guid | null;
+  groupId: Guid | null;
+  round: number | null;
+  matchOrder: number | null;
+  bracketPosition: string | null;
+  kind: MatchKind;
+  teamAId: Guid;
+  /** Short name (snapshot taken at Prepare Match once prepared). */
+  teamAName: string;
+  /** Public logo path (/api/files/logos/...), usable directly in <img src>. */
+  teamALogo: string | null;
+  teamBId: Guid;
+  teamBName: string;
+  teamBLogo: string | null;
+  /** Effective Best Of (snapshot, match override or inherited configuration). */
+  bestOf: number;
+  scheduledStartTime: IsoDateTime | null;
+  actualStartTime: IsoDateTime | null;
+  actualEndTime: IsoDateTime | null;
+  /** Official score (standings/bracket). */
+  teamAScore: number;
+  teamBScore: number;
+  /** Actual score from played games (never overwritten by penalties). */
+  actualTeamAScore: number;
+  actualTeamBScore: number;
+  winnerTeamId: Guid | null;
+  assignedRefereeId: Guid | null;
+  status: MatchStatus;
+  resultType: MatchResultType;
+  description: string | null;
+  /**
+   * Match-level configuration override as stored (unset fields are null). null = everything inherited.
+   * Note: the `bestOf` of the schedule request is a separate column (not returned); `bestOf` above is the effective value.
+   */
+  settingsOverride: SettingsOverride | null;
+}
+
+/** GET /api/matches query (MatchListQuery). */
+export interface MatchListFilter {
+  tournamentId?: Guid;
+  seasonId?: Guid;
+  stageId?: Guid;
+  teamId?: Guid;
+  status?: MatchStatus;
+  /** ISO UTC, compared with scheduledStartTime (>=). */
+  from?: IsoDateTime;
+  /** ISO UTC, compared with scheduledStartTime (<=). */
+  to?: IsoDateTime;
+  page?: number;
+  pageSize?: number;
+}
+
+/** POST /api/matches and the `match` of PUT /api/matches/{id}. */
+export interface ScheduleMatchRequest {
+  seasonId: Guid;
+  teamAId: Guid;
+  teamBId: Guid;
+  /** null = inherited from configuration. */
+  bestOf: number | null;
+  stageId: Guid | null;
+  groupId: Guid | null;
+  round: number | null;
+  scheduledStartTime: IsoDateTime | null;
+  matchOrder: number | null;
+  /** null = generated (<SEASONCODE>-M001). Upper-cased by the server. */
+  code: string | null;
+  bracketPosition: string | null;
+  assignedRefereeId: Guid | null;
+  description: string | null;
+  /** TieBreak requires Matches.CreateTieBreak, the others Matches.Schedule. */
+  kind: MatchKind;
+  settings: SettingsOverride | null;
+}
+
+export interface UpdateScheduleRequest {
+  match: ScheduleMatchRequest;
+  reason: string | null;
+}
+
+// ------------------------------------------------------------------ Operations requests
+
+export interface LineupEntry {
+  position: PlayerPosition;
+  playerId: Guid;
+}
+
+export interface PrepareMatchRequest {
+  teamASide: DraftSide;
+  teamALineup: LineupEntry[];
+  teamBLineup: LineupEntry[];
+}
+
+export interface StartMatchRequest {
+  /** Force Start (Matches.ForceStart) when a team has not joined; reason then required. */
+  force: boolean;
+  reason: string | null;
+}
+
+export interface TeamStatisticsInput {
+  teamId: Guid;
+  towersDestroyed: number | null;
+  kills: number | null;
+  gold: number | null;
+  objectives: number | null;
+}
+
+export interface PlayerStatisticsInput {
+  playerId: Guid;
+  kills: number | null;
+  deaths: number | null;
+  assists: number | null;
+}
+
+export interface EndGameRequest {
+  winnerTeamId: Guid;
+  durationSeconds: number | null;
+  teams: TeamStatisticsInput[] | null;
+  players: PlayerStatisticsInput[] | null;
+  mvpPlayerId: Guid | null;
+  /** Path returned by POST /api/matches/{id}/screenshots. */
+  screenshotPath: string | null;
+  refereeNotes: string | null;
+}
+
+export interface RemakeRequest {
+  type: RemakeType;
+  reason: string;
+  /** Full remake only (required with both lineups). */
+  teamASide: DraftSide | null;
+  teamALineup: LineupEntry[] | null;
+  teamBLineup: LineupEntry[] | null;
+}
+
+/** Referee decision on side selection after a penalty Game Loss (§24, §31.5). */
+export interface SideDecisionRequest {
+  sideChooserTeamId: Guid | null;
+  teamASide: DraftSide | null;
+  reason: string;
+}
+
+export interface SetDraftSlotRequest {
+  /** null clears the slot (status → Empty). */
+  heroId: Guid | null;
+  /** Optional hero ↔ player mapping, Pick slots only. */
+  playerId: Guid | null;
+}
+
+export interface DraftSlotResult {
+  actionOrder: number;
+  heroId: Guid | null;
+  playerId: Guid | null;
+  status: DraftSlotStatus;
+  /** Warning Only mode: violation codes accepted (translate with errors.<code>). */
+  warnings: string[];
+}
+
+export interface TimerControlRequest {
+  action: TimerAction;
+  /** Reset (new duration) / Extend (extra seconds), 1..3600. */
+  seconds: number | null;
+  reason: string;
+}
+
+export interface TeamSelectionRequest {
+  side: DraftSide | null;
+  lineup: LineupEntry[];
+}
+
+export interface TeamConfirmRequest {
+  password: string;
+  side: DraftSide | null;
+  lineup: LineupEntry[];
+}
+
+export interface RefereeAssistRequest {
+  teamId: Guid;
+  side: DraftSide | null;
+  lineup: LineupEntry[];
+  reason: string;
+}
+
+export interface CreateOverrideRequest {
+  gameId: Guid;
+  targetTeamId: Guid;
+  targetTeamSide: DraftSide | null;
+  /** null keeps the current planned lineup. */
+  lineup: LineupEntry[] | null;
+  reason: string;
+}
+
+export interface OverrideResponseRequest {
+  /** Required when settings.overridePasswordConfirmation is true. */
+  password: string | null;
+  note: string | null;
+}
+
+export interface ReasonBody {
+  reason: string;
+}
+
+// ------------------------------------------------------------------ Responses
+
+/** Server-authoritative timer view (DraftService.TimerView). */
+export interface TimerView {
+  status: TimerStatus;
+  durationSeconds: number;
+  /** Remaining at `serverTime`, rounded to 0.1 s (0 when Expired/Ended). */
+  remainingSeconds: number;
+  /** Only while Running. */
+  expiresAt: IsoDateTime | null;
+  startedAt: IsoDateTime;
+  /** Server clock when this view was produced. */
+  serverTime: IsoDateTime;
+}
+
+export interface CurrentMatchResponse {
+  matchId: Guid | null;
+}
+
+/** RosterMemberType (Tournaments). */
+export const ROSTER_MEMBER_TYPES = ['Player', 'Substitute', 'Coach', 'AssistantCoach', 'TeamManager'] as const;
+export type RosterMemberType = (typeof ROSTER_MEMBER_TYPES)[number];
+
+/** One active season roster member of a match team (GET /api/matches/{id}/rosters). */
+export interface MatchRosterPlayer {
+  playerId: Guid;
+  inGameName: string;
+  fullName: string;
+  isEligible: boolean;
+  /** Active Player Suspension penalty at request time. */
+  isSuspended: boolean;
+  memberType: RosterMemberType | null;
+  primaryPosition: PlayerPosition | null;
+}
+
+/**
+ * GET /api/matches/{id}/rosters item. A Team account receives only its own team; Referee / OBS / staff receive both.
+ */
+export interface MatchTeamRoster {
+  teamId: Guid;
+  players: MatchRosterPlayer[];
+}
+
+export interface AttemptIdResponse {
+  attemptId: Guid;
+}
+
+export interface ScreenshotUploadResponse {
+  /** Relative private path ("evidence/..."), pass as EndGameRequest.screenshotPath. */
+  path: string;
+}
+
+export interface OverrideData {
+  blueTeamId: Guid;
+  redTeamId: Guid;
+  lineup: LineupEntry[];
+}
+
+export interface OverrideDto {
+  id: Guid;
+  matchId: Guid;
+  gameId: Guid;
+  gameNumber: number;
+  targetTeamId: Guid;
+  opponentTeamId: Guid;
+  previous: OverrideData;
+  proposed: OverrideData;
+  reason: string;
+  requestedBy: Guid;
+  requestedAt: IsoDateTime;
+  timer: TimerView;
+  status: OverrideStatus;
+  respondedBy: Guid | null;
+  respondedAt: IsoDateTime | null;
+  responseNote: string | null;
+}
+
+export interface ConnectionDevice {
+  sessionId: Guid;
+  deviceId: Guid | null;
+  deviceName: string | null;
+  status: ConnectionStatus;
+  lastActivityAt: IsoDateTime;
+  /** The session joined this match room. */
+  inRoom: boolean;
+}
+
+/** GET /api/matches/{id}/connections and LiveSnapshot.connections (Referee only). */
+export interface TeamConnection {
+  teamId: Guid;
+  joined: boolean;
+  connected: boolean;
+  reconnected: boolean;
+  devices: ConnectionDevice[];
+}
+
+// ------------------------------------------------------------------ Live snapshot (GET /api/matches/{id}/live)
+
+export interface LiveViewer {
+  role: MatchViewerRole;
+  /** Set when role = Team. */
+  teamId: Guid | null;
+}
+
+/** Subset of the match settings snapshot exposed in the live view. */
+export interface LiveSettings {
+  bestOf: number;
+  globalBanPickEnabled: boolean;
+  draftValidationMode: DraftValidationMode;
+  confirmationTimeLimitSeconds: number;
+  maxSubstitutionsPerGame: number | null;
+  maxSubstitutionsPerMatch: number | null;
+  unlimitedSubstitutions: boolean;
+  overridePasswordConfirmation: boolean;
+  decidingGame: DecidingGameSettings;
+  gameStatistics: GameStatisticsSettings;
+  draftSequence: DraftStep[];
+}
+
+export interface LineupPlayer {
+  position: PlayerPosition;
+  playerId: Guid;
+  playerName: string;
+}
+
+/** Lineups keyed by team id. */
+export type LineupsByTeam = Record<Guid, LineupPlayer[]>;
+
+export interface DraftSlotView {
+  actionOrder: number;
+  phase: number;
+  side: DraftSide;
+  teamId: Guid;
+  actionType: DraftActionType;
+  /** null while hidden (unrevealed hidden draft for Team/OBS) or empty. */
+  heroId: Guid | null;
+  playerId: Guid | null;
+  status: DraftSlotViewStatus;
+  /** Referee only: unresolved Warning Only violation codes for this slot; null for other viewers. */
+  warnings: string[] | null;
+}
+
+/** Team statistics of a completed attempt. null = not entered (never shown as 0, §23.1). */
+export interface TeamGameStatisticsView {
+  teamId: Guid;
+  towersDestroyed: number | null;
+  kills: number | null;
+  gold: number | null;
+  objectives: number | null;
+}
+
+/** Player K/D/A of a completed attempt (only players with at least one value entered). null = not entered. */
+export interface PlayerGameStatisticsView {
+  playerId: Guid;
+  teamId: Guid;
+  kills: number | null;
+  deaths: number | null;
+  assists: number | null;
+}
+
+/** Statistics entered at End Game (LiveSnapshotService). */
+export interface AttemptStatistics {
+  teams: TeamGameStatisticsView[];
+  players: PlayerGameStatisticsView[];
+  durationSeconds: number | null;
+  mvpPlayerId: Guid | null;
+  /** Staff only (null for Team / OBS): private path, download through GET /api/discipline/evidence?path=. */
+  screenshotPath: string | null;
+  /** Staff only. */
+  refereeNotes: string | null;
+}
+
+export interface LiveAttempt {
+  id: Guid;
+  attemptNumber: number;
+  status: AttemptStatus;
+  blueTeamId: Guid;
+  redTeamId: Guid;
+  startedAt: IsoDateTime;
+  endedAt: IsoDateTime | null;
+  actualWinnerTeamId: Guid | null;
+  draftStatus: DraftStatus;
+  draftVersion: number;
+  isHiddenDraft: boolean;
+  hiddenDraftRevealed: boolean;
+  hiddenDraftTimer: TimerView | null;
+  ignoreGlobalBanPick: boolean;
+  allowMirrorPick: boolean;
+  /** Remake type that created this attempt. */
+  remake: RemakeType | null;
+  cancelReason: string | null;
+  lineups: LineupsByTeam;
+  draft: DraftSlotView[];
+  /** Only for Completed attempts; null otherwise. */
+  statistics: AttemptStatistics | null;
+}
+
+export interface LiveGame {
+  id: Guid;
+  gameNumber: number;
+  status: GameStatus;
+  isDecidingGame: boolean;
+  /** Planned sides for the next attempt. */
+  blueTeamId: Guid;
+  redTeamId: Guid;
+  sideChooserTeamId: Guid | null;
+  officialWinnerTeamId: Guid | null;
+  officialResultSource: GameResultSource | null;
+  officialAttemptId: Guid | null;
+  countsForGlobalBanPick: boolean;
+  countsForStatistics: boolean;
+  /** Official planned lineups for the next attempt, keyed by team id. */
+  plannedLineups: LineupsByTeam;
+  /** Cancelled attempts are omitted for Team viewers. */
+  attempts: LiveAttempt[];
+}
+
+export interface TeamHero {
+  teamId: Guid;
+  heroId: Guid;
+}
+
+export interface GlobalBanPickView {
+  enabled: boolean;
+  ignoredInCurrentGame: boolean;
+  /** Heroes picked in counted previous games, keyed by team id. */
+  previouslyUsed: Record<Guid, Guid[]>;
+  disabledHeroIds: Guid[];
+  /** null = every active hero is available. */
+  availableHeroIds: Guid[] | null;
+  /** null while the current draft is hidden from this viewer. */
+  currentBanned: TeamHero[] | null;
+  currentPicked: TeamHero[] | null;
+}
+
+export interface TeamConfirmationView {
+  teamId: Guid;
+  canChooseSide: boolean;
+  status: TeamConfirmationStatus;
+  confirmedAt: IsoDateTime | null;
+  refereeAssisted: boolean;
+  confirmedSide: DraftSide | null;
+  confirmedLineup: LineupEntry[] | null;
+  /** Own team only: unconfirmed working selection. */
+  pendingSide: DraftSide | null;
+  pendingLineup: LineupEntry[] | null;
+}
+
+export interface ConfirmationView {
+  id: Guid;
+  gameId: Guid;
+  status: ConfirmationWindowStatus;
+  closeReason: ConfirmationCloseReason | null;
+  timer: TimerView;
+  teams: TeamConfirmationView[];
+}
+
+export interface PendingOverrideView {
+  id: Guid;
+  gameId: Guid;
+  targetTeamId: Guid;
+  opponentTeamId: Guid;
+  proposed: OverrideData;
+  previous: OverrideData;
+  reason: string;
+  timer: TimerView;
+  /** True for the opponent team account that must Accept/Reject. */
+  canRespond: boolean;
+}
+
+/** Authoritative, role-filtered live snapshot. Refetch on load, after reconnect and after every match event. */
+export interface LiveSnapshot {
+  serverTime: IsoDateTime;
+  viewer: LiveViewer;
+  match: MatchSummaryDto;
+  /** null before Prepare Match (no configuration snapshot yet). */
+  settings: LiveSettings | null;
+  forceStarted: boolean;
+  games: LiveGame[];
+  /** Last game (highest number). */
+  currentGameId: Guid | null;
+  /** Running attempt of the current game. */
+  currentAttemptId: Guid | null;
+  globalBanPick: GlobalBanPickView;
+  /** Confirmation window of the current game, if any. */
+  confirmation: ConfirmationView | null;
+  pendingOverrides: PendingOverrideView[];
+  /** Counted substitutions per team id. */
+  substitutions: Record<Guid, number>;
+  /** Referee only. */
+  connections: TeamConnection[] | null;
+}
+
+// ------------------------------------------------------------------ Realtime (MatchContracts.MatchEvents)
+
+export const MatchEvents = {
+  Scheduled: 'match.scheduled',
+  Updated: 'match.updated',
+  Prepared: 'match.prepared',
+  Started: 'match.started',
+  GameStarted: 'game.started',
+  GameEnded: 'game.ended',
+  DraftUpdated: 'draft.updated',
+  DraftSaved: 'draft.saved',
+  HiddenDraftTimer: 'draft.hiddenTimer',
+  HiddenDraftRevealed: 'draft.hiddenRevealed',
+  ConfirmationOpened: 'confirmation.opened',
+  ConfirmationSelection: 'confirmation.selectionSaved',
+  ConfirmationTeamConfirmed: 'confirmation.teamConfirmed',
+  ConfirmationTimer: 'confirmation.timer',
+  ConfirmationClosed: 'confirmation.closed',
+  OverrideRequested: 'override.requested',
+  OverrideResolved: 'override.resolved',
+  Remade: 'game.remade',
+  ResultChanged: 'match.resultChanged',
+  PendingFinalization: 'match.pendingFinalization',
+  Completed: 'match.completed',
+  ConnectionChanged: 'match.connectionChanged',
+  SnapshotInvalidated: 'match.snapshotInvalidated',
+} as const;
+export type MatchEventName = (typeof MatchEvents)[keyof typeof MatchEvents];
+export const MATCH_EVENT_NAMES: readonly MatchEventName[] = Object.values(MatchEvents);
+
+/** Payload slot inside draft events (DraftService.SetSlotAsync). */
+export interface DraftEventSlot {
+  actionOrder: number;
+  heroId: Guid | null;
+  playerId: Guid | null;
+  status: DraftSlotStatus;
+  teamId: Guid;
+  actionType: DraftActionType;
+}
+
+/** Public slot shape in draft.saved / draft.hiddenRevealed (DraftService.PublicSlots). */
+export interface PublicDraftSlot {
+  actionOrder: number;
+  phase: number;
+  side: DraftSide;
+  teamId: Guid;
+  actionType: DraftActionType;
+  heroId: Guid | null;
+  playerId: Guid | null;
+  status: DraftSlotStatus;
+}
+
+/** Realtime payloads per event. Every payload carries `matchId` (OverrideDto too). */
+export interface MatchEventPayloads {
+  'match.scheduled': { matchId: Guid };
+  'match.updated': { matchId: Guid };
+  'match.prepared': { matchId: Guid; status: MatchStatus };
+  'match.started': { matchId: Guid; gameId: Guid; attemptId: Guid };
+  'game.started': {
+    matchId: Guid;
+    gameId: Guid;
+    gameNumber: number;
+    attemptId: Guid;
+    attemptNumber: number;
+    isHiddenDraft: boolean;
+    hiddenDraftExpiresAt: IsoDateTime | null;
+  };
+  'game.ended': { matchId: Guid; gameId: Guid; gameNumber: number; winnerTeamId: Guid; teamAScore: number; teamBScore: number };
+  'draft.updated': { matchId: Guid; attemptId: Guid; draftVersion: number; saved: false; slot: DraftEventSlot; warnings: string[] };
+  'draft.saved': { matchId: Guid; attemptId: Guid; saved: true; draft: PublicDraftSlot[] };
+  'draft.hiddenTimer': { matchId: Guid; attemptId: Guid; timer: TimerView };
+  'draft.hiddenRevealed': { matchId: Guid; attemptId: Guid; draft: PublicDraftSlot[] };
+  'confirmation.opened': {
+    matchId: Guid;
+    gameId: Guid;
+    gameNumber: number;
+    windowId: Guid;
+    expiresAt: IsoDateTime | null;
+    sideChooserTeamId: Guid | null;
+  };
+  'confirmation.selectionSaved': { matchId: Guid; windowId: Guid; side: DraftSide | null; lineup: LineupEntry[] };
+  'confirmation.teamConfirmed': {
+    matchId: Guid;
+    windowId: Guid;
+    gameId: Guid;
+    teamId: Guid;
+    side: DraftSide | null;
+    lineup: LineupEntry[];
+    blueTeamId: Guid;
+    redTeamId: Guid;
+    assisted: boolean;
+    confirmedAt: IsoDateTime;
+  };
+  'confirmation.timer': { matchId: Guid; windowId: Guid; timer: TimerView; action: TimerAction };
+  'confirmation.closed': { matchId: Guid; windowId: Guid; gameId: Guid; reason: ConfirmationCloseReason; timedOutTeams?: Guid[] };
+  'override.requested': OverrideDto;
+  'override.resolved': OverrideDto;
+  'game.remade': { matchId: Guid; gameId: Guid; attemptId: Guid; type: RemakeType };
+  'match.resultChanged': { matchId: Guid } & Record<string, unknown>;
+  'match.pendingFinalization': { matchId: Guid; winnerTeamId: Guid | null };
+  'match.completed': { matchId: Guid; winnerTeamId: Guid | null; teamAScore: number; teamBScore: number };
+  'match.connectionChanged': { matchId: Guid; teamId: Guid | null; sessionId: Guid; joined: boolean };
+  'match.snapshotInvalidated': { matchId: Guid; reason?: string };
+}
+
+// ------------------------------------------------------------------ Heroes (subset of HeroDto, Amos.Modules.Heroes)
+
+export const HERO_STATUSES = ['Active', 'Inactive'] as const;
+export type HeroStatus = (typeof HERO_STATUSES)[number];
+
+export interface HeroLocalizedName {
+  languageCode: string;
+  name: string;
+  valueSource: 'Synced' | 'Manual';
+}
+
+export interface HeroPosition {
+  position: PlayerPosition;
+  isPrimary: boolean;
+  valueSource: 'Synced' | 'Manual';
+}
+
+/** GET /api/heroes item (fields used by the match UI). */
+export interface HeroDto {
+  id: Guid;
+  code: string;
+  defaultName: string;
+  localizedNames: HeroLocalizedName[];
+  positions: HeroPosition[];
+  status: HeroStatus;
+  inactiveReason: string | null;
+  avatarAssetId: Guid | null;
+  /** Public image URL (/api/hero-assets/{id}). */
+  avatarUrl: string | null;
+  splashArtAssetId: Guid | null;
+  splashArtUrl: string | null;
+}
+
+/** Hero resolved for the current UI language. */
+export interface HeroInfo {
+  id: Guid;
+  code: string;
+  name: string;
+  avatarUrl: string | null;
+  status: HeroStatus;
+}

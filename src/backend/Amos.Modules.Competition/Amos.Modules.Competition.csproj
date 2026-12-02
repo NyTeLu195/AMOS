@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  
+    <ProjectReference Include="..\Amos.BuildingBlocks\Amos.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\Amos.Modules.Matches\Amos.Modules.Matches.csproj" />
+    <ProjectReference Include="..\Amos.Modules.Tournaments\Amos.Modules.Tournaments.csproj" />
+    <ProjectReference Include="..\Amos.Modules.Discipline\Amos.Modules.Discipline.csproj" />
+  </ItemGroup>
+</Project>

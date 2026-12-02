@@ -1,0 +1,335 @@
+/* Heroes catalog & hero synchronization (§14). */
+
+.hero-summary {
+  padding: 6px 16px;
+  font-size: var(--fs-sm);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.hero-view-toggle {
+  display: inline-flex;
+  gap: 4px;
+  align-self: flex-end;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.hero-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-3) var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-align: center;
+  color: inherit;
+  font: inherit;
+  min-width: 0;
+}
+
+.hero-card:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.hero-card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.hero-card--inactive {
+  background: var(--color-surface-2);
+}
+
+.hero-card--inactive .hero-avatar {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.hero-card__name {
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero-card__code {
+  font-size: var(--fs-xs);
+  color: var(--color-text-subtle);
+}
+
+.hero-card .badge-list {
+  justify-content: center;
+}
+
+.hero-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  background: var(--color-neutral-soft);
+}
+
+.hero-avatar--empty {
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+
+.hero-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hero-cell__name {
+  display: block;
+  font-weight: 600;
+}
+
+.hero-cell:hover .hero-cell__name {
+  color: var(--color-primary-text);
+  text-decoration: underline;
+}
+
+/* Detail dialog */
+.hero-banner {
+  position: relative;
+  min-height: 120px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-sidebar-bg);
+  background-size: cover;
+  background-position: center 25%;
+  overflow: hidden;
+}
+
+.hero-banner__overlay {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  min-height: 120px;
+  padding: var(--space-3);
+  background: linear-gradient(90deg, rgba(12, 18, 30, 0.85) 0%, rgba(12, 18, 30, 0.45) 60%, rgba(12, 18, 30, 0.1) 100%);
+  color: #fff;
+}
+
+.hero-banner__name {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+}
+
+.hero-banner__code {
+  font-size: var(--fs-sm);
+  opacity: 0.8;
+  margin-bottom: 4px;
+}
+
+.hero-names-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 900px) {
+  .hero-names-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.hero-positions {
+  max-width: 480px;
+}
+
+.hero-images {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr);
+  gap: var(--space-4);
+}
+
+@media (max-width: 900px) {
+  .hero-images {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.hero-image {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hero-image__frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+
+.hero-image--avatar .hero-image__frame img {
+  width: 128px;
+  height: 128px;
+  object-fit: cover;
+}
+
+.hero-image--splash .hero-image__frame img {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+}
+
+.hero-upload-preview {
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  align-self: flex-start;
+}
+
+/* Synchronization */
+.hero-progress {
+  position: relative;
+  height: 18px;
+  min-width: 160px;
+  border-radius: var(--radius-sm);
+  background: var(--color-neutral-soft);
+  overflow: hidden;
+}
+
+.hero-progress__bar {
+  height: 100%;
+  background: var(--color-primary);
+  transition: width 0.4s ease;
+}
+
+.hero-progress__bar--indeterminate {
+  width: 30%;
+  animation: hero-indeterminate 1.2s ease-in-out infinite;
+}
+
+@keyframes hero-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(400%);
+  }
+}
+
+.hero-progress__label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--color-text);
+  mix-blend-mode: normal;
+}
+
+.hero-pulse {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: hero-pulse 1s ease-in-out infinite;
+}
+
+@keyframes hero-pulse {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-pulse,
+  .hero-progress__bar--indeterminate {
+    animation: none;
+  }
+}
+
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--space-2);
+}
+
+.hero-stat {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.hero-stat__value {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+}
+
+.hero-stat__label {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+.hero-stat--success .hero-stat__value {
+  color: var(--color-success);
+}
+
+.hero-stat--info .hero-stat__value {
+  color: var(--color-info);
+}
+
+.hero-stat--warning .hero-stat__value {
+  color: var(--color-warning);
+}
+
+.hero-stat--danger .hero-stat__value {
+  color: var(--color-danger);
+}
+
+.hero-changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+
+.hero-changes__field {
+  font-weight: 600;
+}
+
+.hero-error-code {
+  color: var(--color-danger);
+}
+
+.table td.num,
+.table th.num {
+  text-align: right;
+}
+
+.hero-row--failed td {
+  background: var(--color-danger-soft);
+}

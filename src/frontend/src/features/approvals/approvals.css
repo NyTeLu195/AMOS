@@ -1,0 +1,89 @@
+/* Approvals area (§28). Reuses the shared tokens and component classes. */
+
+.approvals-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 420px;
+}
+
+.approvals-pre {
+  white-space: pre-wrap;
+}
+
+.approvals-payload {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: var(--color-bg);
+}
+
+.approvals-fieldset {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  margin: 0;
+  min-width: 0;
+}
+
+.approvals-fieldset legend {
+  padding: 0 var(--space-1);
+  font-weight: 600;
+}
+
+.approvals-lineup {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+
+.approvals-draft {
+  max-height: 360px;
+  overflow: auto;
+}
+
+.approvals-draft .select {
+  min-width: 150px;
+}
+
+.approvals-diff__changed td {
+  background: var(--color-warning-soft);
+}
+
+.approvals-diff__changed .approvals-diff__before {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.approvals-diff__changed .approvals-diff__after {
+  font-weight: 600;
+}
+
+.approvals-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--space-2);
+  border-left: 2px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.approvals-timeline li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding-left: var(--space-2);
+}
+
+.approvals-timeline__note {
+  flex-basis: 100%;
+  color: var(--color-text-muted);
+}
+
+.approvals-decision {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}

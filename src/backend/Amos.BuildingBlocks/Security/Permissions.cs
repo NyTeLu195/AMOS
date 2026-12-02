@@ -1,0 +1,114 @@
+namespace Amos.BuildingBlocks.Security;
+
+/// <summary>
+/// Permission catalog (§39). Role → permission assignment is stored in the database
+/// and editable by Admin; <see cref="DefaultRolePermissions"/> is the seed baseline.
+/// Every permission is enforced on the backend.
+/// </summary>
+public static class Permissions
+{
+    // Identity & Access
+    public const string UsersManage = "Users.Manage";
+    public const string RolesManage = "Roles.Manage";
+    public const string PasswordReset = "Users.PasswordReset";
+    public const string SessionsView = "Sessions.View";
+    public const string SessionsForceLogout = "Sessions.ForceLogout";
+    public const string DevicesView = "Devices.View";
+    public const string DevicesManage = "Devices.Manage";
+    public const string SystemConfigure = "System.Configure";
+    public const string DataSyncManage = "DataSync.Manage";
+    public const string AuditView = "Audit.View";
+
+    // Tournament & participants
+    public const string TournamentsView = "Tournaments.View";
+    public const string TournamentsManage = "Tournaments.Manage";
+    public const string TeamsManage = "Teams.Manage";
+    public const string PlayersManage = "Players.Manage";
+    public const string RostersManage = "Rosters.Manage";
+    public const string TransfersManage = "Transfers.Manage";
+    public const string RefereesAssign = "Referees.Assign";
+
+    // Heroes
+    public const string HeroesView = "Heroes.View";
+    public const string HeroesManage = "Heroes.Manage";
+    public const string HeroesManageAvailability = "Heroes.ManageAvailability";
+    public const string HeroSyncExecute = "HeroSync.Execute";
+    public const string HeroSyncViewHistory = "HeroSync.ViewHistory";
+
+    // Matches
+    public const string MatchesViewSchedule = "Matches.ViewSchedule";
+    public const string MatchesSchedule = "Matches.Schedule";
+    public const string MatchesCreateTieBreak = "Matches.CreateTieBreak";
+    public const string MatchesOperate = "Matches.Operate";
+    public const string MatchesForceStart = "Matches.ForceStart";
+    public const string MatchesControlTimer = "Matches.ControlTimer";
+    public const string MatchesOverride = "Matches.Override";
+    public const string MatchesRemake = "Matches.Remake";
+    public const string MatchesViewLive = "Matches.ViewLive";
+    public const string MatchesViewHistory = "Matches.ViewHistory";
+    public const string MatchesDirectEdit = "Matches.DirectEdit";
+    public const string TeamParticipate = "Team.Participate";
+
+    // Discipline
+    public const string IncidentsManage = "Incidents.Manage";
+    public const string ViolationsRecord = "Violations.Record";
+    public const string PenaltiesWarn = "Penalties.Warn";
+    public const string PenaltiesRequest = "Penalties.Request";
+    public const string PenaltiesManage = "Penalties.Manage";
+
+    // Approval
+    public const string ChangeRequestsCreate = "ChangeRequests.Create";
+    public const string ChangeRequestsReview = "ChangeRequests.Review";
+
+    // Competition (§34)
+    public const string StandingsView = "Standings.View";
+    public const string StandingsConfigureRankingPoints = "Standings.ConfigureRankingPoints";
+    public const string StandingsConfigureTieBreaker = "Standings.ConfigureTieBreaker";
+    public const string StandingsManualRank = "Standings.ManualRank";
+    public const string StandingsAdjustPoints = "Standings.AdjustPoints";
+    public const string StandingsPublish = "Standings.Publish";
+    public const string StandingsRestoreAutomaticRank = "Standings.RestoreAutomaticRank";
+    public const string StandingsManageQualification = "Standings.ManageQualification";
+    public const string CompetitionManage = "Competition.Manage";
+
+    // Notifications
+    public const string NotificationsAcknowledge = "Notifications.Acknowledge";
+    public const string NotificationsMonitor = "Notifications.Monitor";
+
+    public static IReadOnlyList<string> All { get; } = typeof(Permissions)
+        .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+        .Where(f => f.IsLiteral && f.FieldType == typeof(string))
+        .Select(f => (string)f.GetRawConstantValue()!)
+        .ToArray();
+
+    private static readonly string[] RefereePermissions =
+    [
+        TournamentsView, HeroesView, MatchesViewSchedule, MatchesOperate, MatchesForceStart, MatchesControlTimer,
+        MatchesOverride, MatchesRemake, MatchesViewLive, MatchesViewHistory, IncidentsManage, ViolationsRecord,
+        PenaltiesWarn, PenaltiesRequest, ChangeRequestsCreate, StandingsView, NotificationsMonitor, DevicesView,
+    ];
+
+    private static readonly string[] RefereeLeadExtra =
+    [
+        TournamentsManage, TeamsManage, PlayersManage, RostersManage, TransfersManage, RefereesAssign,
+        HeroesManageAvailability, MatchesSchedule, MatchesCreateTieBreak, MatchesDirectEdit, PenaltiesManage,
+        ChangeRequestsReview, StandingsConfigureRankingPoints, StandingsConfigureTieBreaker, StandingsManualRank,
+        StandingsAdjustPoints, StandingsPublish, StandingsRestoreAutomaticRank, StandingsManageQualification,
+        CompetitionManage, DevicesManage, SessionsView, SessionsForceLogout, AuditView,
+    ];
+
+    private static readonly string[] AdminExtra =
+    [
+        UsersManage, RolesManage, PasswordReset, SystemConfigure, DataSyncManage, HeroesManage,
+        HeroSyncExecute, HeroSyncViewHistory,
+    ];
+
+    public static IReadOnlyDictionary<string, string[]> DefaultRolePermissions { get; } = new Dictionary<string, string[]>
+    {
+        [Roles.Team] = [TeamParticipate, HeroesView],
+        [Roles.Obs] = [MatchesViewLive, MatchesViewHistory, MatchesViewSchedule, StandingsView, HeroesView, NotificationsAcknowledge, TournamentsView],
+        [Roles.Referee] = RefereePermissions,
+        [Roles.RefereeLead] = RefereePermissions.Concat(RefereeLeadExtra).Distinct().ToArray(),
+        [Roles.Admin] = RefereePermissions.Concat(RefereeLeadExtra).Concat(AdminExtra).Distinct().ToArray(),
+    };
+}
