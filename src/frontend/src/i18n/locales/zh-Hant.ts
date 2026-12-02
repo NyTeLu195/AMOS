@@ -509,6 +509,7 @@ export const zhHant: Messages = {
     Matches_Operate: '執行對戰',
     Matches_ForceStart: '強制開始對戰',
     Matches_ControlTimer: '控制計時器',
+    Matches_OverrideWithoutAcceptance: '無需對手同意的調整',
     Matches_Override: '裁判強制介入',
     Matches_Remake: '重開對局',
     Matches_ViewLive: '檢視即時對戰',

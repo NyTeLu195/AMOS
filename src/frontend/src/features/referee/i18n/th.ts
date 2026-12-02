@@ -241,6 +241,10 @@ export const th: RefereeMessages = {
       lineup: 'รายชื่อผู้เล่น',
       nothingChanged: 'โปรดเปลี่ยนฝั่งหรือรายชื่อผู้เล่น',
       submit: 'ส่งคำขอแก้ไข',
+      applyNow: 'ใช้ทันที ไม่ต้องให้ทีมฝ่ายตรงข้ามยอมรับ',
+      applyNowHint: 'การเปลี่ยนแปลงมีผลทันทีที่ส่ง ทั้งสองทีมและ OBS จะได้รับแจ้ง เหตุผลจะถูกบันทึกใน Audit Log',
+      submitApply: 'ใช้การแก้ไข',
+      applied: 'ใช้การแก้ไขแล้ว',
       created: 'ส่งคำขอแก้ไขไปยังทีมฝ่ายตรงข้ามแล้ว',
       pendingFor: 'คำขอแก้ไขของ {{team}}',
       waitingFor: 'รอ {{team}} ยอมรับหรือปฏิเสธ',
@@ -303,6 +307,7 @@ export const th: RefereeMessages = {
       subtitle: 'แสดง/ซ่อนส่วนต่าง ๆ บนหน้าจอของทั้งสองทีม (แสดงผลเท่านั้น กติกาไม่เปลี่ยน)',
       globalBanPick: 'แสดง Global Ban/Pick',
       games: 'แสดงตารางเกม',
+      draft: 'แสดงแบน/พิกสด',
       saved: 'อัปเดตหน้าจอทีมแล้ว',
     },
     quick: {

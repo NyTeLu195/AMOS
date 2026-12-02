@@ -198,6 +198,18 @@ Trưởng trọng tài duyệt; thử xử thua ván/xử thua trận/Walkover.
 - Mong đợi: màn hình của cả hai đội ẩn/hiện khung tương ứng ngay (không cần tải lại); OBS và bàn trọng tài vẫn thấy đủ;
   nhật ký có `Match.TeamView`.
 
+**UAT-20d – Ẩn/hiện Ban/Pick live; điều chỉnh áp dụng ngay (ADR-046)**
+1. Bàn trọng tài → thẻ **Giao diện đội tuyển** → bỏ chọn "Hiện Ban/Pick live".
+- Mong đợi: khung Cấm/Chọn trên màn hình cả hai đội biến mất ngay (không cần tải lại); OBS và trọng tài vẫn thấy.
+2. Đăng nhập Referee Lead/Admin (có quyền `Matches.OverrideWithoutAcceptance`), sau khi đội đã xác nhận → **Điều chỉnh (sau xác nhận)**.
+- Mong đợi: có ô "Áp dụng ngay, không cần đội đối phương chấp nhận". Chọn ô → nút đổi thành "Áp dụng điều chỉnh" (màu đỏ),
+  ghi chú phía trên đổi sang cảnh báo.
+3. Đổi bên sân hoặc thay người, nhập lý do, bấm Áp dụng điều chỉnh.
+- Mong đợi: thay đổi có hiệu lực ngay, đội đối phương không nhận popup chấp nhận; hai đội và OBS nhận thông báo "trọng tài đã áp dụng
+  điều chỉnh" cùng thông báo bên sân/thay người; lịch sử điều chỉnh ghi trạng thái "Đã áp dụng ngay"; nhật ký có lý do.
+4. Đăng nhập tài khoản Referee (không có quyền) → mở cùng popup.
+- Mong đợi: không có ô áp dụng ngay; điều chỉnh vẫn phải chờ đối thủ chấp nhận. Quyền có thể cấp thêm ở **Vai trò & quyền**.
+
 ### F. Bảng xếp hạng, Competition Engine, nhật ký
 
 **UAT-21 – Bảng xếp hạng**: sau trận `S1-M001` và `S1-M002`, mở Bảng xếp hạng: điểm, tie-breaker, xếp hạng thủ công,

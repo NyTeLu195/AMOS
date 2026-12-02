@@ -241,6 +241,10 @@ export const id: RefereeMessages = {
       lineup: 'Susunan pemain',
       nothingChanged: 'Ubah sisi atau susunan pemain.',
       submit: 'Kirim override',
+      applyNow: 'Terapkan sekarang, tanpa persetujuan tim lawan',
+      applyNowHint: 'Perubahan langsung berlaku saat dikirim; kedua tim dan OBS diberi tahu. Alasan disimpan di Audit Log.',
+      submitApply: 'Terapkan override',
+      applied: 'Override diterapkan.',
       created: 'Override dikirim ke tim lawan.',
       pendingFor: 'Override untuk {{team}}',
       waitingFor: 'Menunggu {{team}} menerima atau menolak.',
@@ -303,6 +307,7 @@ export const id: RefereeMessages = {
       subtitle: 'Tampilkan/sembunyikan panel di layar kedua tim (hanya tampilan, aturan tidak berubah).',
       globalBanPick: 'Tampilkan Global Ban/Pick',
       games: 'Tampilkan tabel game',
+      draft: 'Tampilkan Ban/Pick live',
       saved: 'Layar tim diperbarui',
     },
     quick: {

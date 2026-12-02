@@ -2306,6 +2306,9 @@ namespace Amos.Host.Persistence.Migrations
                     b.Property<bool>("ForceStarted")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("TeamViewHideDraft")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("TeamViewHideGames")
                         .HasColumnType("bit");
 

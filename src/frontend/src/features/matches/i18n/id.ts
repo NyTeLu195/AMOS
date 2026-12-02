@@ -142,6 +142,7 @@ export const id: MatchesMessages = {
       Rejected: 'Ditolak',
       Expired: 'Kedaluwarsa',
       Cancelled: 'Dibatalkan',
+      Applied: 'Diterapkan langsung',
     },
     viewerRole: {
       Referee: 'Wasit',

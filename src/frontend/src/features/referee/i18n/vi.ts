@@ -241,6 +241,10 @@ export const vi: RefereeMessages = {
       lineup: 'Đội hình',
       nothingChanged: 'Hãy thay đổi bên sân hoặc đội hình.',
       submit: 'Gửi điều chỉnh',
+      applyNow: 'Áp dụng ngay, không cần đội đối phương chấp nhận',
+      applyNowHint: 'Thay đổi có hiệu lực ngay khi gửi; cả hai đội và OBS nhận thông báo. Lý do được lưu vào Audit Log.',
+      submitApply: 'Áp dụng điều chỉnh',
+      applied: 'Đã áp dụng điều chỉnh.',
       created: 'Đã gửi điều chỉnh tới đội đối phương.',
       pendingFor: 'Điều chỉnh cho {{team}}',
       waitingFor: 'Đang chờ {{team}} chấp nhận hoặc từ chối.',
@@ -303,6 +307,7 @@ export const vi: RefereeMessages = {
       subtitle: 'Ẩn/hiện các khung trên màn hình của cả hai đội (chỉ hiển thị, luật không đổi).',
       globalBanPick: 'Hiện Global Ban/Pick',
       games: 'Hiện bảng Các ván',
+      draft: 'Hiện Ban/Pick live',
       saved: 'Đã cập nhật giao diện đội tuyển',
     },
     quick: {

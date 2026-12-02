@@ -43,6 +43,8 @@ public static class Permissions
     public const string MatchesForceStart = "Matches.ForceStart";
     public const string MatchesControlTimer = "Matches.ControlTimer";
     public const string MatchesOverride = "Matches.Override";
+    /// <summary>Apply a Referee Override at once, without the opponent's acceptance (shows the option in the override popup).</summary>
+    public const string MatchesOverrideWithoutAcceptance = "Matches.OverrideWithoutAcceptance";
     public const string MatchesRemake = "Matches.Remake";
     public const string MatchesViewLive = "Matches.ViewLive";
     public const string MatchesViewHistory = "Matches.ViewHistory";
@@ -96,7 +98,7 @@ public static class Permissions
         HeroesManageAvailability, MatchesSchedule, MatchesCreateTieBreak, MatchesDirectEdit, PenaltiesManage,
         ChangeRequestsReview, StandingsConfigureRankingPoints, StandingsConfigureTieBreaker, StandingsManualRank,
         StandingsAdjustPoints, StandingsPublish, StandingsRestoreAutomaticRank, StandingsManageQualification,
-        CompetitionManage, DevicesManage, SessionsView, SessionsForceLogout, AuditView, MatchesReset,
+        CompetitionManage, DevicesManage, SessionsView, SessionsForceLogout, AuditView, MatchesReset, MatchesOverrideWithoutAcceptance,
     ];
 
     private static readonly string[] AdminExtra =

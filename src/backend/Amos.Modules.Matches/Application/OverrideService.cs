@@ -12,7 +12,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Amos.Modules.Matches.Application;
 
-public sealed record CreateOverrideRequest(Guid GameId, Guid TargetTeamId, DraftSide? TargetTeamSide, IReadOnlyList<LineupEntry>? Lineup, string Reason);
+/// <param name="ApplyImmediately">Apply at once without the opponent's acceptance (needs Matches.OverrideWithoutAcceptance).</param>
+public sealed record CreateOverrideRequest(Guid GameId, Guid TargetTeamId, DraftSide? TargetTeamSide, IReadOnlyList<LineupEntry>? Lineup, string Reason,
+    bool ApplyImmediately = false);
 public sealed record OverrideResponseRequest(string? Password, string? Note);
 public sealed record OverrideData(Guid BlueTeamId, Guid RedTeamId, IReadOnlyList<LineupEntry> Lineup);
 public sealed record OverrideDto(Guid Id, Guid MatchId, Guid GameId, int GameNumber, Guid TargetTeamId, Guid OpponentTeamId,
@@ -22,6 +24,7 @@ public sealed record OverrideDto(Guid Id, Guid MatchId, Guid GameId, int GameNum
 /// <summary>
 /// Referee Override Case 2 (§27.2): changing data after confirmation/timeout needs the opponent's Accept within the
 /// Override Confirmation Timer. Reject or timeout cancels only the override; nothing is force-applied.
+/// A referee with Matches.OverrideWithoutAcceptance may apply it at once instead (status Applied, audited with the reason).
 /// </summary>
 public sealed class OverrideService(
     AmosDbContext db,
@@ -36,6 +39,7 @@ public sealed class OverrideService(
     {
         var match = await access.GetMatchAsync(matchId, ct);
         await access.EnsureCanOperateAsync(match, Permissions.MatchesOverride, ct);
+        if (r.ApplyImmediately) currentUser.RequirePermission(Permissions.MatchesOverrideWithoutAcceptance);
         var reason = Guard.Reason(r.Reason);
         var game = await access.GetGameAsync(r.GameId, ct);
         if (game.MatchId != matchId || game.Status is not (GameStatus.Ready or GameStatus.AwaitingConfirmation) || match.Status != MatchStatus.InProgress)
@@ -55,7 +59,7 @@ public sealed class OverrideService(
         var settings = MatchAccess.Settings(match);
         var previousLineup = await access.GameLineupAsync(game.Id, r.TargetTeamId, ct);
         var lineup = r.Lineup ?? previousLineup;
-        await access.ValidateLineupAsync(match, r.TargetTeamId, lineup, suspensions, clock.UtcNow, ct);
+        var roster = await access.ValidateLineupAsync(match, r.TargetTeamId, lineup, suspensions, clock.UtcNow, ct);
         var swap = LineupRules.ValidateNoSwap(previousLineup, lineup);
         if (swap is not null) throw new BusinessRuleException(swap);
         var opponent = MatchAccess.Opponent(match, r.TargetTeamId);
@@ -66,24 +70,71 @@ public sealed class OverrideService(
             _ => (game.BlueTeamId, game.RedTeamId),
         };
 
+        var previous = new OverrideData(game.BlueTeamId, game.RedTeamId, previousLineup);
+        var proposed = new OverrideData(blue, red, lineup);
+        var now = clock.UtcNow;
         var request = new OverrideRequest
         {
             MatchId = matchId, GameId = game.Id, TargetTeamId = r.TargetTeamId, OpponentTeamId = opponent,
-            PreviousDataJson = SettingsJson.Serialize(new OverrideData(game.BlueTeamId, game.RedTeamId, previousLineup)),
-            ProposedDataJson = SettingsJson.Serialize(new OverrideData(blue, red, lineup)),
-            Reason = reason, RequestedBy = currentUser.RequireUserId(), RequestedAt = clock.UtcNow,
-            Timer = TimerState.Start(clock.UtcNow, settings.OverrideConfirmationTimeLimitSeconds),
+            PreviousDataJson = SettingsJson.Serialize(previous),
+            ProposedDataJson = SettingsJson.Serialize(proposed),
+            Reason = reason, RequestedBy = currentUser.RequireUserId(), RequestedAt = now,
+            Timer = TimerState.Start(now, settings.OverrideConfirmationTimeLimitSeconds),
             Status = OverrideStatus.Pending,
         };
         db.Set<OverrideRequest>().Add(request);
         audit.Log(AuditActions.RefereeOverride, nameof(OverrideRequest), request.Id, request.PreviousDataJson, request.ProposedDataJson, reason,
             new AuditScope(match.TournamentId, match.Id, game.Id));
+
+        if (r.ApplyImmediately)
+        {
+            // Applied by the referee alone: no acceptance step, so the timer ends at once.
+            request.Status = OverrideStatus.Applied;
+            request.RespondedBy = request.RequestedBy;
+            request.RespondedAt = now;
+            request.Timer.Status = TimerStatus.Ended;
+            request.Timer.FinishedAt = now;
+            await ApplyAsync(match, game, request.TargetTeamId, previous, proposed, roster, ct);
+            audit.Log(AuditActions.RefereeOverride, nameof(OverrideRequest), request.Id, null, new { status = request.Status.ToString() },
+                "Applied without opponent acceptance", new AuditScope(match.TournamentId, match.Id, game.Id));
+            var applied = ToDto(request, game.GameNumber);
+            access.PublishAll(match, MatchEvents.OverrideResolved, applied);
+            await access.NotifyAsync(match, NotificationCategory.RefereeOverride, NotificationSeverity.Important, "notifications.override.applied",
+                new { gameNumber = game.GameNumber, targetTeamId = r.TargetTeamId }, obsAcknowledgement: true, includeTeams: true, ct);
+            await db.SaveChangesAsync(ct);
+            return applied;
+        }
+
         var dto = ToDto(request, game.GameNumber);
         access.PublishAll(match, MatchEvents.OverrideRequested, dto);
         await access.NotifyAsync(match, NotificationCategory.RefereeOverride, NotificationSeverity.Critical, "notifications.override.requested",
             new { gameNumber = game.GameNumber, targetTeamId = r.TargetTeamId }, obsAcknowledgement: true, includeTeams: true, ct);
         await db.SaveChangesAsync(ct);
         return dto;
+    }
+
+    /// <summary>Writes the proposed sides / lineup to the game and the target team's confirmation, then notifies OBS and teams.</summary>
+    private async Task ApplyAsync(Match match, Game game, Guid targetTeamId, OverrideData previous, OverrideData proposed,
+        IReadOnlyDictionary<Guid, string> roster, CancellationToken ct)
+    {
+        game.BlueTeamId = proposed.BlueTeamId;
+        game.RedTeamId = proposed.RedTeamId;
+        await access.SetGameLineupAsync(game.Id, targetTeamId, proposed.Lineup, roster, ct);
+        var window = await db.Set<ConfirmationWindow>().FirstOrDefaultAsync(w => w.GameId == game.Id, ct);
+        if (window is not null)
+        {
+            var tc = await db.Set<TeamConfirmation>().FirstOrDefaultAsync(x => x.WindowId == window.Id && x.TeamId == targetTeamId, ct);
+            if (tc is { Status: TeamConfirmationStatus.Confirmed })
+            {
+                tc.ConfirmedLineupJson = SettingsJson.Serialize(proposed.Lineup);
+                if (proposed.BlueTeamId != previous.BlueTeamId)
+                    tc.ConfirmedSide = proposed.BlueTeamId == targetTeamId ? DraftSide.Blue : DraftSide.Red;
+            }
+        }
+        // OBS gets the resulting sides / substitutions in detail; the override itself is not an OBS notification (ADR-044).
+        if (proposed.BlueTeamId != previous.BlueTeamId)
+            await access.NotifySidesAsync(match, game, null, changed: true, byReferee: true, null, ct);
+        await access.NotifySubstitutionsAsync(match, game, targetTeamId, previous.Lineup, proposed.Lineup, roster, byReferee: true, null, ct);
     }
 
     public Task AcceptAsync(Guid id, OverrideResponseRequest r, CancellationToken ct) => RespondAsync(id, accept: true, r, ct);
@@ -121,24 +172,7 @@ public sealed class OverrideService(
                 throw new ConflictException(MatchErrors.OverrideDataChanged);
             var proposed = SettingsJson.Deserialize<OverrideData>(request.ProposedDataJson)!;
             var roster = await access.ValidateLineupAsync(match, request.TargetTeamId, proposed.Lineup, suspensions, clock.UtcNow, ct);
-            game.BlueTeamId = proposed.BlueTeamId;
-            game.RedTeamId = proposed.RedTeamId;
-            await access.SetGameLineupAsync(game.Id, request.TargetTeamId, proposed.Lineup, roster, ct);
-            var window = await db.Set<ConfirmationWindow>().FirstOrDefaultAsync(w => w.GameId == game.Id, ct);
-            if (window is not null)
-            {
-                var tc = await db.Set<TeamConfirmation>().FirstOrDefaultAsync(x => x.WindowId == window.Id && x.TeamId == request.TargetTeamId, ct);
-                if (tc is { Status: TeamConfirmationStatus.Confirmed })
-                {
-                    tc.ConfirmedLineupJson = SettingsJson.Serialize(proposed.Lineup);
-                    if (proposed.BlueTeamId != previous.BlueTeamId)
-                        tc.ConfirmedSide = proposed.BlueTeamId == request.TargetTeamId ? DraftSide.Blue : DraftSide.Red;
-                }
-            }
-            // OBS gets the resulting sides / substitutions in detail; the override itself is not an OBS notification (ADR-044).
-            if (proposed.BlueTeamId != previous.BlueTeamId)
-                await access.NotifySidesAsync(match, game, null, changed: true, byReferee: true, null, ct);
-            await access.NotifySubstitutionsAsync(match, game, request.TargetTeamId, previous.Lineup, proposed.Lineup, roster, byReferee: true, null, ct);
+            await ApplyAsync(match, game, request.TargetTeamId, previous, proposed, roster, ct);
         }
         audit.Log(AuditActions.RefereeOverride, nameof(OverrideRequest), request.Id, null, new { status = request.Status.ToString(), request.ResponseNote },
             accept ? "Accepted by opponent" : "Rejected by opponent", new AuditScope(match.TournamentId, match.Id, game.Id));

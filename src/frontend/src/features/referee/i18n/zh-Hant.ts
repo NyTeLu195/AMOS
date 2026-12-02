@@ -241,6 +241,10 @@ export const zhHant: RefereeMessages = {
       lineup: '出賽名單',
       nothingChanged: '請變更陣營或出賽名單。',
       submit: '送出調整',
+      applyNow: '立即套用，無需對手隊伍同意',
+      applyNowHint: '送出後立即生效；雙方隊伍與 OBS 會收到通知。原因會記錄到稽核日誌。',
+      submitApply: '套用調整',
+      applied: '調整已套用。',
       created: '調整已送交對手隊伍。',
       pendingFor: '{{team}} 的調整',
       waitingFor: '等待 {{team}} 同意或拒絕。',
@@ -303,6 +307,7 @@ export const zhHant: RefereeMessages = {
       subtitle: '顯示/隱藏雙方隊伍介面上的面板（僅顯示，規則不變）。',
       globalBanPick: '顯示 Global Ban/Pick',
       games: '顯示對局表',
+      draft: '顯示即時禁選',
       saved: '已更新隊伍介面',
     },
     quick: {

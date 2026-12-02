@@ -58,6 +58,8 @@ public sealed class Match : AggregateRoot
     public bool TeamViewHideGlobalBanPick { get; set; }
     /// <summary>The referee hid the games table ("Các ván") from the team workspace (both teams). Shown by default.</summary>
     public bool TeamViewHideGames { get; set; }
+    /// <summary>The referee hid the live Ban/Pick board from the team workspace (both teams). Shown by default.</summary>
+    public bool TeamViewHideDraft { get; set; }
     public string? ForceStartReason { get; set; }
     public Guid? PreparedBy { get; set; }
     public DateTime? PreparedAt { get; set; }
@@ -272,7 +274,8 @@ public sealed class SubstitutionRecord
     public DateTime CountedAt { get; set; }
 }
 
-public enum OverrideStatus { Pending, Accepted, Rejected, Expired, Cancelled }
+/// <summary>`Applied`: applied at once by a referee with Matches.OverrideWithoutAcceptance (no opponent acceptance).</summary>
+public enum OverrideStatus { Pending, Accepted, Rejected, Expired, Cancelled, Applied }
 
 /// <summary>Referee Override Case 2 (§27.2): change after confirm/timeout that the opponent must accept.</summary>
 public sealed class OverrideRequest : AggregateRoot

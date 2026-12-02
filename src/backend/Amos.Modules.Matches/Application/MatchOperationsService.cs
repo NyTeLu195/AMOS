@@ -29,7 +29,7 @@ public sealed record RemakeRequest(RemakeType Type, string Reason, DraftSide? Te
 /// <summary>Referee decision on the next game's side selection after a penalty Game Loss (§24, §31.5).</summary>
 public sealed record SideDecisionRequest(Guid? SideChooserTeamId, DraftSide? TeamASide, string Reason);
 /// <summary>Panels of the team workspace the referee shows or hides for both teams.</summary>
-public sealed record TeamViewRequest(bool ShowGlobalBanPick, bool ShowGames);
+public sealed record TeamViewRequest(bool ShowGlobalBanPick, bool ShowGames, bool ShowDraft = true);
 
 /// <summary>Match lifecycle (§16–§19, §23, §29, §35).</summary>
 public sealed class MatchOperationsService(
@@ -552,11 +552,13 @@ public sealed class MatchOperationsService(
     {
         var match = await access.GetMatchAsync(matchId, ct);
         await access.EnsureCanOperateAsync(match, Permissions.MatchesOperate, ct);
-        var old = new { showGlobalBanPick = !match.TeamViewHideGlobalBanPick, showGames = !match.TeamViewHideGames };
-        if (old.showGlobalBanPick == r.ShowGlobalBanPick && old.showGames == r.ShowGames) return;
+        var old = new { showGlobalBanPick = !match.TeamViewHideGlobalBanPick, showGames = !match.TeamViewHideGames, showDraft = !match.TeamViewHideDraft };
+        if (old.showGlobalBanPick == r.ShowGlobalBanPick && old.showGames == r.ShowGames && old.showDraft == r.ShowDraft) return;
         match.TeamViewHideGlobalBanPick = !r.ShowGlobalBanPick;
         match.TeamViewHideGames = !r.ShowGames;
-        audit.Log(AuditActions.TeamView, nameof(Match), match.Id, old, new { showGlobalBanPick = r.ShowGlobalBanPick, showGames = r.ShowGames }, null,
+        match.TeamViewHideDraft = !r.ShowDraft;
+        audit.Log(AuditActions.TeamView, nameof(Match), match.Id, old,
+            new { showGlobalBanPick = r.ShowGlobalBanPick, showGames = r.ShowGames, showDraft = r.ShowDraft }, null,
             new AuditScope(match.TournamentId, match.Id, null));
         // Realtime goes through the transactional outbox: queue the event before saving, or it is never sent.
         access.PublishAll(match, MatchEvents.SnapshotInvalidated, new { matchId = match.Id, reason = "teamView" });

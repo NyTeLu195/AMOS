@@ -75,6 +75,7 @@ export const OVERRIDE_STATUS_TONE: Record<OverrideStatus, BadgeTone> = {
   Rejected: 'danger',
   Expired: 'neutral',
   Cancelled: 'neutral',
+  Applied: 'info',
 };
 
 /**

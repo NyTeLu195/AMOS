@@ -135,6 +135,7 @@ export const th: NotificationsMessages = {
         requested: 'เกมที่ {{gameNumber}}: กรรมการขอแทรกแซง',
         accepted: 'เกมที่ {{gameNumber}}: การแทรกแซงของกรรมการได้รับการยอมรับ',
         rejected: 'เกมที่ {{gameNumber}}: การแทรกแซงของกรรมการถูกปฏิเสธ',
+        applied: 'เกม {{gameNumber}}: กรรมการใช้การแก้ไขทันที (ไม่ต้องให้ฝ่ายตรงข้ามยอมรับ)',
       },
     },
     enums: {

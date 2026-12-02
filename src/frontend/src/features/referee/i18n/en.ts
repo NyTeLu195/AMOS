@@ -245,6 +245,10 @@ export const en = {
       lineup: 'Lineup',
       nothingChanged: 'Change the side or the lineup.',
       submit: 'Send override',
+      applyNow: 'Apply now, without the opposing team’s acceptance',
+      applyNowHint: 'The change takes effect as soon as it is sent; both teams and OBS are notified. The reason is stored in the Audit Log.',
+      submitApply: 'Apply override',
+      applied: 'Override applied.',
       created: 'Override sent to the opposing team.',
       pendingFor: 'Override for {{team}}',
       waitingFor: 'Waiting for {{team}} to accept or reject.',
@@ -307,6 +311,7 @@ export const en = {
       subtitle: 'Show or hide panels on both teams’ screens (display only, rules unchanged).',
       globalBanPick: 'Show Global Ban/Pick',
       games: 'Show the games table',
+      draft: 'Show live Ban/Pick',
       saved: 'Team screen updated',
     },
     quick: {

@@ -135,6 +135,7 @@ export const id: NotificationsMessages = {
         requested: 'Game {{gameNumber}}: wasit meminta intervensi.',
         accepted: 'Game {{gameNumber}}: intervensi wasit diterima.',
         rejected: 'Game {{gameNumber}}: intervensi wasit ditolak.',
+        applied: 'Game {{gameNumber}}: wasit menerapkan override (tanpa persetujuan lawan).',
       },
     },
     enums: {

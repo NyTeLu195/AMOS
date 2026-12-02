@@ -142,6 +142,7 @@ export const zhHant: MatchesMessages = {
       Rejected: '已拒絕',
       Expired: '已過期',
       Cancelled: '已取消',
+      Applied: '已直接套用',
     },
     viewerRole: {
       Referee: '裁判',

@@ -142,6 +142,7 @@ export const th: MatchesMessages = {
       Rejected: 'ปฏิเสธแล้ว',
       Expired: 'หมดอายุ',
       Cancelled: 'ยกเลิกแล้ว',
+      Applied: 'ใช้ทันที',
     },
     viewerRole: {
       Referee: 'กรรมการ',

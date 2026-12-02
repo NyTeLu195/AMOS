@@ -35,6 +35,8 @@ export const Permissions = {
   MatchesForceStart: 'Matches.ForceStart',
   MatchesControlTimer: 'Matches.ControlTimer',
   MatchesOverride: 'Matches.Override',
+  /** Shows "apply without the opponent's acceptance" in the override popup. */
+  MatchesOverrideWithoutAcceptance: 'Matches.OverrideWithoutAcceptance',
   MatchesRemake: 'Matches.Remake',
   MatchesViewLive: 'Matches.ViewLive',
   MatchesViewHistory: 'Matches.ViewHistory',

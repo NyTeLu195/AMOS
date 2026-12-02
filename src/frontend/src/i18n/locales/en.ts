@@ -511,6 +511,7 @@ export const en = {
     Matches_Operate: 'Operate matches',
     Matches_ForceStart: 'Force start matches',
     Matches_ControlTimer: 'Control timers',
+    Matches_OverrideWithoutAcceptance: 'Override without opponent acceptance',
     Matches_Override: 'Referee override',
     Matches_Remake: 'Remake games',
     Matches_ViewLive: 'View live matches',

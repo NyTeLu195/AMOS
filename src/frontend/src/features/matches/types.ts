@@ -106,7 +106,8 @@ export type ConfirmationCloseReason = (typeof CONFIRMATION_CLOSE_REASONS)[number
 export const TEAM_CONFIRMATION_STATUSES = ['Pending', 'Confirmed', 'TimedOut'] as const;
 export type TeamConfirmationStatus = (typeof TEAM_CONFIRMATION_STATUSES)[number];
 
-export const OVERRIDE_STATUSES = ['Pending', 'Accepted', 'Rejected', 'Expired', 'Cancelled'] as const;
+/** `Applied`: applied at once by a referee with Matches.OverrideWithoutAcceptance (no opponent acceptance). */
+export const OVERRIDE_STATUSES = ['Pending', 'Accepted', 'Rejected', 'Expired', 'Cancelled', 'Applied'] as const;
 export type OverrideStatus = (typeof OVERRIDE_STATUSES)[number];
 
 export const MATCH_VIEWER_ROLES = ['Referee', 'Obs', 'Team'] as const;
@@ -352,6 +353,8 @@ export interface RemakeRequest {
 export interface TeamViewRequest {
   showGlobalBanPick: boolean;
   showGames: boolean;
+  /** Live Ban/Pick board. */
+  showDraft: boolean;
 }
 
 /** Referee decision on side selection after a penalty Game Loss (§24, §31.5). */
@@ -410,6 +413,8 @@ export interface CreateOverrideRequest {
   /** null keeps the current planned lineup. */
   lineup: LineupEntry[] | null;
   reason: string;
+  /** Apply at once without the opponent's acceptance (needs Matches.OverrideWithoutAcceptance). */
+  applyImmediately?: boolean;
 }
 
 export interface OverrideResponseRequest {

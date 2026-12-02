@@ -65,7 +65,7 @@ export function TeamViewPanel({ snapshot }: { snapshot: LiveSnapshot }) {
   const { t } = useTranslation();
   const { hasPermission } = useAuth();
   const matchId = snapshot.match.id;
-  const view: TeamViewRequest = snapshot.teamView ?? { showGlobalBanPick: true, showGames: true };
+  const view: TeamViewRequest = { showGlobalBanPick: true, showGames: true, showDraft: true, ...snapshot.teamView };
   const save = useRefereeCommand(matchId, (body: TeamViewRequest) => matchesApi.setTeamView(matchId, body), 'referee.teamView.saved');
   const disabled = save.isPending || !hasPermission(Permissions.MatchesOperate);
   return (
@@ -82,6 +82,12 @@ export function TeamViewPanel({ snapshot }: { snapshot: LiveSnapshot }) {
           checked={view.showGames}
           disabled={disabled}
           onChange={(e) => void save.run({ ...view, showGames: e.target.checked })}
+        />
+        <Checkbox
+          label={t('referee.teamView.draft')}
+          checked={view.showDraft}
+          disabled={disabled}
+          onChange={(e) => void save.run({ ...view, showDraft: e.target.checked })}
         />
       </div>
     </Card>

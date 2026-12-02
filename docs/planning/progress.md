@@ -1,5 +1,17 @@
 # PROGRESS
 
+## 2026-12-02 (khuya, 3) – Ô chọn dạng thẻ, ẩn/hiện Ban/Pick live, điều chỉnh áp dụng ngay
+
+| Hạng mục | Kết quả |
+|---|---|
+| Realtime đội | Sửa: bật/tắt giao diện đội giờ cập nhật ngay trên màn hình đội (sự kiện được ghi vào outbox trước khi lưu) |
+| Ô chọn | Bên sân, đội, kiểu đấu lại, đội thắng, chế độ nhập Cấm/Chọn dùng thẻ chung (`ChoiceGroup`, `SideChoice`, `TeamChoice`, `Segmented`); bỏ thẻ "Giữ bên …" |
+| Giao diện đội | Trọng tài ẩn/hiện thêm "Ban/Pick live" (migration `TeamViewDraftAndDirectOverride`) |
+| Điều chỉnh | Quyền `Matches.OverrideWithoutAcceptance`: popup điều chỉnh có ô áp dụng ngay, không cần đội đối phương chấp nhận (trạng thái `Applied`) (ADR-046) |
+| Kiểm thử | Unit tests backend PASS (57/36/95/106); tsc PASS; trình duyệt: công tắc Ban/Pick live, popup điều chỉnh có ô áp dụng ngay; chưa gửi điều chỉnh áp dụng ngay thật trên trận đang dùng |
+
+---
+
 ## 2026-12-02 (khuya, 2) – Phòng thi đấu của đội theo chuẩn OBS, form xác nhận dạng popup
 
 | Hạng mục | Kết quả |

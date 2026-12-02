@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Card, ConfirmDialog, ErrorAlert, Modal, TextArea } from '@/components/ui';
+import { Alert, Badge, Button, Card, Checkbox, ConfirmDialog, ErrorAlert, Modal, TextArea } from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { Permissions } from '@/lib/auth/permissions';
 import { useFormat } from '@/i18n/helpers';
 import {
   Countdown,
@@ -136,7 +138,12 @@ export function CreateOverrideDialog({
   const [reason, setReason] = useState('');
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const create = useRefereeCommand(m.id, (body: CreateOverrideRequest) => matchesApi.createOverride(m.id, body), 'referee.override.created');
+  const { hasPermission } = useAuth();
+  const canApplyNow = hasPermission(Permissions.MatchesOverrideWithoutAcceptance);
+  const [applyNow, setApplyNow] = useState(false);
+  const send = useRefereeCommand(m.id, (body: CreateOverrideRequest) => matchesApi.createOverride(m.id, body), 'referee.override.created');
+  const apply = useRefereeCommand(m.id, (body: CreateOverrideRequest) => matchesApi.createOverride(m.id, body), 'referee.override.applied');
+  const create = applyNow ? apply : send;
 
   // First team that can be overridden (confirmed / timed out / window closed).
   const window = snapshot.confirmation?.gameId === game.id ? snapshot.confirmation : null;
@@ -149,6 +156,7 @@ export function CreateOverrideDialog({
     setSide(null);
     setLineup(lineupFromEntries(game.plannedLineups[first]));
     setReason('');
+    setApplyNow(false);
     setTouched(false);
     setError(null);
     // Reset when the dialog opens.
@@ -173,6 +181,7 @@ export function CreateOverrideDialog({
         targetTeamSide: side,
         lineup: sameLineup(planned, lineup) ? null : lineupToEntries(lineup),
         reason: reason.trim(),
+        applyImmediately: canApplyNow && applyNow,
       });
       onClose();
     } catch (err) {
@@ -192,14 +201,14 @@ export function CreateOverrideDialog({
           <Button onClick={onClose} disabled={create.isPending}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" loading={create.isPending} disabled={!gate.ok || assistFirst} onClick={() => void submit()}>
-            {t('referee.override.submit')}
+          <Button variant={applyNow ? 'danger' : 'primary'} loading={create.isPending} disabled={!gate.ok || assistFirst} onClick={() => void submit()}>
+            {applyNow ? t('referee.override.submitApply') : t('referee.override.submit')}
           </Button>
         </>
       }
     >
       <form className="form" onSubmit={(e) => void submit(e)}>
-        <Alert tone="info">{t('referee.override.info')}</Alert>
+        {applyNow ? <Alert tone="warning">{t('referee.override.applyNowHint')}</Alert> : <Alert tone="info">{t('referee.override.info')}</Alert>}
         <TeamChoice
           label={t('referee.override.target')}
           match={m}
@@ -233,6 +242,15 @@ export function CreateOverrideDialog({
           <div className="subtle">{t('referee.lineup.substitutions', { count: countSubstitutions(planned, lineup) })}</div>
         )}
         {touched && unchanged && <div className="field__error">{t('referee.override.nothingChanged')}</div>}
+        {canApplyNow && (
+          <Checkbox
+            className="ref-apply-now"
+            label={t('referee.override.applyNow')}
+            checked={applyNow}
+            disabled={create.isPending}
+            onChange={(e) => setApplyNow(e.target.checked)}
+          />
+        )}
         <TextArea
           label={t('ui.confirmDialog.reasonLabel')}
           placeholder={t('ui.confirmDialog.reasonPlaceholder')}

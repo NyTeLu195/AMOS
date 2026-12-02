@@ -59,7 +59,7 @@ export function TeamMatchRoom({ snapshot, teamId, receivedAt, canAct, roster, ro
   const names = useMemo(() => ({ ...rosterNames, ...playerNames(snapshot) }), [snapshot, rosterNames]);
   const hidden = isDraftHiddenForViewer(attempt);
   const sides = running ?? game;
-  const view = snapshot.teamView ?? { showGlobalBanPick: true, showGames: true };
+  const view = { showGlobalBanPick: true, showGames: true, showDraft: true, ...snapshot.teamView };
 
   // One popup at a time: each source reports whether its popup is open; the others wait.
   const [popups, setPopups] = useState<Record<PopupSource, boolean>>({ confirmation: false, override: false, notices: false });
@@ -145,6 +145,7 @@ export function TeamMatchRoom({ snapshot, teamId, receivedAt, canAct, roster, ro
 
           {gbpPlace === 'afterLineups' && globalBanPickSection}
 
+          {view.showDraft && (
           <section className="tw-panel">
             <div className="tw-panel__title">
               {t('teamWorkspace.room.draft')}
@@ -167,6 +168,7 @@ export function TeamMatchRoom({ snapshot, teamId, receivedAt, canAct, roster, ro
             )}
             {hidden && <div className="subtle">{t('teamWorkspace.room.hiddenExplain')}</div>}
           </section>
+          )}
 
           {view.showGames && (
             <section className="tw-panel tw-panel--flush">

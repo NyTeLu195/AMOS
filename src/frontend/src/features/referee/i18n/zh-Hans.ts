@@ -241,6 +241,10 @@ export const zhHans: RefereeMessages = {
       lineup: '出场阵容',
       nothingChanged: '请修改阵营或出场阵容。',
       submit: '发送调整',
+      applyNow: '立即应用，无需对手队伍同意',
+      applyNowHint: '提交后立即生效；双方队伍和 OBS 会收到通知。原因会记录到审计日志。',
+      submitApply: '应用调整',
+      applied: '调整已应用。',
       created: '调整已发送给对手队伍。',
       pendingFor: '{{team}} 的调整',
       waitingFor: '等待 {{team}} 同意或拒绝。',
@@ -303,6 +307,7 @@ export const zhHans: RefereeMessages = {
       subtitle: '显示/隐藏双方队伍界面上的面板（仅显示，规则不变）。',
       globalBanPick: '显示 Global Ban/Pick',
       games: '显示对局表',
+      draft: '显示实时禁选',
       saved: '已更新队伍界面',
     },
     quick: {

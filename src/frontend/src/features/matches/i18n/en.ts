@@ -143,6 +143,7 @@ export const en = {
       Rejected: 'Rejected',
       Expired: 'Expired',
       Cancelled: 'Cancelled',
+      Applied: 'Applied directly',
     },
     viewerRole: {
       Referee: 'Referee',

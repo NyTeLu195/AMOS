@@ -509,6 +509,7 @@ export const id: Messages = {
     Matches_Operate: 'Operasikan pertandingan',
     Matches_ForceStart: 'Paksa mulai pertandingan',
     Matches_ControlTimer: 'Kendalikan timer',
+    Matches_OverrideWithoutAcceptance: 'Override tanpa persetujuan lawan',
     Matches_Override: 'Override wasit',
     Matches_Remake: 'Remake game',
     Matches_ViewLive: 'Lihat pertandingan langsung',

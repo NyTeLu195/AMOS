@@ -142,6 +142,7 @@ export const vi: MatchesMessages = {
       Rejected: 'Đã từ chối',
       Expired: 'Hết hạn',
       Cancelled: 'Đã hủy',
+      Applied: 'Đã áp dụng ngay',
     },
     viewerRole: {
       Referee: 'Trọng tài',
