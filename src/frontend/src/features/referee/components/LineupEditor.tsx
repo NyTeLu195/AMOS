@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button } from '@/components/ui';
-import { PLAYER_POSITIONS, SideBadge, useMatchLabels, type DraftSide, type MatchRosterPlayer, type PlayerPosition } from '@/features/matches';
+import { PLAYER_POSITIONS, SideBadge, SideChoice, useMatchLabels, type DraftSide, type MatchRosterPlayer, type PlayerPosition } from '@/features/matches';
 import { isSelectable, suggestLineup, type LineupDraft } from '../logic';
 
 export interface LineupEditorProps {
@@ -116,43 +116,35 @@ export function LineupEditor({ title, side, roster, value, onChange, previous, e
   );
 }
 
-/** Blue / Red toggle (optionally with a "keep current" choice). */
+/** Blue / Red side cards (optionally with a "keep current" card); see SideChoice. */
 export function SideSelect({
   value,
   onChange,
   allowKeep,
-  keepLabel,
   disabled,
   label,
+  current,
+  opponentName,
 }: {
   value: DraftSide | null;
   onChange: (side: DraftSide | null) => void;
   allowKeep?: boolean;
-  keepLabel?: string;
   disabled?: boolean;
   label?: ReactNode;
+  /** Side the team has now (tagged "Current"). */
+  current?: DraftSide | null;
+  /** Opponent: each card says which side the opponent gets. */
+  opponentName?: string;
 }) {
-  const { t } = useTranslation();
-  const labels = useMatchLabels();
-  const options: (DraftSide | null)[] = allowKeep ? [null, 'Blue', 'Red'] : ['Blue', 'Red'];
   return (
-    <div className="field">
-      {label && <span className="field__label">{label}</span>}
-      <div className="ref-side-select" role="radiogroup">
-        {options.map((side) => (
-          <button
-            key={side ?? 'keep'}
-            type="button"
-            role="radio"
-            aria-checked={value === side}
-            disabled={disabled}
-            className={`ref-side-select__option${side ? ` ref-side-select__option--${side.toLowerCase()}` : ''}${value === side ? ' is-active' : ''}`}
-            onClick={() => onChange(side)}
-          >
-            {side ? labels.side(side) : (keepLabel ?? t('referee.keepCurrent'))}
-          </button>
-        ))}
-      </div>
-    </div>
+    <SideChoice
+      label={label}
+      value={value}
+      onChange={onChange}
+      allowKeep={allowKeep}
+      disabled={disabled}
+      current={current}
+      opponentName={opponentName}
+    />
   );
 }

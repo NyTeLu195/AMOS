@@ -74,6 +74,10 @@ export const id: MatchesMessages = {
       Blue: 'Biru',
       Red: 'Merah',
     },
+    sideChoice: {
+      current: 'Saat ini',
+      opponent: '{{team}} di {{side}}',
+    },
     actionType: {
       Ban: 'Ban',
       Pick: 'Pick',

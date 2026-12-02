@@ -74,6 +74,10 @@ export const zhHans: MatchesMessages = {
       Blue: '蓝',
       Red: '红',
     },
+    sideChoice: {
+      current: '当前',
+      opponent: '{{team}}为{{side}}',
+    },
     actionType: {
       Ban: '禁用',
       Pick: '选用',

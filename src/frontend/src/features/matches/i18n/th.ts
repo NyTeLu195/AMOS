@@ -74,6 +74,10 @@ export const th: MatchesMessages = {
       Blue: 'น้ำเงิน',
       Red: 'แดง',
     },
+    sideChoice: {
+      current: 'ปัจจุบัน',
+      opponent: '{{team}} อยู่{{side}}',
+    },
     actionType: {
       Ban: 'แบน',
       Pick: 'พิก',

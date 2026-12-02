@@ -54,6 +54,7 @@ export function PreparePanel({ snapshot, gate }: { snapshot: LiveSnapshot; gate:
           value={side}
           onChange={(s) => s && setSide(s)}
           disabled={!gate.ok}
+          opponentName={m.teamBName}
         />
         <div className="ref-grid-2">
           <LineupEditor

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Card, Icon, LoadingState, useToast } from '@/components/ui';
+import { Alert, Badge, Button, Card, Icon, LoadingState, Segmented, useToast } from '@/components/ui';
 import { useErrorText } from '@/i18n/helpers';
 import {
   Countdown,
@@ -134,21 +134,16 @@ export function DraftEditor({ snapshot, game, attempt, gates, receivedAt, catalo
       title={t('referee.draft.title', { game: game.gameNumber })}
       subtitle={t('referee.draft.subtitle', { filled, total: attempt.draft.length })}
       actions={
-        <div className="ref-mode" role="radiogroup" aria-label={t('referee.draft.inputMode')}>
-          {(['sequential', 'free'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={mode === m}
-              className={`ref-mode__option${mode === m ? ' is-active' : ''}`}
-              onClick={() => setMode(m)}
-              title={t(`referee.draft.mode.${m}Hint`)}
-            >
-              {t(`referee.draft.mode.${m}`)}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          aria-label={t('referee.draft.inputMode')}
+          value={mode}
+          onChange={setMode}
+          options={(['sequential', 'free'] as const).map((m) => ({
+            value: m,
+            label: t(`referee.draft.mode.${m}`),
+            title: t(`referee.draft.mode.${m}Hint`),
+          }))}
+        />
       }
     >
       <div className="stack">

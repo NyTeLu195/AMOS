@@ -85,3 +85,4 @@ export { DataFreshnessBanner, type DataFreshnessBannerProps } from './components
 export { GameResultsTable, type GameResultsTableProps } from './components/GameResultsTable';
 export { ConnectionPanel, type ConnectionPanelProps } from './components/ConnectionPanel';
 export { ResetMatchDialog, type ResetMatchDialogProps } from './components/ResetMatchDialog';
+export { SideChoice, TeamChoice, type SideChoiceProps, type TeamChoiceProps } from './components/Choices';

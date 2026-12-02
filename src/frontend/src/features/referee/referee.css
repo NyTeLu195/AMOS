@@ -161,51 +161,6 @@
   font-size: var(--fs-xs);
 }
 
-/* ------------------------------------------------------------------ Side / mode toggles */
-.ref-side-select,
-.ref-mode {
-  display: inline-flex;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.ref-side-select__option,
-.ref-mode__option {
-  border: 0;
-  background: var(--color-surface);
-  color: var(--color-text);
-  padding: 0 12px;
-  height: var(--control-height);
-  font: inherit;
-  cursor: pointer;
-}
-
-.ref-side-select__option + .ref-side-select__option,
-.ref-mode__option + .ref-mode__option {
-  border-left: 1px solid var(--color-border-strong);
-}
-
-.ref-side-select__option:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.ref-mode__option.is-active,
-.ref-side-select__option.is-active {
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
-  font-weight: 600;
-}
-
-.ref-side-select__option--blue.is-active {
-  background: var(--match-blue);
-}
-
-.ref-side-select__option--red.is-active {
-  background: var(--match-red);
-}
-
 /* ------------------------------------------------------------------ Draft editor */
 .ref-slot-bar {
   display: flex;
@@ -436,30 +391,6 @@
 }
 
 /* ------------------------------------------------------------------ Dialog bits */
-.ref-winner {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.ref-winner__option {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-  min-width: 0;
-}
-
-.ref-winner__option.is-active {
-  border-color: var(--color-success);
-  background: var(--color-success-soft);
-}
 
 .ref-stats {
   width: 100%;
@@ -481,32 +412,6 @@
 
 .ref-num {
   width: 84px;
-}
-
-.ref-choice {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.ref-choice__option {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-start;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.ref-choice__option > span {
-  display: flex;
-  flex-direction: column;
-}
-
-.ref-choice__option.is-active {
-  border-color: var(--color-primary);
-  background: var(--color-primary-soft);
 }
 
 /* ------------------------------------------------------------------ Picker */

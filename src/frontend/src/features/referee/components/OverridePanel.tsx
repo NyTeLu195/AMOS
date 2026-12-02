@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Card, ConfirmDialog, ErrorAlert, Modal, Select, TextArea } from '@/components/ui';
+import { Alert, Badge, Button, Card, ConfirmDialog, ErrorAlert, Modal, TextArea } from '@/components/ui';
 import { useFormat } from '@/i18n/helpers';
 import {
   Countdown,
   LineupView,
   OVERRIDE_STATUS_TONE,
+  TeamChoice,
   matchesApi,
   sideOf,
   teamConfirmation,
@@ -127,7 +128,6 @@ export function CreateOverrideDialog({
   gate: Gate;
 }) {
   const { t } = useTranslation();
-  const labels = useMatchLabels();
   const m = snapshot.match;
   const roster = useMatchRosters(m.id);
   const [target, setTarget] = useState<Guid>(m.teamAId);
@@ -200,15 +200,17 @@ export function CreateOverrideDialog({
     >
       <form className="form" onSubmit={(e) => void submit(e)}>
         <Alert tone="info">{t('referee.override.info')}</Alert>
-        <Select
+        <TeamChoice
           label={t('referee.override.target')}
+          match={m}
           value={target}
-          onChange={(e) => {
-            setTarget(e.target.value);
+          sideOfTeam={(id) => sideOf(game, id)}
+          onChange={(id) => {
+            if (!id || id === target) return;
+            setTarget(id);
             setSide(null);
-            setLineup(lineupFromEntries(game.plannedLineups[e.target.value]));
+            setLineup(lineupFromEntries(game.plannedLineups[id]));
           }}
-          options={[m.teamAId, m.teamBId].map((id) => ({ value: id, label: `${teamName(m, id)} (${labels.sideShort(sideOf(game, id))})` }))}
         />
         {assistFirst && <Alert tone="warning">{t('errors.OVERRIDE_USE_ASSIST_BEFORE_CONFIRMATION')}</Alert>}
         <SideSelect
@@ -216,7 +218,8 @@ export function CreateOverrideDialog({
           value={side}
           onChange={setSide}
           allowKeep
-          keepLabel={t('referee.assist.keepSide', { side: labels.sideShort(sideOf(game, target)) })}
+          current={sideOf(game, target)}
+          opponentName={teamName(m, target === m.teamAId ? m.teamBId : m.teamAId)}
         />
         <LineupEditor
           title={t('referee.override.lineup')}

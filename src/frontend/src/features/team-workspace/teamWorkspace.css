@@ -231,49 +231,6 @@
   color: var(--color-success);
 }
 
-.tw-side-choice {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  max-width: 520px;
-}
-
-.tw-side-choice__option {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 14px 12px;
-  border-radius: var(--radius-md);
-  border: 2px solid var(--color-border-strong);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: var(--fs-md);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.tw-side-choice__option:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.tw-side-choice__option--blue.is-selected {
-  border-color: #2f6fe4;
-  background: rgba(47, 111, 228, 0.12);
-}
-
-.tw-side-choice__option--red.is-selected {
-  border-color: #d9363e;
-  background: rgba(217, 54, 62, 0.12);
-}
-
-.tw-side-choice__current {
-  font-size: var(--fs-sm);
-  font-weight: 400;
-  color: var(--color-text-muted);
-}
-
 .tw-lineup-editor {
   width: 100%;
   border-collapse: collapse;

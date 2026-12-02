@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Badge, Button, ErrorAlert, Modal, TextArea } from '@/components/ui';
 import { useErrorText } from '@/i18n/helpers';
 import {
-  SideBadge,
+  TeamChoice,
   TeamLogo,
   matchesApi,
   sideOf,
@@ -252,33 +252,15 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt, mode = '
             <div className="field__hint">{t('referee.editStats.winnerLocked')}</div>
           </div>
         ) : (
-        <div className="field">
-          <span className="field__label">{t('referee.endGame.winner')}</span>
-          <div className="ref-winner">
-            {teams.map((teamId) => {
-              const side = sideOf(attempt, teamId);
-              return (
-                <button
-                  key={teamId}
-                  type="button"
-                  role="radio"
-                  aria-checked={winner === teamId}
-                  className={`ref-winner__option${winner === teamId ? ' is-active' : ''}${side ? ` ref-winner__option--${side.toLowerCase()}` : ''}`}
-                  onClick={() => setWinner(teamId)}
-                >
-                  <TeamLogo src={teamLogo(m, teamId)} name={teamName(m, teamId)} size={32} />
-                  <strong>{teamName(m, teamId)}</strong>
-                  <SideBadge side={side} />
-                </button>
-              );
-            })}
-          </div>
-          {touched && winnerMissing && (
-            <div className="field__error" role="alert">
-              {t('referee.endGame.winnerRequired')}
-            </div>
-          )}
-        </div>
+        <TeamChoice
+          label={t('referee.endGame.winner')}
+          match={m}
+          value={winner}
+          onChange={setWinner}
+          sideOfTeam={(id) => sideOf(attempt, id)}
+          tone="success"
+          error={touched && winnerMissing ? t('referee.endGame.winnerRequired') : undefined}
+        />
         )}
 
         <div className="subtle">{t('referee.endGame.emptyHint')}</div>

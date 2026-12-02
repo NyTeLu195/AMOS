@@ -74,6 +74,10 @@ export const vi: MatchesMessages = {
       Blue: 'Xanh',
       Red: 'Đỏ',
     },
+    sideChoice: {
+      current: 'Hiện tại',
+      opponent: '{{team}} ở {{side}}',
+    },
     actionType: {
       Ban: 'Cấm',
       Pick: 'Chọn',

@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, ErrorAlert, Modal, Select, TextArea } from '@/components/ui';
+import { Alert, Button, ChoiceGroup, ErrorAlert, Modal, TextArea } from '@/components/ui';
 import {
   REMAKE_TYPES,
   matchesApi,
+  TeamChoice,
   sideOf,
   useMatchLabels,
   type DraftSide,
@@ -103,21 +104,27 @@ export function RemakeDialog({
       }
     >
       <form className="form" onSubmit={(e) => void submit(e)}>
-        <div className="ref-choice" role="radiogroup">
-          {REMAKE_TYPES.map((rt) => (
-            <label key={rt} className={`ref-choice__option${type === rt ? ' is-active' : ''}`}>
-              <input type="radio" name="remake-type" value={rt} checked={type === rt} onChange={() => setType(rt)} />
-              <span>
-                <strong>{labels.remakeType(rt)}</strong>
-                <span className="subtle">{t(`referee.remake.describe.${rt}`)}</span>
-              </span>
-            </label>
-          ))}
-        </div>
+        <ChoiceGroup
+          aria-label={t('referee.remake.submit')}
+          columns={1}
+          value={type}
+          onChange={setType}
+          options={REMAKE_TYPES.map((rt) => ({
+            value: rt,
+            title: labels.remakeType(rt),
+            description: t(`referee.remake.describe.${rt}`),
+            tone: 'danger' as const,
+          }))}
+        />
         <Alert tone="warning">{t('referee.remake.warning')}</Alert>
         {full && (
           <>
-            <SideSelect label={t('referee.prepare.teamASide', { team: m.teamAName })} value={side} onChange={(s) => s && setSide(s)} />
+            <SideSelect
+              label={t('referee.prepare.teamASide', { team: m.teamAName })}
+              value={side}
+              onChange={(s) => s && setSide(s)}
+              opponentName={m.teamBName}
+            />
             <div className="ref-grid-2">
               <LineupEditor
                 title={m.teamAName}
@@ -167,7 +174,6 @@ export function SideDecisionDialog({
   game: LiveGame;
 }) {
   const { t } = useTranslation();
-  const labels = useMatchLabels();
   const m = snapshot.match;
   const [chooser, setChooser] = useState<Guid | ''>('');
   const [side, setSide] = useState<DraftSide | null>(null);
@@ -202,6 +208,7 @@ export function SideDecisionDialog({
   return (
     <Modal
       open={open}
+      size="lg"
       title={t('referee.sideDecision.title', { game: game.gameNumber })}
       onClose={onClose}
       busy={decide.isPending}
@@ -218,22 +225,21 @@ export function SideDecisionDialog({
     >
       <form className="form" onSubmit={(e) => void submit(e)}>
         <Alert tone="info">{t('referee.sideDecision.info')}</Alert>
-        <Select
+        <TeamChoice
           label={t('referee.sideDecision.chooser')}
+          match={m}
           value={chooser}
-          onChange={(e) => setChooser(e.target.value)}
-          options={[
-            { value: '', label: t('referee.sideDecision.noChooser') },
-            { value: m.teamAId, label: m.teamAName },
-            { value: m.teamBId, label: m.teamBName },
-          ]}
+          onChange={setChooser}
+          sideOfTeam={(id) => sideOf(game, id)}
+          noneOption={{ title: t('referee.sideDecision.noChooser') }}
         />
         <SideSelect
           label={t('referee.sideDecision.teamASide', { team: m.teamAName })}
           value={side}
           onChange={setSide}
           allowKeep
-          keepLabel={t('referee.assist.keepSide', { side: labels.sideShort(sideOf(game, m.teamAId)) })}
+          current={sideOf(game, m.teamAId)}
+          opponentName={m.teamBName}
         />
         <TextArea
           label={t('ui.confirmDialog.reasonLabel')}

@@ -75,6 +75,10 @@ export const en = {
       Blue: 'Blue',
       Red: 'Red',
     },
+    sideChoice: {
+      current: 'Current',
+      opponent: '{{team}} on {{side}}',
+    },
     actionType: {
       Ban: 'Ban',
       Pick: 'Pick',

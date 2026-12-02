@@ -6,6 +6,7 @@ import {
   LineupView,
   PLAYER_POSITIONS,
   SideBadge,
+  SideChoice,
   TEAM_CONFIRMATION_TONE,
   currentGame,
   lineupSubstitutions,
@@ -249,25 +250,19 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
           </div>
         ) : own.canChooseSide ? (
           <>
-            <div className="tw-side-choice" role="radiogroup" aria-label={t('teamWorkspace.confirmation.side')}>
-              {(['Blue', 'Red'] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={side === value}
-                  disabled={!editable}
-                  className={`tw-side-choice__option tw-side-choice__option--${value.toLowerCase()}${side === value ? ' is-selected' : ''}`}
-                  onClick={() => {
-                    setSide(value);
-                    setDirty(true);
-                  }}
-                >
-                  {labels.side(value)}
-                  {currentSide === value && <span className="tw-side-choice__current">{t('teamWorkspace.confirmation.currentSide')}</span>}
-                </button>
-              ))}
-            </div>
+            <SideChoice
+              aria-label={t('teamWorkspace.confirmation.side')}
+              size="lg"
+              value={side}
+              current={currentSide}
+              opponentName={teamName(match, teamId === match.teamAId ? match.teamBId : match.teamAId)}
+              disabled={!editable}
+              onChange={(value) => {
+                if (!value) return;
+                setSide(value);
+                setDirty(true);
+              }}
+            />
             <div className="subtle">{t('teamWorkspace.confirmation.sideChooserHint')}</div>
           </>
         ) : (

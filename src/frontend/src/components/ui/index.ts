@@ -13,3 +13,4 @@ export { Alert, EmptyState, ErrorAlert, ErrorState } from './States';
 export { DataTable, Pagination, type Column } from './Table';
 export { Tabs, type TabItem } from './Tabs';
 export { ToastProvider, useToast } from './Toast';
+export { ChoiceGroup, Segmented, type ChoiceGroupProps, type ChoiceOption, type ChoiceTone, type SegmentedOption } from './Choice';

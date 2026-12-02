@@ -133,7 +133,6 @@ function AssistDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const labels = useMatchLabels();
   const m = snapshot.match;
   const roster = useMatchRosters(m.id);
   const teamId = team?.teamId ?? '';
@@ -199,7 +198,8 @@ function AssistDialog({
             value={side}
             onChange={setSide}
             allowKeep
-            keepLabel={t('referee.assist.keepSide', { side: labels.sideShort(sideOf(game, teamId)) })}
+            current={sideOf(game, teamId)}
+            opponentName={teamName(m, teamId === m.teamAId ? m.teamBId : m.teamAId)}
           />
         ) : (
           <div className="subtle">{t('referee.assist.noSideRight')}</div>
