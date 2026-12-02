@@ -30,6 +30,13 @@ export const en = {
     },
     controls: {
       title: 'Match control',
+      nextStep: 'Next step',
+      noNextStep: 'No main action is available in this state.',
+      groups: {
+        match: 'Match',
+        game: 'Game',
+        sides: 'Sides & lineups',
+      },
     },
     actions: {
       start: 'Start match',

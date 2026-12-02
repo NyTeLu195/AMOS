@@ -26,6 +26,13 @@ export const zhHant: RefereeMessages = {
     },
     controls: {
       title: '比賽控制',
+      nextStep: '下一步',
+      noNextStep: '目前狀態沒有可用的主要操作。',
+      groups: {
+        match: '比賽',
+        game: '對局',
+        sides: '陣營與陣容',
+      },
     },
     actions: {
       start: '開始比賽',

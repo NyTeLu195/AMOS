@@ -26,6 +26,13 @@ export const id: RefereeMessages = {
     },
     controls: {
       title: 'Kontrol pertandingan',
+      nextStep: 'Langkah berikutnya',
+      noNextStep: 'Belum ada aksi utama yang tersedia di status ini.',
+      groups: {
+        match: 'Pertandingan',
+        game: 'Game',
+        sides: 'Sisi & lineup',
+      },
     },
     actions: {
       start: 'Mulai pertandingan',

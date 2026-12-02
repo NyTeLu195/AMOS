@@ -26,6 +26,13 @@ export const vi: RefereeMessages = {
     },
     controls: {
       title: 'Điều khiển trận đấu',
+      nextStep: 'Bước tiếp theo',
+      noNextStep: 'Chưa có thao tác chính nào khả dụng ở trạng thái này.',
+      groups: {
+        match: 'Trận đấu',
+        game: 'Ván đấu',
+        sides: 'Bên sân & đội hình',
+      },
     },
     actions: {
       start: 'Bắt đầu trận',

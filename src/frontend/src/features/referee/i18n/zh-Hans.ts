@@ -26,6 +26,13 @@ export const zhHans: RefereeMessages = {
     },
     controls: {
       title: '比赛控制',
+      nextStep: '下一步',
+      noNextStep: '当前状态没有可用的主要操作。',
+      groups: {
+        match: '比赛',
+        game: '对局',
+        sides: '阵营与阵容',
+      },
     },
     actions: {
       start: '开始比赛',

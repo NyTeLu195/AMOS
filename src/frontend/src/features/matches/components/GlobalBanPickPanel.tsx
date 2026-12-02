@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button } from '@/components/ui';
+import { Badge, Button, Icon, type IconName } from '@/components/ui';
 import { copyText } from '@/lib/clipboard';
 import { useHeroCatalog, type HeroCatalog } from '../hooks';
 import { teamName } from '../selectors';
@@ -151,18 +151,34 @@ export function GlobalBanPickPanel({
     }
   }
 
+  const lg = size === 'lg';
+  const logoOf = (teamId: Guid) => (teamId === match.teamAId ? match.teamALogo : match.teamBLogo);
+
   return (
-    <div className={`gbp gbp-check${size === 'lg' ? ' gbp-check--lg' : ''}`}>
-      <div className="gbp-check__head">
-        <span className={`gbp-check__status gbp-check__status--${status.tone}`}>{status.text}</span>
-        {planned && <Badge tone="neutral">{t('matches.globalBanPick.planned')}</Badge>}
+    <div className={`gbp gbp-check${lg ? ' gbp-check--lg' : ''}`}>
+      <div className={`gbp-check__summary gbp-check__summary--${status.tone}`}>
+        <div className="gbp-check__head">
+          <span className={`gbp-check__status gbp-check__status--${status.tone}`}>
+            <span className="gbp-check__dot" aria-hidden="true" />
+            {status.text}
+          </span>
+          {planned && <Badge tone="neutral">{t('matches.globalBanPick.planned')}</Badge>}
+        </div>
+        {g.enabled && (
+          <ul className="gbp-check__rules">
+            <li>
+              <Icon name="info" size={14} aria-hidden="true" />
+              <span>{t('matches.globalBanPick.ruleOn')}</span>
+            </li>
+            {decidingRule && (
+              <li>
+                <Icon name="refresh" size={14} aria-hidden="true" />
+                <span>{decidingRule}</span>
+              </li>
+            )}
+          </ul>
+        )}
       </div>
-      {g.enabled && (
-        <ul className="gbp-check__rules">
-          <li>{t('matches.globalBanPick.ruleOn')}</li>
-          {decidingRule && <li>{decidingRule}</li>}
-        </ul>
-      )}
 
       {classFilter && hasHeroes && classes.length > 0 && (
         <div className="gbp-check__filter" role="group" aria-label={t('matches.globalBanPick.classFilter')}>
@@ -187,22 +203,18 @@ export function GlobalBanPickPanel({
             const team = teamName(match, teamId);
             const side = teamHeader?.sideOf(teamId) ?? null;
             return (
-              <section key={teamId} className={`gbp-check__card${teamHeader ? ' gbp-check__card--team' : ''}${side ? ` gbp-check__card--${side.toLowerCase()}` : ''}`}>
-                {teamHeader && (
-                  <header className="gbp-check__team">
-                    <TeamLogo src={teamId === match.teamAId ? match.teamALogo : match.teamBLogo} name={team} size={52} />
-                    <span className="gbp-check__team-name">{team}</span>
-                    <SideBadge side={side} />
-                  </header>
-                )}
+              <section key={teamId} className={`gbp-check__card gbp-check__card--team${side ? ` gbp-check__card--${side.toLowerCase()}` : ''}`}>
                 <header className="gbp-check__card-head">
-                  <span className="gbp-check__card-title">
-                    {teamHeader ? t('matches.globalBanPick.cannotPickAgain') : t('matches.globalBanPick.cannotPick', { team })}{' '}
-                    <span className="gbp-check__count">{count(used)}</span>
+                  <TeamLogo src={logoOf(teamId)} name={team} size={lg ? 52 : 32} />
+                  <div className="gbp-check__card-text">
+                    <span className="gbp-check__team-name">
+                      {team} <SideBadge side={side} />
+                    </span>
+                    <span className="gbp-check__card-sub">{t('matches.globalBanPick.cannotPickAgain')}</span>
+                  </div>
+                  <span className="gbp-check__count" title={t('matches.globalBanPick.cannotPick', { team })}>
+                    {count(used)}
                   </span>
-                  {used.length > 0 && !reset && (
-                    <CopyButton text={t('matches.globalBanPick.copyTeam', { team, count: used.length, heroes: names(used) })} />
-                  )}
                 </header>
                 {reset ? (
                   <div className="gbp-check__empty">{t('matches.globalBanPick.resetNote')}</div>
@@ -215,6 +227,11 @@ export function GlobalBanPickPanel({
                     avatarSize={avatarSize}
                   />
                 )}
+                {used.length > 0 && !reset && (
+                  <div className="gbp-check__card-foot">
+                    <CopyButton text={t('matches.globalBanPick.copyTeam', { team, count: used.length, heroes: names(used) })} />
+                  </div>
+                )}
               </section>
             );
           })}
@@ -223,12 +240,13 @@ export function GlobalBanPickPanel({
 
       <section className="gbp-check__card gbp-check__card--locked">
         <header className="gbp-check__card-head">
-          <span className="gbp-check__card-title">
-            {t('matches.globalBanPick.lockedAll')} <span className="gbp-check__count">{count(g.disabledHeroIds)}</span>
+          <span className="gbp-check__card-icon" aria-hidden="true">
+            <Icon name="lock" size={lg ? 24 : 16} />
           </span>
-          {g.disabledHeroIds.length > 0 && (
-            <CopyButton text={t('matches.globalBanPick.copyLocked', { count: g.disabledHeroIds.length, heroes: names(g.disabledHeroIds) })} />
-          )}
+          <div className="gbp-check__card-text">
+            <span className="gbp-check__card-title">{t('matches.globalBanPick.lockedAll')}</span>
+          </div>
+          <span className="gbp-check__count">{count(g.disabledHeroIds)}</span>
         </header>
         <HeroTiles
           ids={shown(g.disabledHeroIds)}
@@ -237,38 +255,57 @@ export function GlobalBanPickPanel({
           emptyFiltered={g.disabledHeroIds.length > 0 ? noneOfClass : null}
           avatarSize={avatarSize}
         />
+        {g.disabledHeroIds.length > 0 && (
+          <div className="gbp-check__card-foot">
+            <CopyButton text={t('matches.globalBanPick.copyLocked', { count: g.disabledHeroIds.length, heroes: names(g.disabledHeroIds) })} />
+          </div>
+        )}
       </section>
 
       {showCurrent && (
-        <div className="grid-2">
-          {(['currentBanned', 'currentPicked'] as const).map((key) => (
-            <div key={key}>
-              <div className="gbp__section-title">{t(`matches.globalBanPick.${key}`)}</div>
+        <div className="gbp-check__current">
+          {([
+            ['currentBanned', 'ban', 'danger'],
+            ['currentPicked', 'check', 'success'],
+          ] as const satisfies readonly (readonly [string, IconName, string])[]).map(([key, icon, tone]) => (
+            <section key={key} className={`gbp-check__mini gbp-check__mini--${tone}`}>
+              <header className="gbp-check__mini-head">
+                <span className="gbp-check__mini-icon" aria-hidden="true">
+                  <Icon name={icon} size={14} />
+                </span>
+                {t(`matches.globalBanPick.${key}`)}
+              </header>
               {g[key] === null ? (
-                <span className="subtle">{t('matches.globalBanPick.currentHidden')}</span>
+                <span className="gbp-check__muted">{t('matches.globalBanPick.currentHidden')}</span>
               ) : (
-                <div className="stack-sm">
+                <div className="gbp-check__mini-rows">
                   {teams.map((teamId) => (
-                    <div key={teamId}>
-                      <span className="subtle">{teamName(match, teamId)}: </span>
-                      <HeroChips heroIds={ids(g[key], teamId)} catalog={heroes} />
+                    <div key={teamId} className="gbp-check__mini-row">
+                      <span className="gbp-check__mini-team">
+                        <TeamLogo src={logoOf(teamId)} name={teamName(match, teamId)} size={20} />
+                        <span className="gbp-check__mini-name">{teamName(match, teamId)}</span>
+                      </span>
+                      <HeroChips heroIds={ids(g[key], teamId)} catalog={heroes} empty="—" />
                     </div>
                   ))}
                 </div>
               )}
-            </div>
+            </section>
           ))}
         </div>
       )}
 
       {showAvailable && g.availableHeroIds !== null && (
-        <div>
-          <div className="gbp__section-title">{t('matches.globalBanPick.availableHeroes')}</div>
-          <div className="subtle" style={{ marginBottom: 4 }}>
-            {t('matches.globalBanPick.availableCount', { count: g.availableHeroIds.length })}
-          </div>
+        <section className="gbp-check__mini">
+          <header className="gbp-check__mini-head">
+            <span className="gbp-check__mini-icon" aria-hidden="true">
+              <Icon name="users" size={14} />
+            </span>
+            {t('matches.globalBanPick.availableHeroes')}
+            <span className="gbp-check__count">{t('matches.globalBanPick.availableCount', { count: g.availableHeroIds.length })}</span>
+          </header>
           <HeroChips heroIds={shown(g.availableHeroIds)} catalog={heroes} />
-        </div>
+        </section>
       )}
     </div>
   );

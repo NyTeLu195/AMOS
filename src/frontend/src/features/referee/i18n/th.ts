@@ -26,6 +26,13 @@ export const th: RefereeMessages = {
     },
     controls: {
       title: 'ควบคุมแมตช์',
+      nextStep: 'ขั้นตอนถัดไป',
+      noNextStep: 'ยังไม่มีการดำเนินการหลักในสถานะนี้',
+      groups: {
+        match: 'แมตช์',
+        game: 'เกม',
+        sides: 'ฝั่งและรายชื่อผู้เล่น',
+      },
     },
     actions: {
       start: 'เริ่มแมตช์',

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Card, ConfirmDialog, ErrorState, LoadingState, useToast } from '@/components/ui';
+import { Alert, Badge, Button, Card, ConfirmDialog, ErrorState, LoadingState, useToast, type IconName } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { Permissions } from '@/lib/auth/permissions';
 import {
@@ -8,17 +8,17 @@ import {
   ConnectionPanel,
   DraftBoard,
   GameResultsTable,
-  GameStatusBadge,
   GlobalBanPickPanel,
-  LineupView,
+  LineupCards,
+  LiveMatchHeader,
   MatchEvents,
   ResetMatchDialog,
-  Scoreboard,
   currentAttempt,
   currentGame,
   matchesApi,
   playerNames as snapshotPlayerNames,
   sideOf,
+  substitutionsSincePreviousGame,
   teamName,
   useConnections,
   useCurrentMatch,
@@ -35,8 +35,8 @@ import {
   type MatchEventPayloads,
 } from '@/features/matches';
 import { useHeroDtos, useRefereeCommand } from '../hooks';
-import { computeGates, previousGame, type CommandGates } from '../logic';
-import { CommandButton } from './CommandButton';
+import { computeGates, previousGame, type CommandGates, type Gate } from '../logic';
+import { ActionTile, CommandButton, type ActionTone } from './CommandButton';
 import { ConfirmationPanel } from './ConfirmationPanel';
 import { DraftEditor } from './DraftEditor';
 import { EndGameDialog } from './EndGameDialog';
@@ -146,34 +146,24 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
   return (
     <div className="ref-workspace">
       <DataFreshnessBanner freshness={snapshot.dataFreshness} />
-      <div className="ref-header">
-        <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
-          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            <Button size="sm" variant="ghost" icon="chevronLeft" onClick={onBack}>
-              {t('referee.matches')}
-            </Button>
-            <span className="mono ref-header__code">{m.code}</span>
-            <Badge>{labels.matchKind(m.kind)}</Badge>
-            {snapshot.settings && <Badge tone="info">{labels.validationMode(snapshot.settings.draftValidationMode)}</Badge>}
-            {live.isFetching && <span className="subtle">{t('referee.syncing')}</span>}
-          </div>
-          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-            {game && (
-              <>
-                <span className="subtle">{labels.gameNumber(game.gameNumber)}</span>
-                <GameStatusBadge status={game.status} />
-                {game.isDecidingGame && <Badge tone="warning">{t('matches.deciding')}</Badge>}
-              </>
-            )}
-            {resettable && resetPreview.data?.enabled && (
-              <Button size="sm" variant="danger-ghost" icon="refresh" onClick={() => setDialog('reset')}>
-                {t('matches.reset.action')}
-              </Button>
-            )}
-          </div>
+      <div className="ref-topbar">
+        <div className="ref-topbar__left">
+          <Button size="sm" variant="ghost" icon="chevronLeft" onClick={onBack}>
+            {t('referee.matches')}
+          </Button>
+          <span className="ref-topbar__divider" aria-hidden="true" />
+          <span className="mono ref-header__code">{m.code}</span>
+          <Badge>{labels.matchKind(m.kind)}</Badge>
+          {snapshot.settings && <Badge tone="info">{labels.validationMode(snapshot.settings.draftValidationMode)}</Badge>}
+          {live.isFetching && <span className="subtle ref-topbar__sync">{t('referee.syncing')}</span>}
         </div>
-        <Scoreboard match={m} sides={attempt ?? game} gameNumber={game?.gameNumber} forceStarted={snapshot.forceStarted} compact />
+        {resettable && resetPreview.data?.enabled && (
+          <Button size="sm" variant="danger-ghost" icon="refresh" onClick={() => setDialog('reset')}>
+            {t('matches.reset.action')}
+          </Button>
+        )}
       </div>
+      <LiveMatchHeader snapshot={snapshot} />
 
       <div className="ref-layout">
         <div className="ref-main">
@@ -219,7 +209,7 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
           )}
           {snapshot.settings && (
             <Card title={t('matches.globalBanPick.title')}>
-              <GlobalBanPickPanel globalBanPick={snapshot.globalBanPick} match={m} catalog={catalog} planned={snapshot.settingsSource === 'Planned'} settings={snapshot.settings} gameNumber={snapshot.games.find((x) => x.id === snapshot.currentGameId)?.gameNumber ?? null} />
+              <GlobalBanPickPanel globalBanPick={snapshot.globalBanPick} match={m} catalog={catalog} planned={snapshot.settingsSource === 'Planned'} settings={snapshot.settings} gameNumber={snapshot.games.find((x) => x.id === snapshot.currentGameId)?.gameNumber ?? null} teamHeader={{ sideOf: (id) => sideOf(game, id) }} />
             </Card>
           )}
         </div>
@@ -316,6 +306,21 @@ function useNameRef(snapshot: LiveSnapshot | undefined) {
   return ref;
 }
 
+type ActionKey = 'start' | 'forceStart' | 'saveDraft' | 'endGame' | 'nextGame' | 'override' | 'sideDecision' | 'remake' | 'endMatch';
+
+/** Main actions in lifecycle order: the first available one is offered as "Next step". */
+const NEXT_STEP_ORDER: readonly ActionKey[] = ['start', 'saveDraft', 'endGame', 'nextGame', 'endMatch'];
+
+const ACTION_GROUPS: readonly { key: 'match' | 'game' | 'sides'; actions: readonly ActionKey[] }[] = [
+  { key: 'game', actions: ['saveDraft', 'endGame', 'nextGame', 'remake'] },
+  { key: 'sides', actions: ['override', 'sideDecision'] },
+  { key: 'match', actions: ['start', 'forceStart', 'endMatch'] },
+];
+
+/**
+ * Control panel: the next lifecycle action as one large button, then every action grouped (game, sides, match) as
+ * rows; unavailable rows are neutral and say why.
+ */
 function Controls({
   gates,
   onStart,
@@ -332,35 +337,55 @@ function Controls({
   onDialog: (d: DialogName) => void;
 }) {
   const { t } = useTranslation();
+  const actions: Record<ActionKey, { gate: Gate; icon: IconName; tone: ActionTone; loading?: boolean; run: () => void }> = {
+    start: { gate: gates.start, icon: 'whistle', tone: 'primary', loading: starting, run: onStart },
+    forceStart: { gate: gates.forceStart, icon: 'alert', tone: 'warning', run: () => onDialog('forceStart') },
+    saveDraft: { gate: gates.saveDraft, icon: 'check', tone: 'primary', run: () => onDialog('saveDraft') },
+    endGame: { gate: gates.endGame, icon: 'flag', tone: 'primary', run: () => onDialog('endGame') },
+    nextGame: { gate: gates.nextGame, icon: 'chevronRight', tone: 'primary', loading: nextPending, run: onNextGame },
+    override: { gate: gates.createOverride, icon: 'edit', tone: 'neutral', run: () => onDialog('override') },
+    sideDecision: { gate: gates.sideDecision, icon: 'sync', tone: 'neutral', run: () => onDialog('sideDecision') },
+    remake: { gate: gates.remake, icon: 'refresh', tone: 'danger', run: () => onDialog('remake') },
+    endMatch: { gate: gates.endMatch, icon: 'trophy', tone: 'danger', run: () => onDialog('endMatch') },
+  };
+  const next = NEXT_STEP_ORDER.find((k) => actions[k].gate.ok) ?? null;
+  const label = (k: ActionKey) => t('referee.actions.' + k);
+
   return (
     <div className="ref-controls">
-      <CommandButton gate={gates.start} variant="primary" icon="whistle" loading={starting} onClick={onStart}>
-        {t('referee.actions.start')}
-      </CommandButton>
-      <CommandButton gate={gates.forceStart} icon="alert" onClick={() => onDialog('forceStart')}>
-        {t('referee.actions.forceStart')}
-      </CommandButton>
-      <CommandButton gate={gates.saveDraft} variant="primary" icon="check" onClick={() => onDialog('saveDraft')}>
-        {t('referee.actions.saveDraft')}
-      </CommandButton>
-      <CommandButton gate={gates.endGame} variant="primary" icon="flag" onClick={() => onDialog('endGame')}>
-        {t('referee.actions.endGame')}
-      </CommandButton>
-      <CommandButton gate={gates.nextGame} variant="primary" icon="chevronRight" loading={nextPending} onClick={onNextGame}>
-        {t('referee.actions.nextGame')}
-      </CommandButton>
-      <CommandButton gate={gates.createOverride} icon="edit" onClick={() => onDialog('override')}>
-        {t('referee.actions.override')}
-      </CommandButton>
-      <CommandButton gate={gates.sideDecision} icon="sync" onClick={() => onDialog('sideDecision')}>
-        {t('referee.actions.sideDecision')}
-      </CommandButton>
-      <CommandButton gate={gates.remake} variant="danger-ghost" icon="refresh" onClick={() => onDialog('remake')}>
-        {t('referee.actions.remake')}
-      </CommandButton>
-      <CommandButton gate={gates.endMatch} variant="danger" icon="trophy" onClick={() => onDialog('endMatch')}>
-        {t('referee.actions.endMatch')}
-      </CommandButton>
+      <div className={'ref-next' + (next ? '' : ' ref-next--idle')}>
+        <span className="ref-next__label">{t('referee.controls.nextStep')}</span>
+        {next ? (
+          <Button
+            block
+            variant={actions[next].tone === 'danger' ? 'danger' : 'primary'}
+            icon={actions[next].icon}
+            loading={actions[next].loading}
+            onClick={actions[next].run}
+            className="ref-next__button"
+          >
+            {label(next)}
+          </Button>
+        ) : (
+          <span className="subtle">{t('referee.controls.noNextStep')}</span>
+        )}
+      </div>
+      {ACTION_GROUPS.map((group) => {
+        const keys = group.actions.filter((k) => k !== next);
+        if (keys.length === 0) return null;
+        return (
+          <div key={group.key} className="ref-action-group">
+            <div className="ref-action-group__title">{t('referee.controls.groups.' + group.key)}</div>
+            <div className="ref-action-list">
+              {keys.map((k) => (
+                <ActionTile key={k} gate={actions[k].gate} icon={actions[k].icon} tone={actions[k].tone} loading={actions[k].loading} onClick={actions[k].run}>
+                  {label(k)}
+                </ActionTile>
+              ))}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -390,19 +415,9 @@ function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, hero
   const m = snapshot.match;
   const attempt = currentAttempt(snapshot);
 
-  const plannedLineups = (g: LiveGame) => (
-    <div className="ref-grid-2">
-      {[m.teamAId, m.teamBId].map((teamId) => (
-        <LineupView
-          key={teamId}
-          title={teamName(m, teamId)}
-          side={sideOf(g, teamId)}
-          lineup={g.plannedLineups[teamId]}
-          playerNames={names}
-          longPositions
-        />
-      ))}
-    </div>
+  // Planned lineups of the current game as the shared live cards (IN/OUT against the previous game), like OBS / teams.
+  const plannedLineups = () => (
+    <LineupCards snapshot={snapshot} playerNames={names} replacements={substitutionsSincePreviousGame(snapshot, names)} />
   );
 
   switch (m.status) {
@@ -423,7 +438,7 @@ function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, hero
               error={connections.error}
               onRetry={() => void connections.refetch()}
             />
-            {game && plannedLineups(game)}
+            {game && plannedLineups()}
             <div className="ref-actions-row">
               <CommandButton gate={gates.start} variant="primary" icon="whistle" block={false} loading={starting} onClick={onStart}>
                 {t('referee.actions.start')}
@@ -463,7 +478,7 @@ function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, hero
             ) : (
               <div className="subtle">{t('referee.between.noSideChooser')}</div>
             )}
-            {plannedLineups(game)}
+            {plannedLineups()}
             {Object.keys(snapshot.substitutions).length > 0 && (
               <div className="subtle">
                 {t('referee.between.substitutions')}:{' '}
