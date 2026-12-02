@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { MatchSummaryDto } from '@/features/matches';
-import { MatchCard, type TeamLogos } from './MatchCard';
+import { TeamLogo, type MatchSummaryDto } from '@/features/matches';
+import { ConnectorCanvas, type Connection } from '../components/Connectors';
+import { MatchCard, MatchRow, type TeamLogos } from './MatchCard';
 import { groupByRound } from './model';
 
 export interface BoardSection {
@@ -11,6 +12,10 @@ export interface BoardSection {
   matches: MatchSummaryDto[];
   /** Shown instead of match cards when the section has no match yet. */
   placeholder?: ReactNode;
+  /** Connector anchor id (`data-conn`) for lines between sections. */
+  connId?: string;
+  /** Final record box (Swiss "3-0 advanced" / "0-3 eliminated") listing the teams instead of matches. */
+  outcome?: { tone: 'advance' | 'eliminate'; teams: { id: string; name: string; logo: string | null | undefined }[] };
 }
 
 export interface BoardColumn {
@@ -22,26 +27,73 @@ export interface BoardColumn {
   pending?: boolean;
 }
 
-/** Rounds side by side; only this container scrolls horizontally (narrow screens). */
-export function RoundBoard({ columns, defaultBestOf, logos }: { columns: BoardColumn[]; defaultBestOf: number | null; logos?: TeamLogos }) {
+/**
+ * Rounds side by side; only this container scrolls horizontally (narrow screens). With `connections`, lines are
+ * drawn between sections (Swiss: winners to the next better record, losers to the next worse record).
+ */
+export function RoundBoard({
+  columns,
+  defaultBestOf,
+  logos,
+  connections,
+  compact,
+}: {
+  columns: BoardColumn[];
+  defaultBestOf: number | null;
+  logos?: TeamLogos;
+  connections?: readonly Connection[];
+  /** One line per match (Swiss diagram). */
+  compact?: boolean;
+}) {
+  const cols = columns.map((c) => (
+    <section key={c.key} className={`ov-board__col${c.pending ? ' ov-board__col--pending' : ''}`} role="listitem">
+      <header className="ov-board__head">
+        <span className="comp-round__title">{c.title}</span>
+        {c.subtitle && <span className="subtle ov-board__sub">{c.subtitle}</span>}
+      </header>
+      <div className="ov-board__sections">
+        {c.sections.map((s) => (
+          <div key={s.key} className={`ov-pool${s.outcome ? ` ov-pool--outcome ov-pool--${s.outcome.tone}` : ''}`} data-conn={s.connId}>
+            {s.title && <div className="ov-pool__title">{s.title}</div>}
+            {s.outcome ? (
+              s.outcome.teams.length > 0 ? (
+                <ul className="ov-outcome">
+                  {s.outcome.teams.map((tm) => (
+                    <li key={tm.id} className="ov-outcome__team" title={tm.name}>
+                      <TeamLogo src={tm.logo} name={tm.name} size={18} />
+                      <span>{tm.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                s.placeholder && <div className="ov-pool__empty subtle">{s.placeholder}</div>
+              )
+            ) : s.matches.length > 0 ? (
+              s.matches.map((m) =>
+                compact ? <MatchRow key={m.id} match={m} logos={logos} /> : <MatchCard key={m.id} match={m} defaultBestOf={defaultBestOf} logos={logos} />,
+              )
+            ) : (
+              s.placeholder && <div className="ov-pool__empty subtle">{s.placeholder}</div>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  ));
+  if (!connections || connections.length === 0) {
+    return (
+      <div className="ov-board" role="list">
+        {cols}
+      </div>
+    );
+  }
   return (
-    <div className="ov-board" role="list">
-      {columns.map((c) => (
-        <section key={c.key} className={`ov-board__col${c.pending ? ' ov-board__col--pending' : ''}`} role="listitem">
-          <header className="ov-board__head">
-            <span className="comp-round__title">{c.title}</span>
-            {c.subtitle && <span className="subtle ov-board__sub">{c.subtitle}</span>}
-          </header>
-          {c.sections.map((s) => (
-            <div key={s.key} className="ov-pool">
-              {s.title && <div className="ov-pool__title">{s.title}</div>}
-              {s.matches.length > 0
-                ? s.matches.map((m) => <MatchCard key={m.id} match={m} defaultBestOf={defaultBestOf} logos={logos} />)
-                : s.placeholder && <div className="ov-pool__empty subtle">{s.placeholder}</div>}
-            </div>
-          ))}
-        </section>
-      ))}
+    <div className="ov-board ov-board--linked">
+      <ConnectorCanvas connections={connections} className="ov-board__canvas">
+        <div className="ov-board__row" role="list">
+          {cols}
+        </div>
+      </ConnectorCanvas>
     </div>
   );
 }

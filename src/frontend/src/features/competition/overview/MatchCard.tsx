@@ -74,3 +74,37 @@ export function MatchCard({ match: m, defaultBestOf, logos }: { match: MatchSumm
     </article>
   );
 }
+
+/**
+ * One-line match (Swiss diagram, like the usual Worlds / Major boards): team A – score – team B, winner highlighted.
+ * The score links to the match; code, time and status are in the tooltip.
+ */
+export function MatchRow({ match: m, logos }: { match: MatchSummaryDto; logos?: TeamLogos }) {
+  const { t } = useTranslation();
+  const labels = useMatchLabels();
+  const time = useMatchTimeFormat();
+  const showScore = hasScore(m);
+  const winnerA = !!m.winnerTeamId && m.winnerTeamId === m.teamAId;
+  const winnerB = !!m.winnerTeamId && m.winnerTeamId === m.teamBId;
+  const tip = [
+    m.code,
+    labels.bestOf(m.bestOf),
+    m.scheduledStartTime ? time.full(m.scheduledStartTime) : t('competition.overview.timeTbd'),
+    labels.matchStatus(m.status),
+  ].join(' · ');
+  const side = (name: string, logo: string | null | undefined, winner: boolean, loser: boolean, b: boolean) => (
+    <span className={`ov-mrow__team${b ? ' ov-mrow__team--b' : ''}${winner ? ' ov-mrow__team--winner' : ''}${loser ? ' ov-mrow__team--loser' : ''}`}>
+      <TeamLogo src={logo} name={name} size={18} />
+      <span className="ov-mrow__name">{name}</span>
+    </span>
+  );
+  return (
+    <article className={`ov-mrow${isLive(m) ? ' ov-mrow--live' : ''}`} title={tip}>
+      {side(m.teamAName, m.teamALogo ?? logos?.logo(m.teamAId), winnerA, winnerB, false)}
+      <span className="ov-mrow__score">
+        <MatchLink matchId={m.id} label={showScore ? `${m.teamAScore}–${m.teamBScore}` : 'vs'} />
+      </span>
+      {side(m.teamBName, m.teamBLogo ?? logos?.logo(m.teamBId), winnerB, winnerA, true)}
+    </article>
+  );
+}

@@ -7,12 +7,13 @@ import { useTournamentLabels } from '@/features/tournaments/labels';
 import type { StageDto } from '@/features/tournaments/types';
 import { useBracket, useStageCompetitionSettings, useStandings } from '../api';
 import { BracketView } from '../components/BracketView';
+import type { Connection } from '../components/Connectors';
 import { useCompetitionLabels } from '../labels';
 import type { StageCompetitionSettingsDto, TeamRef } from '../types';
 import { CompactStandings, rowsFromMatches, rowsFromStandings } from './CompactStandings';
 import { OVERVIEW_POLL_MS } from './hooks';
 import type { TeamLogos } from './MatchCard';
-import { UNASSIGNED_STAGE, compareRoundKeys, expectedPools, recordKey, records, stageProgress, swissMaxRounds, swissRounds, swissStatus, type WinLoss } from './model';
+import { UNASSIGNED_STAGE, compareRoundKeys, decided, expectedPools, recordKey, records, stageProgress, swissMaxRounds, swissRounds, swissStatus, type WinLoss } from './model';
 import { RoundBoard, RoundsBoard, type BoardColumn } from './RoundBoard';
 
 const POLL = { refetchInterval: OVERVIEW_POLL_MS } as const;
@@ -75,7 +76,7 @@ export function SwissStagePanel({ seasonId, stage, matches, defaultBestOf, logos
   const decisiveBo = settings?.swissDecisiveBestOf ?? null;
   const parts = useFormatParts(settings, defaultBestOf);
 
-  const columns = useMemo<BoardColumn[]>(() => {
+  const { columns, connections } = useMemo(() => {
     const isDecisive = (r: WinLoss) => (W !== null && r.wins === W - 1) || (L !== null && r.losses === L - 1);
     const poolTitle = (r: WinLoss) => (
       <>
@@ -84,11 +85,17 @@ export function SwissStagePanel({ seasonId, stage, matches, defaultBestOf, logos
       </>
     );
     const played = swissRounds(matches);
-    const cols: BoardColumn[] = played.map(({ round, pools }) => ({
+    const cols: (BoardColumn & { round: number | null })[] = played.map(({ round, pools }) => ({
+      round,
       key: String(round),
       title: round === null ? t('competition.overview.noRound') : t('competition.engine.round', { round }),
       subtitle: t('competition.overview.matchCount', { count: pools.reduce((n, p) => n + p.matches.length, 0) }),
-      sections: pools.map((p) => ({ key: p.record ? recordKey(p.record) : 'none', title: p.record ? poolTitle(p.record) : undefined, matches: p.matches })),
+      sections: pools.map((p) => ({
+        key: p.record ? recordKey(p.record) : 'none',
+        connId: p.record && round !== null ? `${round}:${recordKey(p.record)}` : undefined,
+        title: p.record ? poolTitle(p.record) : undefined,
+        matches: p.matches,
+      })),
     }));
     // Rounds still to be paired (first to W / L: at most W + L − 1 rounds) while some team is still active.
     const max = swissMaxRounds(W, L);
@@ -97,16 +104,91 @@ export function SwissStagePanel({ seasonId, stage, matches, defaultBestOf, logos
     if (max !== null && anyActive) {
       for (let round = lastRound + 1; round <= max; round++) {
         cols.push({
+          round,
           key: `pending-${round}`,
           title: t('competition.engine.round', { round }),
           subtitle: t('competition.overview.notPaired'),
           pending: true,
-          sections: expectedPools(round, W, L).map((r) => ({ key: recordKey(r), title: poolTitle(r), matches: [], placeholder: t('competition.overview.awaitingPairing') })),
+          sections: expectedPools(round, W, L).map((r) => ({
+            key: recordKey(r),
+            connId: `${round}:${recordKey(r)}`,
+            title: poolTitle(r),
+            matches: [],
+            placeholder: t('competition.overview.awaitingPairing'),
+          })),
         });
       }
     }
-    return cols;
-  }, [matches, W, L, decisiveBo, t]);
+
+    // Final records (Worlds / Major style Swiss diagram): "3-0", "3-1"… advance, "0-3", "1-3"… eliminated, drawn in
+    // the column after the round that produces them (W + L − 1 rounds ⇒ one extra "results" column).
+    const links: Connection[] = [];
+    if (W !== null && L !== null && matches.some((m) => m.round !== null)) {
+      const names = new Map<string, string>();
+      for (const m of matches) {
+        names.set(m.teamAId, m.teamAName);
+        names.set(m.teamBId, m.teamBName);
+      }
+      const finals = records(matches, (m) => m.round !== null);
+      const outcomes: { record: WinLoss; tone: 'advance' | 'eliminate' }[] = [];
+      for (let l = 0; l < L; l++) outcomes.push({ record: { wins: W, losses: l }, tone: 'advance' });
+      for (let w = W - 1; w >= 0; w--) outcomes.push({ record: { wins: w, losses: L }, tone: 'eliminate' });
+      for (const o of outcomes) {
+        const round = o.record.wins + o.record.losses + 1;
+        let col = cols.find((c) => c.round === round);
+        if (!col) {
+          col = { round, key: `results-${round}`, title: t('competition.overview.results'), sections: [] };
+          cols.push(col);
+        }
+        const teams = [...finals.entries()]
+          .filter(([, r]) => r.wins === o.record.wins && r.losses === o.record.losses)
+          .map(([id]) => ({ id, name: names.get(id) ?? id, logo: logos?.logo(id) }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+        col.sections.push({
+          key: `outcome-${recordKey(o.record)}`,
+          connId: `${round}:${recordKey(o.record)}`,
+          title: (
+            <>
+              <span className="ov-pool__record">{recordKey(o.record)}</span>
+              <span className="ov-pool__hint">{t(o.tone === 'advance' ? 'competition.overview.advancedBox' : 'competition.overview.eliminatedBox')}</span>
+            </>
+          ),
+          matches: [],
+          placeholder: t('competition.overview.noTeamYet'),
+          outcome: { tone: o.tone, teams },
+        });
+      }
+      cols.sort((a, b) => (a.round ?? Number.MAX_SAFE_INTEGER) - (b.round ?? Number.MAX_SAFE_INTEGER));
+      // Better records on top inside each column (advance boxes at the top, eliminated at the bottom).
+      const rank = (connId: string | undefined) => {
+        const [w, l] = (connId?.split(':')[1] ?? '0-0').split('-').map(Number);
+        return { d: w - l, w };
+      };
+      for (const c of cols) {
+        if (c.round === null) continue;
+        c.sections.sort((a, b) => {
+          const x = rank(a.connId);
+          const y = rank(b.connId);
+          return y.d - x.d || y.w - x.w;
+        });
+      }
+      // Lines: from each record pool of round r to the pools of round r + 1 its winners / losers go to.
+      const ids = new Set(cols.flatMap((c) => c.sections.map((x) => x.connId).filter(Boolean)));
+      for (const c of cols) {
+        if (c.round === null) continue;
+        for (const sec of c.sections) {
+          if (!sec.connId || sec.outcome) continue;
+          const [w, l] = sec.connId.split(':')[1].split('-').map(Number);
+          const winTo = `${c.round + 1}:${w + 1}-${l}`;
+          const loseTo = `${c.round + 1}:${w}-${l + 1}`;
+          const done = sec.matches.length > 0 && sec.matches.every(decided);
+          if (ids.has(winTo)) links.push({ from: sec.connId, to: winTo, tone: 'win', dashed: !done });
+          if (ids.has(loseTo)) links.push({ from: sec.connId, to: loseTo, tone: 'loss', dashed: !done });
+        }
+      }
+    }
+    return { columns: cols as BoardColumn[], connections: links };
+  }, [matches, W, L, decisiveBo, t, logos]);
 
   const rows = useMemo(() => {
     if (standings.data && standings.data.rows.length > 0) return rowsFromStandings(standings.data);
@@ -132,7 +214,7 @@ export function SwissStagePanel({ seasonId, stage, matches, defaultBestOf, logos
       <div className="ov-swiss">
         <div className="ov-swiss__board">
           {matches.length === 0 && <Alert tone="info">{t('competition.overview.noMatches')}</Alert>}
-          {columns.length > 0 && <RoundBoard columns={columns} defaultBestOf={defaultBestOf} logos={logos} />}
+          {columns.length > 0 && <RoundBoard columns={columns} defaultBestOf={defaultBestOf} logos={logos} connections={connections} compact={connections.length > 0} />}
         </div>
         <aside className="ov-swiss__standings">
           <h3 className="comp-subtitle">{t('competition.standings.title')}</h3>

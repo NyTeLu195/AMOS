@@ -87,6 +87,78 @@
   font-size: var(--fs-xs);
 }
 
+/* Swiss board with connector lines: record pools as boxes, columns centred vertically like the usual Swiss diagrams */
+.ov-board__sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ov-board--linked .ov-board__canvas {
+  width: max-content;
+  min-width: 100%;
+}
+
+.ov-board__row {
+  display: flex;
+  gap: 40px;
+  align-items: stretch;
+}
+
+.ov-board--linked .ov-board__col {
+  background: transparent;
+  padding: 0;
+}
+
+.ov-board--linked .ov-board__sections {
+  flex: 1;
+  justify-content: space-around;
+  gap: var(--space-4);
+}
+
+.ov-board--linked .ov-pool {
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.ov-board--linked .ov-pool + .ov-pool {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.ov-board--linked .ov-pool.ov-pool--advance {
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+}
+
+.ov-board--linked .ov-pool.ov-pool--eliminate {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.ov-pool--advance .ov-pool__hint { color: var(--color-success); }
+.ov-pool--eliminate .ov-pool__hint { color: var(--color-danger); }
+
+.ov-outcome {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.ov-outcome__team {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  min-width: 0;
+}
+
 .ov-pool {
   display: flex;
   flex-direction: column;
@@ -204,6 +276,20 @@
   align-items: start;
 }
 
+/* With the connected Swiss diagram the board needs the full width: standings go below it. */
+.ov-swiss:has(.ov-board--linked) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ov-swiss:has(.ov-board--linked) .ov-swiss__standings {
+  max-width: 760px;
+}
+
+.ov-board--linked .ov-board__col {
+  flex-basis: 200px;
+  width: 200px;
+}
+
 .ov-swiss__board,
 .ov-swiss__standings {
   display: flex;
@@ -297,4 +383,57 @@
   .ov-group__body {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* One-line match (Swiss diagram) */
+.ov-mrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: var(--fs-sm);
+}
+
+.ov-mrow--live {
+  border-color: var(--color-success);
+  box-shadow: 0 0 0 1px var(--color-success);
+}
+
+.ov-mrow__team {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--color-text-muted);
+}
+
+.ov-mrow__team--b {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.ov-mrow__team--winner {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.ov-mrow__team--loser {
+  opacity: 0.7;
+}
+
+.ov-mrow__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ov-mrow__score {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+  min-width: 2.6em;
 }
