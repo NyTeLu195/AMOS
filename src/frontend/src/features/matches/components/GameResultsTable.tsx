@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Badge, Button, DataTable, EmptyState, type Column } from '@/components/ui';
 import { useErrorText, useFormat } from '@/i18n/helpers';
 import { useProtectedFileUrl } from '@/lib/api/useProtectedFile';
+import { useHeroCatalog, type HeroCatalog } from '../hooks';
 import { useMatchLabels } from '../labels';
 import { latestAttempt, sortLineup, teamName } from '../selectors';
 import { formatClock } from '../time';
 import type { AttemptStatistics, GameStatisticsSettings, Guid, LiveAttempt, LiveGame, MatchSummaryDto, PlayerPosition, StatisticField } from '../types';
 import { GameStatusBadge } from './Badges';
+import { DraftBoard } from './DraftBoard';
 
 type TeamStatKey = 'towersDestroyed' | 'kills' | 'gold' | 'objectives';
 const TEAM_STATS: { field: StatisticField; key: TeamStatKey }[] = [
@@ -22,7 +24,7 @@ const EVIDENCE_PATH = '/api/discipline/evidence';
 
 export interface GameResultsTableProps {
   games: readonly LiveGame[];
-  match: Pick<MatchSummaryDto, 'teamAId' | 'teamAName' | 'teamBId' | 'teamBName'>;
+  match: Pick<MatchSummaryDto, 'teamAId' | 'teamAName' | 'teamBId' | 'teamBName'> & Partial<Pick<MatchSummaryDto, 'teamALogo' | 'teamBLogo'>>;
   /** `settings.gameStatistics` of the snapshot: statistics are shown unless the field is Disabled. */
   gameStatistics?: GameStatisticsSettings | null;
   /** player id → name (snapshot lineups, rosters) for MVP and K/D/A rows. */
@@ -32,6 +34,15 @@ export interface GameResultsTableProps {
    * completed games whose official attempt was played; omit to hide the action.
    */
   onEditStatistics?: (game: LiveGame, attempt: LiveAttempt) => void;
+  /** Ban/Pick of every played game, to review after the game / match (default true). */
+  showDrafts?: boolean;
+}
+
+/** Attempts of a game that have a Ban/Pick to show (entered heroes, hidden or forfeited slots). */
+function draftAttempts(game: LiveGame): LiveAttempt[] {
+  return [...game.attempts]
+    .filter((a) => a.draft.some((s) => !!s.heroId || s.status === 'Hidden' || s.status === 'Forfeited'))
+    .sort((a, b) => a.attemptNumber - b.attemptNumber);
 }
 
 /** The completed official attempt of a played game (statistics can be supplemented / corrected), else null. */
@@ -54,7 +65,7 @@ function resultAttempt(game: LiveGame): LiveAttempt | null {
  * never as 0. Below the table, per played game: player K/D/A and — staff only, as returned by the server — the
  * result screenshot and referee notes.
  */
-export function GameResultsTable({ games, match, gameStatistics, playerNames, onEditStatistics }: GameResultsTableProps) {
+export function GameResultsTable({ games, match, gameStatistics, playerNames, onEditStatistics, showDrafts = true }: GameResultsTableProps) {
   const { t } = useTranslation();
   const labels = useMatchLabels();
   const fmt = useFormat();
@@ -180,6 +191,8 @@ export function GameResultsTable({ games, match, gameStatistics, playerNames, on
       },
     });
 
+  const catalog = useHeroCatalog({ enabled: showDrafts });
+  const drafts = showDrafts ? sorted.filter((g) => draftAttempts(g).length > 0) : [];
   const showKda = enabled('PlayerKda');
   const showShot = enabled('ResultScreenshot');
   const showNotes = enabled('RefereeNotes');
@@ -214,7 +227,57 @@ export function GameResultsTable({ games, match, gameStatistics, playerNames, on
           ))}
         </div>
       )}
+      {drafts.length > 0 && (
+        <div className="game-stats game-drafts">
+          {drafts.map((g) => (
+            <GameDraftDetails key={g.id} game={g} match={match} catalog={catalog} playerNames={playerNames} />
+          ))}
+        </div>
+      )}
     </div>
+  );
+}
+
+/** Ban/Pick review of one game; a remade game lets you switch between its attempts (official one first shown). */
+function GameDraftDetails({
+  game,
+  match,
+  catalog,
+  playerNames,
+}: {
+  game: LiveGame;
+  match: GameResultsTableProps['match'];
+  catalog: HeroCatalog;
+  playerNames?: Record<Guid, string>;
+}) {
+  const { t } = useTranslation();
+  const labels = useMatchLabels();
+  const attempts = draftAttempts(game);
+  const initial = attempts.find((a) => a.id === game.officialAttemptId) ?? attempts[attempts.length - 1];
+  const [selectedId, setSelectedId] = useState(initial?.id ?? null);
+  const attempt = attempts.find((a) => a.id === selectedId) ?? initial;
+  if (!attempt) return null;
+  const teams = { ...match, teamALogo: match.teamALogo ?? null, teamBLogo: match.teamBLogo ?? null };
+  return (
+    <details className="game-stats__game">
+      <summary>
+        {t('matches.results.draftOf', { number: game.gameNumber })}
+        {game.officialWinnerTeamId && <span className="subtle"> · {t('matches.results.winnerOf', { team: teamName(match, game.officialWinnerTeamId) })}</span>}
+      </summary>
+      <div className="stack-sm game-stats__body">
+        {attempts.length > 1 && (
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }} role="group" aria-label={t('matches.results.attempts')}>
+            {attempts.map((a) => (
+              <Button key={a.id} size="sm" variant={a.id === attempt.id ? 'primary' : 'ghost'} aria-pressed={a.id === attempt.id} onClick={() => setSelectedId(a.id)}>
+                {labels.attemptNumber(a.attemptNumber)}
+                {a.id === game.officialAttemptId ? ` · ${t('matches.results.official')}` : a.remake ? ` · ${t('matches.results.remade')}` : ''}
+              </Button>
+            ))}
+          </div>
+        )}
+        <DraftBoard attempt={attempt} match={teams} playerNames={playerNames} catalog={catalog} currentTurn={null} showSequence={false} />
+      </div>
+    </details>
   );
 }
 

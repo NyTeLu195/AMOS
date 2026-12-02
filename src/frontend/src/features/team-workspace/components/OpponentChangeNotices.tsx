@@ -5,8 +5,9 @@ import { teamName, type MatchSummaryDto } from '@/features/matches';
 import { useAcknowledge, useNotifications, type NotificationDto } from '@/features/notifications';
 import { useErrorText } from '@/i18n/helpers';
 
-const SIDE_CHANGED = 'notifications.confirmation.sideChanged';
-const SUBSTITUTION = 'notifications.confirmation.substitution';
+/** Side / lineup changes the opponent must acknowledge (ADR-044 keys, plus the older ones still stored). */
+const SIDE_KEYS: ReadonlySet<string> = new Set(['notifications.sides.changed', 'notifications.confirmation.sideChanged']);
+const LINEUP_KEYS: ReadonlySet<string> = new Set(['notifications.lineup.substituted', 'notifications.confirmation.substitution']);
 
 interface LineupChange {
   position: string;
@@ -33,7 +34,7 @@ export function OpponentChangeNotices({ match }: { match: MatchSummaryDto }) {
         .filter(
           (n) =>
             n.matchId === match.id &&
-            (n.messageKey === SIDE_CHANGED || n.messageKey === SUBSTITUTION) &&
+            (SIDE_KEYS.has(n.messageKey) || LINEUP_KEYS.has(n.messageKey)) &&
             n.requiresAcknowledgement &&
             !n.acknowledgedAt,
         )
@@ -60,7 +61,7 @@ export function OpponentChangeNotices({ match }: { match: MatchSummaryDto }) {
         const game = p.gameNumber ?? '?';
         let title: string;
         let details: string[] = [];
-        if (n.messageKey === SIDE_CHANGED) {
+        if (SIDE_KEYS.has(n.messageKey)) {
           const side = typeof p.side === 'string' ? p.side : changedTeamId && p.blueTeamId === changedTeamId ? 'Blue' : 'Red';
           const ownSide = side === 'Blue' ? 'Red' : 'Blue';
           title = t('teamWorkspace.notices.sideTitle', { team, game });

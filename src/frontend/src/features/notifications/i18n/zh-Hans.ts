@@ -89,6 +89,16 @@ export const zhHans: NotificationsMessages = {
         resultEdited: '第 {{gameNumber}} 局：结果已修改。',
         matchResultEdited: '比赛 {{matchCode}}：比赛结果已修改。',
       },
+      sides: {
+        chosen: '第 {{gameNumber}} 局：{{teamName}} 选择{{side}}方（不变）· 蓝方：{{blueTeamName}} – 红方：{{redTeamName}}。',
+        changed: '第 {{gameNumber}} 局：{{teamName}} 改选{{side}}方 · 蓝方：{{blueTeamName}} – 红方：{{redTeamName}}。',
+        refereeChanged: '第 {{gameNumber}} 局：裁判调整后阵营变更 · 蓝方：{{blueTeamName}} – 红方：{{redTeamName}}。',
+      },
+      lineup: {
+        substituted: '第 {{gameNumber}} 局：{{teamName}} 换人 · {{details}}。',
+        substitutedReferee: '第 {{gameNumber}} 局：{{teamName}} 按裁判调整换人 · {{details}}。',
+        item: '{{position}}：{{playerIn}} 替换 {{playerOut}}',
+      },
       confirmation: {
         teamConfirmed: '第 {{gameNumber}} 局：一支队伍已确认出场阵容和阵营。',
         sideChanged: '第 {{gameNumber}} 局：阵营已变更。',
@@ -107,6 +117,8 @@ export const zhHans: NotificationsMessages = {
         prepared: '比赛 {{matchCode}}：首发阵容已确认。',
         started: '比赛 {{matchCode}} 已开始。',
         completed: '比赛 {{matchCode}} 已结束（{{teamAScore}} – {{teamBScore}}）。',
+        startedSides: '比赛 {{matchCode}}（{{teamAName}} vs {{teamBName}}）已开始 · 第 1 局 – 蓝方：{{blueTeamName}}，红方：{{redTeamName}}。',
+        completedTeams: '比赛 {{matchCode}} 已结束：{{teamAName}} {{teamAScore}} – {{teamBScore}} {{teamBName}}。',
       },
       game: {
         started: '第 {{gameNumber}} 局已开始。',

@@ -8,6 +8,12 @@ import { useErrorText } from '@/i18n/helpers';
 import { Permissions } from '@/lib/auth/permissions';
 
 /**
+ * What OBS needs to act on (ADR-044): match start / end, side selection, substitutions. The server only sends these
+ * categories to OBS accounts; older notifications of other categories are hidden unless still awaiting acknowledgement.
+ */
+const OBS_CATEGORIES: ReadonlySet<string> = new Set(['MatchStart', 'MatchCompletion', 'SideSelection', 'Substitution']);
+
+/**
  * OBS notification panel (§37): items that require acknowledgement first (Acknowledge button), then recent ones.
  * Kept fresh by the global NotificationsListener (`notification.created` / `notification.acknowledged`).
  */
@@ -24,8 +30,9 @@ export function ObsNotificationsPanel({ matchId }: { matchId: string | null }) {
 
   const items = useMemo(() => {
     const all = query.data?.items ?? [];
-    const scoped = onlyMatch && matchId ? all.filter((n) => n.matchId === matchId) : all;
     const needsAck = (n: NotificationDto) => n.requiresAcknowledgement && !n.acknowledgedAt;
+    const relevant = all.filter((n) => OBS_CATEGORIES.has(n.category) || needsAck(n));
+    const scoped = onlyMatch && matchId ? relevant.filter((n) => n.matchId === matchId) : relevant;
     return [...scoped.filter(needsAck), ...scoped.filter((n) => !needsAck(n))].slice(0, 50);
   }, [query.data, onlyMatch, matchId]);
   const pending = items.filter((n) => n.requiresAcknowledgement && !n.acknowledgedAt).length;

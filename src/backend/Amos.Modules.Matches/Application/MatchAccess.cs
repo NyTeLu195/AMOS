@@ -123,6 +123,54 @@ public sealed class MatchAccess(
         if (targets.Length > 0) realtime.Publish(eventName, data, targets);
     }
 
+    /// <summary>
+    /// Categories OBS accounts are notified of (ADR-044): match start / end, side selection and substitutions. Everything
+    /// else (game start / end, timers, overrides, draft, penalties, result edits…) stays visible on the live board only,
+    /// so the production team is not flooded with messages.
+    /// </summary>
+    public static readonly IReadOnlySet<NotificationCategory> ObsCategories = new HashSet<NotificationCategory>
+    {
+        NotificationCategory.MatchStart, NotificationCategory.MatchCompletion, NotificationCategory.SideSelection, NotificationCategory.Substitution,
+    };
+
+    private async Task<IReadOnlyList<Guid>> ObsRecipientsAsync(NotificationCategory category, CancellationToken ct) =>
+        ObsCategories.Contains(category) ? await notifications.ObsAccountsAsync(ct) : [];
+
+    /// <summary>
+    /// Side notification with the detail OBS needs (ADR-044): who chose — or the referee — and which team plays Blue / Red.
+    /// A change must be acknowledged by OBS (and the opposing team when given); keeping the same side is information only.
+    /// </summary>
+    public async Task NotifySidesAsync(Match match, Game game, Guid? chooserTeamId, bool changed, bool byReferee, Guid? acknowledgingTeamId, CancellationToken ct)
+    {
+        var teams = await tournaments.GetTeamsAsync([match.TeamAId, match.TeamBId], ct);
+        string? Name(Guid id) => teams.GetValueOrDefault(id)?.ShortName;
+        var parameters = new
+        {
+            gameNumber = game.GameNumber, blueTeamId = game.BlueTeamId, redTeamId = game.RedTeamId,
+            blueTeamName = Name(game.BlueTeamId), redTeamName = Name(game.RedTeamId),
+            teamId = chooserTeamId, teamName = chooserTeamId is { } c ? Name(c) : null,
+            side = chooserTeamId is { } t ? (t == game.BlueTeamId ? nameof(DraftSide.Blue) : nameof(DraftSide.Red)) : null,
+        };
+        var key = byReferee ? "notifications.sides.refereeChanged" : changed ? "notifications.sides.changed" : "notifications.sides.chosen";
+        if (changed)
+            await NotifyAsync(match, NotificationCategory.SideSelection, NotificationSeverity.Important, key, parameters,
+                obsAcknowledgement: true, includeTeams: false, ct, acknowledgingTeamId);
+        else
+            await NotifyAsync(match, NotificationCategory.SideSelection, NotificationSeverity.Info, key, parameters, obsAcknowledgement: false, includeTeams: false, ct);
+    }
+
+    /// <summary>Substitution notification listing every change: position, player out, player in (ADR-044).</summary>
+    public async Task NotifySubstitutionsAsync(Match match, Game game, Guid teamId, IReadOnlyList<LineupEntry> before, IReadOnlyList<LineupEntry> after,
+        IReadOnlyDictionary<Guid, string> names, bool byReferee, Guid? acknowledgingTeamId, CancellationToken ct)
+    {
+        var changes = LineupRules.Substitutions(before, after)
+            .Select(c => new { position = c.Position.ToString(), playerOut = names.GetValueOrDefault(c.Out), playerIn = names.GetValueOrDefault(c.In) }).ToList();
+        if (changes.Count == 0) return;
+        await NotifyAsync(match, NotificationCategory.Substitution, NotificationSeverity.Important, "notifications.lineup.substituted",
+            new { gameNumber = game.GameNumber, teamId, teamName = await TeamShortNameAsync(teamId, ct), changes, byReferee },
+            obsAcknowledgement: true, includeTeams: false, ct, acknowledgingTeamId);
+    }
+
     public async Task NotifyAsync(Match match, NotificationCategory category, NotificationSeverity severity, string messageKey, object? parameters,
         bool obsAcknowledgement, bool includeTeams, CancellationToken ct, Guid? acknowledgingTeamId = null)
     {
@@ -130,14 +178,14 @@ public sealed class MatchAccess(
         {
             // The opposing team must confirm it received the change (side / lineup), together with OBS.
             var team = (await tournaments.GetTeamsAsync([ackTeam], ct)).GetValueOrDefault(ackTeam);
-            var ackRecipients = new List<Guid>(await notifications.ObsAccountsAsync(ct));
+            var ackRecipients = new List<Guid>(await ObsRecipientsAsync(category, ct));
             if (team?.AccountUserId is { } account) ackRecipients.Add(account);
             if (ackRecipients.Count > 0)
                 await notifications.NotifyAsync(new NotificationDraft(category, severity, messageKey, parameters, ackRecipients.Distinct().ToList(),
                     match.TournamentId, match.Id, true), ct);
             return;
         }
-        var recipients = new List<Guid>(await notifications.ObsAccountsAsync(ct));
+        var recipients = new List<Guid>(await ObsRecipientsAsync(category, ct));
         if (includeTeams)
         {
             var teams = await tournaments.GetTeamsAsync([match.TeamAId, match.TeamBId], ct);
@@ -147,7 +195,7 @@ public sealed class MatchAccess(
         if (obsAcknowledgement && includeTeams)
         {
             // Acknowledgement is required from OBS accounts only; teams get the same message as information.
-            var obs = await notifications.ObsAccountsAsync(ct);
+            var obs = await ObsRecipientsAsync(category, ct);
             if (obs.Count > 0)
                 await notifications.NotifyAsync(new NotificationDraft(category, severity, messageKey, parameters, obs, match.TournamentId, match.Id, true), ct);
             var teamOnly = recipients.Except(obs).ToList();

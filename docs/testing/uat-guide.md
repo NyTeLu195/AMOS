@@ -97,8 +97,8 @@ Cần 4 người/máy: Trọng tài (`ref1…`), Đội PHX, Đội TGR (đã đ
 **UAT-08 – Chuẩn bị và vào phòng**
 1. Trọng tài mở Bàn trọng tài → chọn `S1-M001` → Chuẩn bị: chọn bên (Xanh/Đỏ), đội hình 5 người mỗi đội.
 2. Hai Đội đăng nhập.
-- Mong đợi: Đội tự vào phòng trận; Trọng tài thấy trạng thái kết nối của từng đội; OBS nhận thông báo "trận đã chuẩn bị"
-  (cần xác nhận). Chỉ một trận được hoạt động tại một thời điểm (chuẩn bị `S1-M002` lúc này bị từ chối).
+- Mong đợi: Đội tự vào phòng trận; Trọng tài thấy trạng thái kết nối của từng đội. OBS **không** nhận thông báo "trận đã
+  chuẩn bị" (ADR-044); khi bắt đầu trận, OBS nhận "Trận … đã bắt đầu · Ván 1 – Xanh: …, Đỏ: …". Chỉ một trận được hoạt động tại một thời điểm (chuẩn bị `S1-M002` lúc này bị từ chối).
 
 **UAT-09 – Bắt đầu và Ban/Pick**
 1. Trọng tài bấm Bắt đầu (cả hai đội đã vào). Thử Bắt đầu khi một đội chưa vào → yêu cầu Force Start có lý do.
@@ -164,6 +164,18 @@ Trưởng trọng tài duyệt; thử xử thua ván/xử thua trận/Walkover.
 
 **UAT-20 – Thông báo OBS**: OBS mở Thông báo, xác nhận (Acknowledge); Trọng tài xem trạng thái xác nhận theo từng tài khoản OBS.
 - Mong đợi: chưa xác nhận không chặn trọng tài bắt đầu ván tiếp theo.
+
+**UAT-20b – Màn hình OBS gọn (ADR-044)**
+1. Chơi một trận BO3 có đổi bên sân, giữ nguyên bên sân và thay người giữa các ván.
+- Mong đợi: khung Thông báo của OBS chỉ có: bắt đầu trận, "Ván N: X chọn bên Đỏ (giữ nguyên) · Xanh: … – Đỏ: …" / "X chọn đổi
+  sang bên Xanh …" (cần xác nhận), "Ván N: X thay người · Rừng: B vào thay A" (cần xác nhận), kết thúc trận kèm tỉ số. Không
+  còn thông báo bắt đầu/kết thúc ván, đồng hồ, override…; không còn khung "Thay đổi gần đây".
+2. Khung **Cấm/Chọn trực tiếp** mặc định thu gọn; bấm Mở rộng/Thu gọn, tải lại trang vẫn giữ lựa chọn.
+3. Khung **Global Ban/Pick** hiển thị ảnh tướng lớn; bấm các nút chất tướng (Đấu sĩ, Trợ thủ…) → mỗi danh sách chỉ còn tướng
+   thuộc chất đó, số đếm dạng "2/10"; nút Sao chép vẫn sao chép đủ danh sách.
+4. Mở trận đã kết thúc ở tab **Lịch sử trận đấu** → cuối bảng "Các ván" mở "Cấm/Chọn · Ván N".
+- Mong đợi: thấy đủ cấm/chọn của từng ván (tướng, tuyển thủ); ván có đấu lại có nút chuyển giữa các lần đấu (lần chính thức
+  được chọn sẵn). Bàn trọng tài và phòng thi đấu của đội cũng có phần này.
 
 ### F. Bảng xếp hạng, Competition Engine, nhật ký
 

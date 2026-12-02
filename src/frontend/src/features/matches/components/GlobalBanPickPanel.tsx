@@ -21,22 +21,39 @@ export interface GlobalBanPickPanelProps {
   settings?: Pick<LiveSettings, 'bestOf' | 'decidingGame'> | null;
   /** Number of the current / next game, when known. */
   gameNumber?: number | null;
+  /** `lg`: bigger hero tiles for production monitors (OBS). */
+  size?: 'md' | 'lg';
+  /** Hero class filter (Fighter, Support…) over the hero lists (default true). */
+  classFilter?: boolean;
 }
 
 /** Hero tiles sorted by name: large enough to compare with the in-game lobby. */
-function HeroTiles({ ids, catalog, empty }: { ids: readonly Guid[]; catalog: HeroCatalog; empty: string }) {
+function HeroTiles({
+  ids,
+  catalog,
+  empty,
+  avatarSize,
+  emptyFiltered,
+}: {
+  ids: readonly Guid[];
+  catalog: HeroCatalog;
+  empty: string;
+  avatarSize: number;
+  /** Shown when the list has heroes but none of the filtered class. */
+  emptyFiltered?: string | null;
+}) {
   const sorted = useMemo(
     () => [...ids].sort((a, b) => (catalog.get(a)?.name ?? '').localeCompare(catalog.get(b)?.name ?? '')),
     [ids, catalog],
   );
-  if (sorted.length === 0) return <div className="gbp-check__empty">{empty}</div>;
+  if (sorted.length === 0) return <div className="gbp-check__empty">{emptyFiltered ?? empty}</div>;
   return (
     <ul className="gbp-check__tiles">
       {sorted.map((id) => {
         const hero = catalog.get(id);
         return (
           <li key={id} className="gbp-check__tile">
-            <HeroAvatar hero={hero} size={40} />
+            <HeroAvatar hero={hero} size={avatarSize} />
             <span className="gbp-check__tile-name">{hero?.name ?? '?'}</span>
           </li>
         );
@@ -80,11 +97,28 @@ export function GlobalBanPickPanel({
   planned = false,
   settings,
   gameNumber,
+  size = 'md',
+  classFilter = true,
 }: GlobalBanPickPanelProps) {
   const { t } = useTranslation();
   const own = useHeroCatalog({ enabled: !catalog });
   const heroes = catalog ?? own;
   const teams: Guid[] = [match.teamAId, match.teamBId];
+  const avatarSize = size === 'lg' ? 64 : 40;
+
+  // Hero class filter, as in the draft hero picker: every class present in the catalog.
+  const [heroClass, setHeroClass] = useState('');
+  const classes = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const h of heroes.heroes) for (const c of h.classes ?? []) map.set(c.id, c.name);
+    return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [heroes.heroes]);
+  const inClass = (id: Guid) => !heroClass || (heroes.get(id)?.classes ?? []).some((c) => c.id === heroClass);
+  const shown = (list: readonly Guid[]) => (heroClass ? list.filter(inClass) : list);
+  const noneOfClass = heroClass ? t('matches.globalBanPick.noneOfClass', { heroClass: classes.find(([id]) => id === heroClass)?.[1] ?? '' }) : null;
+  const count = (list: readonly Guid[]) => (heroClass && list.length > 0 ? `${shown(list).length}/${list.length}` : list.length);
+  const hasHeroes =
+    g.disabledHeroIds.length > 0 || (g.enabled && teams.some((id) => (g.previouslyUsed[id] ?? []).length > 0)) || (showAvailable && !!g.availableHeroIds?.length);
   const names = (ids: readonly Guid[]) =>
     [...ids].map((id) => heroes.get(id)?.name ?? '?').sort((a, b) => a.localeCompare(b)).join(', ');
   const ids = (rows: { teamId: Guid; heroId: Guid }[] | null, teamId: Guid) => (rows ?? []).filter((r) => r.teamId === teamId).map((r) => r.heroId);
@@ -110,7 +144,7 @@ export function GlobalBanPickPanel({
   }
 
   return (
-    <div className="gbp gbp-check">
+    <div className={`gbp gbp-check${size === 'lg' ? ' gbp-check--lg' : ''}`}>
       <div className="gbp-check__head">
         <span className={`gbp-check__status gbp-check__status--${status.tone}`}>{status.text}</span>
         {planned && <Badge tone="neutral">{t('matches.globalBanPick.planned')}</Badge>}
@@ -122,6 +156,22 @@ export function GlobalBanPickPanel({
         </ul>
       )}
 
+      {classFilter && hasHeroes && classes.length > 0 && (
+        <div className="gbp-check__filter" role="group" aria-label={t('matches.globalBanPick.classFilter')}>
+          {[['', t('matches.globalBanPick.allClasses')] as const, ...classes].map(([id, label]) => (
+            <button
+              key={id || 'all'}
+              type="button"
+              className={`gbp-check__chip${heroClass === id ? ' gbp-check__chip--active' : ''}`}
+              aria-pressed={heroClass === id}
+              onClick={() => setHeroClass(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {g.enabled && (
         <div className="gbp-check__teams">
           {teams.map((teamId) => {
@@ -131,7 +181,7 @@ export function GlobalBanPickPanel({
               <section key={teamId} className="gbp-check__card">
                 <header className="gbp-check__card-head">
                   <span className="gbp-check__card-title">
-                    {t('matches.globalBanPick.cannotPick', { team })} <span className="gbp-check__count">{used.length}</span>
+                    {t('matches.globalBanPick.cannotPick', { team })} <span className="gbp-check__count">{count(used)}</span>
                   </span>
                   {used.length > 0 && !reset && (
                     <CopyButton text={t('matches.globalBanPick.copyTeam', { team, count: used.length, heroes: names(used) })} />
@@ -140,7 +190,13 @@ export function GlobalBanPickPanel({
                 {reset ? (
                   <div className="gbp-check__empty">{t('matches.globalBanPick.resetNote')}</div>
                 ) : (
-                  <HeroTiles ids={used} catalog={heroes} empty={t('matches.globalBanPick.noneYet')} />
+                  <HeroTiles
+                    ids={shown(used)}
+                    catalog={heroes}
+                    empty={t('matches.globalBanPick.noneYet')}
+                    emptyFiltered={used.length > 0 ? noneOfClass : null}
+                    avatarSize={avatarSize}
+                  />
                 )}
               </section>
             );
@@ -151,13 +207,19 @@ export function GlobalBanPickPanel({
       <section className="gbp-check__card gbp-check__card--locked">
         <header className="gbp-check__card-head">
           <span className="gbp-check__card-title">
-            {t('matches.globalBanPick.lockedAll')} <span className="gbp-check__count">{g.disabledHeroIds.length}</span>
+            {t('matches.globalBanPick.lockedAll')} <span className="gbp-check__count">{count(g.disabledHeroIds)}</span>
           </span>
           {g.disabledHeroIds.length > 0 && (
             <CopyButton text={t('matches.globalBanPick.copyLocked', { count: g.disabledHeroIds.length, heroes: names(g.disabledHeroIds) })} />
           )}
         </header>
-        <HeroTiles ids={g.disabledHeroIds} catalog={heroes} empty={t('matches.globalBanPick.none')} />
+        <HeroTiles
+          ids={shown(g.disabledHeroIds)}
+          catalog={heroes}
+          empty={t('matches.globalBanPick.none')}
+          emptyFiltered={g.disabledHeroIds.length > 0 ? noneOfClass : null}
+          avatarSize={avatarSize}
+        />
       </section>
 
       {showCurrent && (
@@ -188,7 +250,7 @@ export function GlobalBanPickPanel({
           <div className="subtle" style={{ marginBottom: 4 }}>
             {t('matches.globalBanPick.availableCount', { count: g.availableHeroIds.length })}
           </div>
-          <HeroChips heroIds={g.availableHeroIds} catalog={heroes} />
+          <HeroChips heroIds={shown(g.availableHeroIds)} catalog={heroes} />
         </div>
       )}
     </div>

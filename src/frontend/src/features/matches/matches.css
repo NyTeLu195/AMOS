@@ -656,6 +656,60 @@ button.draft-slot:hover {
   font-size: var(--fs-sm);
 }
 
+/* Hero class filter (same idea as the draft hero picker) */
+.gbp-check__filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gbp-check__chip {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gbp-check__chip:hover {
+  background: var(--color-surface-2);
+}
+
+.gbp-check__chip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.gbp-check__chip--active,
+.gbp-check__chip--active:hover {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-inverse);
+}
+
+/* Large variant for production monitors (OBS) */
+.gbp-check--lg .gbp-check__tiles {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--space-3);
+}
+
+.gbp-check--lg .gbp-check__tile-name {
+  font-size: var(--fs-lg);
+}
+
+.gbp-check--lg .gbp-check__card-title {
+  font-size: var(--fs-xl);
+}
+
+.gbp-check--lg .gbp-check__chip {
+  font-size: var(--fs-lg);
+  padding: 6px 16px;
+}
+
 /* ------------------------------------------------------------------ Connections */
 .connections {
   display: grid;

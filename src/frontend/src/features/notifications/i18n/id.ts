@@ -89,6 +89,16 @@ export const id: NotificationsMessages = {
         resultEdited: 'Game {{gameNumber}}: hasil telah diubah.',
         matchResultEdited: 'Pertandingan {{matchCode}}: hasil pertandingan telah diubah.',
       },
+      sides: {
+        chosen: 'Game {{gameNumber}}: {{teamName}} memilih sisi {{side}} (tetap) · Biru: {{blueTeamName}} – Merah: {{redTeamName}}.',
+        changed: 'Game {{gameNumber}}: {{teamName}} pindah ke sisi {{side}} · Biru: {{blueTeamName}} – Merah: {{redTeamName}}.',
+        refereeChanged: 'Game {{gameNumber}}: sisi diubah oleh penyesuaian wasit · Biru: {{blueTeamName}} – Merah: {{redTeamName}}.',
+      },
+      lineup: {
+        substituted: 'Game {{gameNumber}}: pergantian pemain {{teamName}} · {{details}}.',
+        substitutedReferee: 'Game {{gameNumber}}: pergantian pemain {{teamName}} oleh penyesuaian wasit · {{details}}.',
+        item: '{{position}}: {{playerIn}} masuk menggantikan {{playerOut}}',
+      },
       confirmation: {
         teamConfirmed: 'Game {{gameNumber}}: sebuah tim telah mengonfirmasi susunan pemain dan sisi.',
         sideChanged: 'Game {{gameNumber}}: sisi berubah.',
@@ -107,6 +117,8 @@ export const id: NotificationsMessages = {
         prepared: 'Pertandingan {{matchCode}}: susunan pemain inti dikonfirmasi.',
         started: 'Pertandingan {{matchCode}} telah dimulai.',
         completed: 'Pertandingan {{matchCode}} selesai ({{teamAScore}} – {{teamBScore}}).',
+        startedSides: 'Pertandingan {{matchCode}} ({{teamAName}} vs {{teamBName}}) telah dimulai · Game 1 – Biru: {{blueTeamName}}, Merah: {{redTeamName}}.',
+        completedTeams: 'Pertandingan {{matchCode}} selesai: {{teamAName}} {{teamAScore}} – {{teamBScore}} {{teamBName}}.',
       },
       game: {
         started: 'Game {{gameNumber}} telah dimulai.',

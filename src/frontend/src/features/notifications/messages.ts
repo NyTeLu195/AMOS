@@ -48,7 +48,35 @@ function variant(relative: string, params: NotificationParams): string {
   // Side / lineup changes carry the team name since the opposing team acknowledges them.
   if ((relative === 'confirmation.sideChanged' || relative === 'confirmation.substitution') && typeof params.teamName === 'string' && params.teamName)
     return `${relative}By`;
+  // Detailed OBS notifications (ADR-044); older notifications without these parameters keep their short text.
+  if (relative === 'match.started' && typeof params.blueTeamName === 'string') return 'match.startedSides';
+  if (relative === 'match.completed' && typeof params.teamAName === 'string') return 'match.completedTeams';
+  if (relative === 'lineup.substituted' && params.byReferee === true) return 'lineup.substitutedReferee';
   return relative;
+}
+
+interface SubstitutionChange {
+  position?: string;
+  playerOut?: string | null;
+  playerIn?: string | null;
+}
+
+/** Values derived from structured parameters: side label, substitution list ("Jungle: B in for A; …"). */
+function derivedValues(t: TFunction, params: NotificationParams): Record<string, unknown> {
+  const values: Record<string, unknown> = {};
+  if (typeof params.side === 'string') values.side = t(`matches.sideShort.${params.side}`, { defaultValue: params.side });
+  if (Array.isArray(params.changes)) {
+    values.details = (params.changes as SubstitutionChange[])
+      .map((c) =>
+        t(`${MESSAGE_ROOT}lineup.item`, {
+          position: c.position ? t(`matches.position.${c.position}`, { defaultValue: c.position }) : '?',
+          playerIn: c.playerIn ?? '?',
+          playerOut: c.playerOut ?? '?',
+        }),
+      )
+      .join('; ');
+  }
+  return values;
 }
 
 export function notificationTranslationKey(messageKey: string, params?: NotificationParams | null): string {
@@ -67,6 +95,7 @@ export function formatNotificationMessage(t: TFunction, messageKey: string, para
       ? t(`notificationCenter.enums.${dictionary}.${value as string}`, { defaultValue: value as string })
       : value;
   }
+  Object.assign(values, derivedValues(t, params ?? {}));
   const text = t(key, { ...values, defaultValue: '' });
   if (text) return text;
   const direct = t(messageKey, { ...values, defaultValue: '' });

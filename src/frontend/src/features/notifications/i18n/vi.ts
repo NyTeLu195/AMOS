@@ -89,6 +89,16 @@ export const vi: NotificationsMessages = {
         resultEdited: 'Ván {{gameNumber}}: kết quả đã được chỉnh sửa.',
         matchResultEdited: 'Trận {{matchCode}}: kết quả trận đã được chỉnh sửa.',
       },
+      sides: {
+        chosen: 'Ván {{gameNumber}}: {{teamName}} chọn bên {{side}} (giữ nguyên) · Xanh: {{blueTeamName}} – Đỏ: {{redTeamName}}.',
+        changed: 'Ván {{gameNumber}}: {{teamName}} chọn đổi sang bên {{side}} · Xanh: {{blueTeamName}} – Đỏ: {{redTeamName}}.',
+        refereeChanged: 'Ván {{gameNumber}}: bên sân đổi theo điều chỉnh của trọng tài · Xanh: {{blueTeamName}} – Đỏ: {{redTeamName}}.',
+      },
+      lineup: {
+        substituted: 'Ván {{gameNumber}}: {{teamName}} thay người · {{details}}.',
+        substitutedReferee: 'Ván {{gameNumber}}: {{teamName}} thay người theo điều chỉnh của trọng tài · {{details}}.',
+        item: '{{position}}: {{playerIn}} vào thay {{playerOut}}',
+      },
       confirmation: {
         teamConfirmed: 'Ván {{gameNumber}}: một đội đã xác nhận đội hình và bên sân.',
         sideChanged: 'Ván {{gameNumber}}: bên sân đã thay đổi.',
@@ -107,6 +117,8 @@ export const vi: NotificationsMessages = {
         prepared: 'Trận {{matchCode}}: đội hình xuất phát đã được xác nhận.',
         started: 'Trận {{matchCode}} đã bắt đầu.',
         completed: 'Trận {{matchCode}} đã kết thúc ({{teamAScore}} – {{teamBScore}}).',
+        startedSides: 'Trận {{matchCode}} ({{teamAName}} vs {{teamBName}}) đã bắt đầu · Ván 1 – Xanh: {{blueTeamName}}, Đỏ: {{redTeamName}}.',
+        completedTeams: 'Trận {{matchCode}} đã kết thúc: {{teamAName}} {{teamAScore}} – {{teamBScore}} {{teamBName}}.',
       },
       game: {
         started: 'Ván {{gameNumber}} đã bắt đầu.',

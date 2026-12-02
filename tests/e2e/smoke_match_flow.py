@@ -91,6 +91,8 @@ def main():
 
     t = admin.post("/api/tournaments", {"code": f"T{sfx}", "name": f"Smoke {sfx}", "shortName": None, "description": None, "status": "Active"})
     season = admin.post(f"/api/tournaments/{t['id']}/seasons", {"code": "S1", "name": "Season 1", "startDate": None, "endDate": None, "status": "Active", "managementMode": "Manual"})
+    # This flow checks the §25.1 passwords: pin them on the test season whatever the System Default is.
+    admin.put(f"/api/seasons/{season['id']}/settings", {"settings": {"teamConfirmationPassword": True, "overridePasswordConfirmation": True}, "reason": "e2e"})
     teams = {}
     for key in ("teama", "teamb"):
         teams[key] = admin.post("/api/teams", {"code": f"{key[-1].upper()}{sfx}", "fullName": f"Team {key} {sfx}", "shortName": f"{key[-1].upper()}{sfx[:3]}", "countryRegion": "VN", "description": None, "status": "Active", "accountUserId": users[key]["id"]})
@@ -200,16 +202,17 @@ def main():
     def pending_ack(api, key):
         items = api.get("/api/notifications?page=1&pageSize=50")["items"]
         return [n for n in items if n["matchId"] == match["id"] and n["messageKey"] == key and n["requiresAcknowledgement"] and not n["acknowledgedAt"]]
-    side_a = pending_ack(team_a, "notifications.confirmation.sideChanged")
-    check(len(side_a) == 1 and side_a[0]["parameters"]["teamId"] == teams["teamb"]["id"] and side_a[0]["parameters"]["side"] == "Blue",
+    side_a = pending_ack(team_a, "notifications.sides.changed")
+    check(len(side_a) == 1 and side_a[0]["parameters"]["teamId"] == teams["teamb"]["id"] and side_a[0]["parameters"]["side"] == "Blue"
+          and side_a[0]["parameters"]["blueTeamName"] and side_a[0]["parameters"]["redTeamName"],
           "team A must acknowledge team B's side change")
-    check(not pending_ack(team_b, "notifications.confirmation.sideChanged"), "the team that changed side gets no acknowledgement request")
-    sub_b = pending_ack(team_b, "notifications.confirmation.substitution")
+    check(not pending_ack(team_b, "notifications.sides.changed"), "the team that changed side gets no acknowledgement request")
+    sub_b = pending_ack(team_b, "notifications.lineup.substituted")
     check(len(sub_b) == 1 and sub_b[0]["parameters"]["changes"][0]["position"] == "Support" and sub_b[0]["parameters"]["changes"][0]["playerIn"],
           "team B must acknowledge team A's substitution (with the player change)")
     team_a.post(f"/api/notifications/{side_a[0]['id']}/acknowledge", expect=204)
     team_b.post(f"/api/notifications/{sub_b[0]['id']}/acknowledge", expect=204)
-    check(not pending_ack(team_a, "notifications.confirmation.sideChanged"), "team A acknowledgement recorded")
+    check(not pending_ack(team_a, "notifications.sides.changed"), "team A acknowledgement recorded")
     acks = ref.get(f"/api/notifications/acknowledgements?matchId={match['id']}")
     side_status = [x for x in acks if x["notificationId"] == side_a[0]["id"]][0]
     team_a_user = users["teama"]["id"]

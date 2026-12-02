@@ -1,5 +1,16 @@
 # PROGRESS
 
+## 2026-12-02 (khuya) – Màn hình OBS gọn hơn, xem lại cấm/chọn từng ván
+
+| Hạng mục | Kết quả |
+|---|---|
+| Thông báo OBS | Chỉ còn bắt đầu/kết thúc trận, chọn bên sân, thay người – có chi tiết (Xanh/Đỏ là đội nào; vị trí, ai vào thay ai) (ADR-044) |
+| Giao diện OBS | Bỏ khung "Thay đổi gần đây"; Cấm/Chọn trực tiếp thu gọn được (mặc định thu gọn); Global Ban/Pick to hơn, lọc theo chất tướng |
+| Lịch sử trận | Bảng "Các ván" có "Cấm/Chọn · Ván N" cho từng ván, chọn được lần đấu lại |
+| Kiểm thử | E2E mới `smoke_obs_notifications.py` PASS; `smoke_match_flow.py`, `smoke_team_confirmation_password.py`, `smoke_game_statistics.py` PASS; Matches 57/57; kiểm tra trình duyệt màn OBS |
+
+---
+
 ## 2026-12-02 (tối) – Tắt mật khẩu khi đội xác nhận
 
 | Hạng mục | Kết quả |

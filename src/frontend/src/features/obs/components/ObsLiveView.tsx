@@ -1,7 +1,6 @@
-import type { TFunction } from 'i18next';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge, EmptyState, ErrorState, LoadingState } from '@/components/ui';
+import { Badge, Button, EmptyState, ErrorState, LoadingState } from '@/components/ui';
 import {
   Countdown,
   DataFreshnessBanner,
@@ -10,7 +9,6 @@ import {
   GameStatusBadge,
   GlobalBanPickPanel,
   LineupView,
-  MatchEvents,
   MatchStatusBadge,
   ResultTypeBadge,
   SideBadge,
@@ -23,108 +21,47 @@ import {
   playerNames,
   sideOf,
   teamName,
-  toUtcMs,
   useHeroCatalog,
   useLiveMatch,
   useMatchLabels,
   type Guid,
   type LiveSnapshot,
-  type MatchEventName,
-  type MatchEventPayloads,
 } from '@/features/matches';
-import { useFormat } from '@/i18n/helpers';
 
-export interface ObsChange {
-  id: string;
-  at: string;
-  text: string;
-  tone: 'info' | 'warning' | 'success' | 'danger';
+/** Live Ban/Pick is collapsed by default on OBS monitors (ADR-044); the choice is remembered per browser. */
+const DRAFT_OPEN_KEY = 'amos.obs.liveDraftOpen';
+
+function readDraftOpen(): boolean {
+  try {
+    return window.localStorage.getItem(DRAFT_OPEN_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 
 /** Read-only live view for production monitors (§36, §45.3). */
 export function ObsLiveView({ matchId }: { matchId: Guid }) {
   const { t } = useTranslation();
-  const [changes, setChanges] = useState<ObsChange[]>([]);
-  const snapshotRef = useRef<LiveSnapshot | null>(null);
-
-  const live = useLiveMatch(matchId, {
-    onEvent: (event, data, envelope) => {
-      const change = describeChange(t, snapshotRef.current, event, data);
-      if (!change) return;
-      setChanges((list) => [{ id: `${envelope.sequence}-${event}`, at: envelope.occurredAt, ...change }, ...list].slice(0, 40));
-    },
-  });
-  snapshotRef.current = live.snapshot ?? null;
+  const live = useLiveMatch(matchId);
 
   if (live.isLoading) return <LoadingState />;
   if (!live.snapshot) {
     return live.error ? <ErrorState error={live.error} onRetry={() => void live.refetch()} /> : <EmptyState icon="broadcast" title={t('obs.noMatch.title')} />;
   }
-  return <ObsBoard snapshot={live.snapshot} receivedAt={live.receivedAt} changes={changes} />;
+  return <ObsBoard snapshot={live.snapshot} receivedAt={live.receivedAt} />;
 }
 
-
-/** Human-readable change line from a match event (lineup / side changes, results, overrides). */
-function describeChange(t: TFunction, snapshot: LiveSnapshot | null, event: MatchEventName, data: unknown): Omit<ObsChange, 'id' | 'at'> | null {
-  const name = (id: Guid | null | undefined) => (snapshot ? teamName(snapshot.match, id) : '?');
-  switch (event) {
-    case MatchEvents.ConfirmationTeamConfirmed: {
-      const d = data as MatchEventPayloads['confirmation.teamConfirmed'];
-      const side = d.blueTeamId === d.teamId ? 'Blue' : 'Red';
-      return {
-        tone: 'success',
-        text: t(d.assisted ? 'obs.changes.confirmedAssisted' : 'obs.changes.confirmed', { team: name(d.teamId), side: t(`matches.side.${side}`) }),
-      };
-    }
-    case MatchEvents.ConfirmationOpened: {
-      const d = data as MatchEventPayloads['confirmation.opened'];
-      return { tone: 'info', text: t('obs.changes.confirmationOpened', { number: d.gameNumber }) };
-    }
-    case MatchEvents.ConfirmationClosed: {
-      const d = data as MatchEventPayloads['confirmation.closed'];
-      return { tone: d.reason === 'BothConfirmed' ? 'success' : 'warning', text: t('obs.changes.confirmationClosed', { reason: t(`matches.closeReason.${d.reason}`) }) };
-    }
-    case MatchEvents.ConfirmationTimer: {
-      const d = data as MatchEventPayloads['confirmation.timer'];
-      return { tone: 'warning', text: t('obs.changes.timer', { action: t(`matches.timerAction.${d.action}`) }) };
-    }
-    case MatchEvents.OverrideRequested: {
-      const d = data as MatchEventPayloads['override.requested'];
-      return { tone: 'warning', text: t('obs.changes.overrideRequested', { team: name(d.targetTeamId), number: d.gameNumber }) };
-    }
-    case MatchEvents.OverrideResolved: {
-      const d = data as MatchEventPayloads['override.resolved'];
-      return { tone: d.status === 'Accepted' ? 'success' : 'warning', text: t('obs.changes.overrideResolved', { team: name(d.targetTeamId), status: t(`matches.overrideStatus.${d.status}`) }) };
-    }
-    case MatchEvents.GameStarted: {
-      const d = data as MatchEventPayloads['game.started'];
-      return { tone: 'info', text: t('obs.changes.gameStarted', { number: d.gameNumber }) };
-    }
-    case MatchEvents.GameEnded: {
-      const d = data as MatchEventPayloads['game.ended'];
-      return { tone: 'success', text: t('obs.changes.gameEnded', { number: d.gameNumber, team: name(d.winnerTeamId), a: d.teamAScore, b: d.teamBScore }) };
-    }
-    case MatchEvents.Remade: {
-      const d = data as MatchEventPayloads['game.remade'];
-      return { tone: 'warning', text: t('obs.changes.remade', { type: t(`matches.remakeType.${d.type}`) }) };
-    }
-    case MatchEvents.HiddenDraftRevealed:
-      return { tone: 'info', text: t('obs.changes.revealed') };
-    case MatchEvents.DraftSaved:
-      return { tone: 'info', text: t('obs.changes.draftSaved') };
-    case MatchEvents.ResultChanged:
-      return { tone: 'warning', text: t('obs.changes.resultChanged') };
-    case MatchEvents.Completed:
-      return { tone: 'success', text: t('obs.changes.completed') };
-    default:
-      return null;
-  }
-}
-
-function ObsBoard({ snapshot, receivedAt, changes }: { snapshot: LiveSnapshot; receivedAt: number; changes: ObsChange[] }) {
+function ObsBoard({ snapshot, receivedAt }: { snapshot: LiveSnapshot; receivedAt: number }) {
   const { t } = useTranslation();
   const labels = useMatchLabels();
-  const fmt = useFormat();
+  const [draftOpen, setDraftOpen] = useState(readDraftOpen);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(DRAFT_OPEN_KEY, draftOpen ? '1' : '0');
+    } catch {
+      // storage unavailable: the choice only lasts for this page
+    }
+  }, [draftOpen]);
   const catalog = useHeroCatalog();
   const match = snapshot.match;
   const game = currentGame(snapshot);
@@ -232,29 +169,62 @@ function ObsBoard({ snapshot, receivedAt, changes }: { snapshot: LiveSnapshot; r
         </section>
       )}
 
-      {/* ------------------------------------------------------------ Lineups + draft */}
-      <div className="obs-main">
-        <section className="obs-panel">
-          <div className="obs-panel__title">{t('obs.lineups')}</div>
-          <div className="obs-lineups">
-            {[match.teamAId, match.teamBId].map((id) => (
-              <LineupView
-                key={id}
-                title={teamName(match, id)}
-                side={sideOf(sides, id)}
-                lineup={lineupOf(id)}
-                playerNames={names}
-                heroByPlayer={heroByPlayer}
-                highlightPlayerIds={substituted(id)}
-                longPositions
-              />
-            ))}
-          </div>
-          <div className="subtle">{t('obs.substitutedHint')}</div>
-        </section>
-        <section className="obs-panel">
-          <div className="obs-panel__title">{t('matches.draft.title')}</div>
-          {attempt ? (
+      {/* ------------------------------------------------------------ Lineups */}
+      <section className="obs-panel">
+        <div className="obs-panel__title">{t('obs.lineups')}</div>
+        <div className="obs-lineups">
+          {[match.teamAId, match.teamBId].map((id) => (
+            <LineupView
+              key={id}
+              title={teamName(match, id)}
+              side={sideOf(sides, id)}
+              lineup={lineupOf(id)}
+              playerNames={names}
+              heroByPlayer={heroByPlayer}
+              highlightPlayerIds={substituted(id)}
+              longPositions
+            />
+          ))}
+        </div>
+        <div className="subtle">{t('obs.substitutedHint')}</div>
+      </section>
+
+      {/* ------------------------------------------------------------ Global Ban/Pick (large, class filter) */}
+      <section className="obs-panel">
+        <div className="obs-panel__title">{t('matches.globalBanPick.title')}</div>
+        <GlobalBanPickPanel
+          globalBanPick={snapshot.globalBanPick}
+          match={match}
+          catalog={catalog}
+          showAvailable={snapshot.globalBanPick.enabled}
+          planned={snapshot.settingsSource === 'Planned'}
+          settings={snapshot.settings}
+          gameNumber={snapshot.games.find((x) => x.id === snapshot.currentGameId)?.gameNumber ?? null}
+          size="lg"
+        />
+      </section>
+
+      {/* ------------------------------------------------------------ Live Ban/Pick (collapsible) */}
+      <section className={`obs-panel obs-draft${draftOpen ? '' : ' obs-draft--collapsed'}`}>
+        <div className="obs-draft__head">
+          <span className="obs-panel__title">{t('obs.liveDraft.title')}</span>
+          {!draftOpen && attempt && (
+            <span className="subtle">
+              {labels.gameNumber(game?.gameNumber ?? 0)} · {labels.draftStatus(attempt.draftStatus)}
+            </span>
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={draftOpen ? 'chevronDown' : 'chevronRight'}
+            aria-expanded={draftOpen}
+            onClick={() => setDraftOpen((v) => !v)}
+          >
+            {draftOpen ? t('obs.liveDraft.hide') : t('obs.liveDraft.show')}
+          </Button>
+        </div>
+        {draftOpen &&
+          (attempt ? (
             <DraftBoard
               attempt={attempt}
               match={match}
@@ -268,31 +238,8 @@ function ObsBoard({ snapshot, receivedAt, changes }: { snapshot: LiveSnapshot; r
             />
           ) : (
             <div className="subtle">{t('matches.draft.noDraft')}</div>
-          )}
-        </section>
-      </div>
-
-      <div className="obs-main">
-        <section className="obs-panel">
-          <div className="obs-panel__title">{t('matches.globalBanPick.title')}</div>
-          <GlobalBanPickPanel globalBanPick={snapshot.globalBanPick} match={match} catalog={catalog} showAvailable={snapshot.globalBanPick.enabled} planned={snapshot.settingsSource === 'Planned'} settings={snapshot.settings} gameNumber={snapshot.games.find((x) => x.id === snapshot.currentGameId)?.gameNumber ?? null} />
-        </section>
-        <section className="obs-panel">
-          <div className="obs-panel__title">{t('obs.changes.title')}</div>
-          {changes.length === 0 ? (
-            <div className="subtle">{t('obs.changes.empty')}</div>
-          ) : (
-            <ul className="obs-changes">
-              {changes.map((c) => (
-                <li key={c.id} className={`obs-changes__item obs-changes__item--${c.tone}`}>
-                  <span className="obs-changes__time">{fmt.time(toUtcMs(c.at) ?? Date.now())}</span>
-                  <span>{c.text}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+          ))}
+      </section>
 
       <section className="obs-panel obs-panel--flush">
         <div className="obs-panel__title">{t('matches.results.title')}</div>

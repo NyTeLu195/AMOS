@@ -155,25 +155,13 @@ public sealed class ConfirmationService(
         });
         await access.NotifyAsync(match, NotificationCategory.TeamConfirmation, NotificationSeverity.Info, "notifications.confirmation.teamConfirmed",
             new { teamId = tc.TeamId, gameNumber = game.GameNumber }, false, false, ct);
-        // OBS and the opposing team must acknowledge (confirm they received) a side or lineup change of this team.
-        if (!sideChanged && !lineupChanged) return;
+        // OBS is told which team took which side (also when the chooser keeps its side) and who replaced whom; a change
+        // must be acknowledged by OBS and the opposing team (ADR-044).
         var otherTeam = MatchAccess.Opponent(match, tc.TeamId);
-        var teamName = await access.TeamShortNameAsync(tc.TeamId, ct);
-        if (sideChanged)
-            await access.NotifyAsync(match, NotificationCategory.SideSelection, NotificationSeverity.Important, "notifications.confirmation.sideChanged",
-                new
-                {
-                    gameNumber = game.GameNumber, blueTeamId = game.BlueTeamId, redTeamId = game.RedTeamId, teamId = tc.TeamId, teamName,
-                    side = tc.TeamId == game.BlueTeamId ? nameof(DraftSide.Blue) : nameof(DraftSide.Red),
-                }, obsAcknowledgement: true, includeTeams: false, ct, acknowledgingTeamId: otherTeam);
+        if (side is not null)
+            await access.NotifySidesAsync(match, game, tc.TeamId, sideChanged, byReferee: false, sideChanged ? otherTeam : null, ct);
         if (lineupChanged)
-        {
-            var changes = LineupRules.Substitutions(inherited, lineup)
-                .Select(c => new { position = c.Position.ToString(), playerOut = names.GetValueOrDefault(c.Out), playerIn = names.GetValueOrDefault(c.In) }).ToList();
-            await access.NotifyAsync(match, NotificationCategory.Substitution, NotificationSeverity.Important, "notifications.confirmation.substitution",
-                new { gameNumber = game.GameNumber, teamId = tc.TeamId, teamName, changes }, obsAcknowledgement: true, includeTeams: false, ct,
-                acknowledgingTeamId: otherTeam);
-        }
+            await access.NotifySubstitutionsAsync(match, game, tc.TeamId, inherited, lineup, names, byReferee: false, otherTeam, ct);
     }
 
     /// <summary>Both teams confirmed → stop the timer, close the window, Ready for Next Game (§26).</summary>

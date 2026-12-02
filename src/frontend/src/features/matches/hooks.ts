@@ -554,6 +554,7 @@ export function useHeroCatalog(options: { enabled?: boolean } = {}): HeroCatalog
       name: heroName(h, language),
       avatarUrl: heroImageSrc(h.avatarUrl) ?? null,
       status: h.status,
+      classes: h.classes ?? [],
     }));
     const byId = new Map(heroes.map((h) => [h.id, h]));
     return {

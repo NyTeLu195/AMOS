@@ -133,8 +133,15 @@ public sealed class MatchOperationsService(
 
         audit.Log(AuditActions.MatchStart, nameof(Match), match.Id, scope: new AuditScope(match.TournamentId, match.Id, game.Id));
         access.PublishAll(match, MatchEvents.Started, new { matchId = match.Id, gameId = game.Id, attemptId = attempt.Id });
+        // Game 1 sides are set at Prepare: the start notification tells OBS who plays Blue / Red (ADR-044).
+        var (teamAName, teamBName) = (await access.TeamShortNameAsync(match.TeamAId, ct), await access.TeamShortNameAsync(match.TeamBId, ct));
         await access.NotifyAsync(match, NotificationCategory.MatchStart, NotificationSeverity.Info, "notifications.match.started",
-            new { matchCode = match.Code }, obsAcknowledgement: false, includeTeams: true, ct);
+            new
+            {
+                matchCode = match.Code, teamAName, teamBName,
+                blueTeamName = game.BlueTeamId == match.TeamAId ? teamAName : teamBName,
+                redTeamName = game.RedTeamId == match.TeamAId ? teamAName : teamBName,
+            }, obsAcknowledgement: false, includeTeams: true, ct);
         await db.SaveChangesAsync(ct);
     }
 
@@ -395,7 +402,11 @@ public sealed class MatchOperationsService(
             scope: new AuditScope(match.TournamentId, match.Id));
         access.PublishAll(match, MatchEvents.Completed, new { matchId = match.Id, winnerTeamId = match.WinnerTeamId, teamAScore = match.TeamAScore, teamBScore = match.TeamBScore });
         await access.NotifyAsync(match, NotificationCategory.MatchCompletion, NotificationSeverity.Important, "notifications.match.completed",
-            new { matchCode = match.Code, teamAScore = match.TeamAScore, teamBScore = match.TeamBScore }, false, false, ct);
+            new
+            {
+                matchCode = match.Code, teamAScore = match.TeamAScore, teamBScore = match.TeamBScore,
+                teamAName = await access.TeamShortNameAsync(match.TeamAId, ct), teamBName = await access.TeamShortNameAsync(match.TeamBId, ct),
+            }, false, false, ct);
 
         // Close the room: every session of both Team accounts is revoked, including devices that never joined
         // or are offline (they are rejected on reconnect) (§35, §38.1). Commits together with the completion.

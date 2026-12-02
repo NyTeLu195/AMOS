@@ -866,6 +866,14 @@ export interface HeroDto {
   avatarUrl: string | null;
   splashArtAssetId: Guid | null;
   splashArtUrl: string | null;
+  /** Hero classes (Fighter, Support…) for filters. */
+  classes?: HeroClassInfo[];
+}
+
+export interface HeroClassInfo {
+  id: Guid;
+  code?: string;
+  name: string;
 }
 
 /** Hero resolved for the current UI language. */
@@ -875,6 +883,7 @@ export interface HeroInfo {
   name: string;
   avatarUrl: string | null;
   status: HeroStatus;
+  classes?: HeroClassInfo[];
 }
 
 // ------------------------------------------------------------------ Match reset (test support, ADR-040)

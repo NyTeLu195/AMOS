@@ -45,7 +45,7 @@ def main():
     t = admin.post("/api/tournaments", {"code": f"PW{sfx}", "name": f"Pw {sfx}", "shortName": None, "description": None, "status": "Active"})
     s = admin.post(f"/api/tournaments/{t['id']}/seasons", {"code": "S1", "name": "S1", "startDate": None, "endDate": None, "status": "Active", "managementMode": "Manual"})
     # Turned off at season level, like the UAT season configuration.
-    admin.put(f"/api/seasons/{s['id']}/settings", {"settings": {"teamConfirmationPassword": False}, "reason": R})
+    admin.put(f"/api/seasons/{s['id']}/settings", {"settings": {"teamConfirmationPassword": False, "overridePasswordConfirmation": True}, "reason": R})
     eff = admin.get(f"/api/seasons/{s['id']}/effective-settings")
     check(eff["teamConfirmationPassword"] is False, "season effective settings: team confirmation password off")
     teams, players = {}, {}

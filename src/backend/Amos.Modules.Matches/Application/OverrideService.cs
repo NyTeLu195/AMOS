@@ -135,6 +135,10 @@ public sealed class OverrideService(
                         tc.ConfirmedSide = proposed.BlueTeamId == request.TargetTeamId ? DraftSide.Blue : DraftSide.Red;
                 }
             }
+            // OBS gets the resulting sides / substitutions in detail; the override itself is not an OBS notification (ADR-044).
+            if (proposed.BlueTeamId != previous.BlueTeamId)
+                await access.NotifySidesAsync(match, game, null, changed: true, byReferee: true, null, ct);
+            await access.NotifySubstitutionsAsync(match, game, request.TargetTeamId, previous.Lineup, proposed.Lineup, roster, byReferee: true, null, ct);
         }
         audit.Log(AuditActions.RefereeOverride, nameof(OverrideRequest), request.Id, null, new { status = request.Status.ToString(), request.ResponseNote },
             accept ? "Accepted by opponent" : "Rejected by opponent", new AuditScope(match.TournamentId, match.Id, game.Id));

@@ -89,6 +89,16 @@ export const th: NotificationsMessages = {
         resultEdited: 'เกมที่ {{gameNumber}}: มีการแก้ไขผลการแข่งขัน',
         matchResultEdited: 'แมตช์ {{matchCode}}: มีการแก้ไขผลแมตช์',
       },
+      sides: {
+        chosen: 'เกมที่ {{gameNumber}}: {{teamName}} เลือกฝั่ง{{side}} (ฝั่งเดิม) · น้ำเงิน: {{blueTeamName}} – แดง: {{redTeamName}}',
+        changed: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนไปฝั่ง{{side}} · น้ำเงิน: {{blueTeamName}} – แดง: {{redTeamName}}',
+        refereeChanged: 'เกมที่ {{gameNumber}}: เปลี่ยนฝั่งตามการปรับของกรรมการ · น้ำเงิน: {{blueTeamName}} – แดง: {{redTeamName}}',
+      },
+      lineup: {
+        substituted: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนตัว · {{details}}',
+        substitutedReferee: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนตัวตามการปรับของกรรมการ · {{details}}',
+        item: '{{position}}: {{playerIn}} ลงแทน {{playerOut}}',
+      },
       confirmation: {
         teamConfirmed: 'เกมที่ {{gameNumber}}: ทีมหนึ่งยืนยันรายชื่อผู้เล่นและฝั่งแล้ว',
         sideChanged: 'เกมที่ {{gameNumber}}: มีการเปลี่ยนฝั่ง',
@@ -107,6 +117,8 @@ export const th: NotificationsMessages = {
         prepared: 'แมตช์ {{matchCode}}: ยืนยันรายชื่อผู้เล่นตัวจริงแล้ว',
         started: 'แมตช์ {{matchCode}} เริ่มแล้ว',
         completed: 'แมตช์ {{matchCode}} จบแล้ว ({{teamAScore}} – {{teamBScore}})',
+        startedSides: 'แมตช์ {{matchCode}} ({{teamAName}} vs {{teamBName}}) เริ่มแล้ว · เกมที่ 1 – น้ำเงิน: {{blueTeamName}}, แดง: {{redTeamName}}',
+        completedTeams: 'แมตช์ {{matchCode}} จบแล้ว: {{teamAName}} {{teamAScore}} – {{teamBScore}} {{teamBName}}',
       },
       game: {
         started: 'เกมที่ {{gameNumber}} เริ่มแล้ว',

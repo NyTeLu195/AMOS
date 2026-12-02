@@ -91,6 +91,16 @@ export const en = {
         resultEdited: 'Game {{gameNumber}}: the result was edited.',
         matchResultEdited: 'Match {{matchCode}}: the match result was edited.',
       },
+      sides: {
+        chosen: 'Game {{gameNumber}}: {{teamName}} chose {{side}} (unchanged) · Blue: {{blueTeamName}} – Red: {{redTeamName}}.',
+        changed: 'Game {{gameNumber}}: {{teamName}} switched to {{side}} · Blue: {{blueTeamName}} – Red: {{redTeamName}}.',
+        refereeChanged: 'Game {{gameNumber}}: sides changed by a referee adjustment · Blue: {{blueTeamName}} – Red: {{redTeamName}}.',
+      },
+      lineup: {
+        substituted: 'Game {{gameNumber}}: {{teamName}} substitution · {{details}}.',
+        substitutedReferee: 'Game {{gameNumber}}: {{teamName}} substitution by a referee adjustment · {{details}}.',
+        item: '{{position}}: {{playerIn}} in for {{playerOut}}',
+      },
       confirmation: {
         teamConfirmed: 'Game {{gameNumber}}: a team confirmed its lineup and side.',
         sideChanged: 'Game {{gameNumber}}: sides changed.',
@@ -109,6 +119,8 @@ export const en = {
         prepared: 'Match {{matchCode}}: starting lineup confirmed.',
         started: 'Match {{matchCode}} has started.',
         completed: 'Match {{matchCode}} completed ({{teamAScore}} – {{teamBScore}}).',
+        startedSides: 'Match {{matchCode}} ({{teamAName}} vs {{teamBName}}) has started · Game 1 – Blue: {{blueTeamName}}, Red: {{redTeamName}}.',
+        completedTeams: 'Match {{matchCode}} completed: {{teamAName}} {{teamAScore}} – {{teamBScore}} {{teamBName}}.',
       },
       game: {
         started: 'Game {{gameNumber}} has started.',

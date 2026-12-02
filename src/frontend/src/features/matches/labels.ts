@@ -118,6 +118,7 @@ export function useMatchLabels() {
       /** "Best of 3". */
       bestOfLong: (n: number) => t('matches.bestOfLong', { count: n }),
       gameNumber: (n: number) => t('matches.gameNumber', { number: n }),
+      attemptNumber: (n: number) => t('matches.attemptNumber', { number: n }),
     };
   }, [t]);
 }
