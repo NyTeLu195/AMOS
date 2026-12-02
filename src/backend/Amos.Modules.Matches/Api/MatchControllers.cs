@@ -54,6 +54,20 @@ public sealed class MatchesController(
     [RequirePermission(Permissions.MatchesSchedule)]
     public Task<MatchSummaryDto> Update(Guid id, [FromBody] UpdateScheduleRequest r, CancellationToken ct) => schedule.UpdateAsync(id, r.Match, r.Reason, ct);
 
+    /// <summary>Test support: what a reset would remove and what prevents it (ADR-040).</summary>
+    [HttpGet("{id:guid}/reset-preview")]
+    [RequirePermission(Permissions.MatchesReset)]
+    public Task<MatchResetPreview> ResetPreview(Guid id, [FromServices] MatchResetService reset, CancellationToken ct) => reset.PreviewAsync(id, ct);
+
+    /// <summary>Test support: returns the match to Scheduled (operational data removed, audited). Requires Matches:ResetEnabled.</summary>
+    [HttpPost("{id:guid}/reset")]
+    [RequirePermission(Permissions.MatchesReset)]
+    public async Task<IActionResult> Reset(Guid id, [FromBody] ResetMatchRequest r, [FromServices] MatchResetService reset, CancellationToken ct)
+    {
+        await reset.ResetAsync(id, r, ct);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/postpone")]
     [RequirePermission(Permissions.MatchesSchedule)]
     public async Task<IActionResult> Postpone(Guid id, [FromBody] ReasonRequest r, CancellationToken ct) { await schedule.PostponeAsync(id, r.Reason, ct); return NoContent(); }

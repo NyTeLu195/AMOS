@@ -36,6 +36,8 @@ services:
       # Standalone/Cloud only: a Local Server receives its accounts from the Cloud snapshot.
       Bootstrap__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       Swagger__Enabled: "${SWAGGER_ENABLED:-false}"
+      # Test support only (UAT): Referee Lead / Admin may return a match to Scheduled. Keep false in production.
+      Matches__ResetEnabled: "${MATCH_RESET_ENABLED:-false}"
       # Login / re-authentication attempts per minute per client IP (raise when many devices share one IP).
       RateLimiting__LoginPerMinute: "${RATE_LIMIT_LOGIN_PER_MINUTE:-10}"
       RateLimiting__ReauthenticationPerMinute: "${RATE_LIMIT_REAUTH_PER_MINUTE:-10}"

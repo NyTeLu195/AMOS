@@ -23,6 +23,7 @@ import {
   type MatchRosterPlayer,
 } from '@/features/matches';
 import { ConfirmationPanel } from './ConfirmationPanel';
+import { OpponentChangeNotices } from './OpponentChangeNotices';
 import { OverridePanel } from './OverridePanel';
 
 export interface TeamMatchRoomProps {
@@ -83,6 +84,8 @@ export function TeamMatchRoom({ snapshot, teamId, receivedAt, canAct, roster, ro
       <Scoreboard match={match} sides={sides} gameNumber={game?.gameNumber} forceStarted={snapshot.forceStarted} />
 
       {stateAlert && <Alert tone={stateAlert.tone}>{stateAlert.text}</Alert>}
+
+      <OpponentChangeNotices match={match} />
 
       <OverridePanel snapshot={snapshot} teamId={teamId} receivedAt={receivedAt} canAct={canAct} playerNames={names} />
       <ConfirmationPanel

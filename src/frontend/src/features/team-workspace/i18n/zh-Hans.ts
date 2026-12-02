@@ -22,6 +22,17 @@ export const zhHans: TeamWorkspaceMessages = {
       label: '账号密码',
       hint: '请再次输入战队账号密码以确认。',
     },
+    notices: {
+      sideTitle: '{{team}} 已变更第 {{game}} 局的阵营',
+      sideDetail: '{{team}} 使用{{side}} – 贵队使用{{ownSide}}。',
+      lineupTitle: '{{team}} 已为第 {{game}} 局换人',
+      lineupChange: '{{position}}：{{playerOut}} → {{playerIn}}',
+      lineupGeneric: '对手阵容已变更，请查看下方阵容。',
+      hint: '按“已收到信息”通知裁判贵队已知悉此变更。',
+      acknowledge: '已收到信息',
+      acknowledged: '已确认收到。',
+      opponent: '对手',
+    },
     room: {
       youAre: '本队：{{team}}',
       waitingStart: '比赛房间已打开，等待裁判开始比赛。',

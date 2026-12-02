@@ -124,8 +124,19 @@ public sealed class MatchAccess(
     }
 
     public async Task NotifyAsync(Match match, NotificationCategory category, NotificationSeverity severity, string messageKey, object? parameters,
-        bool obsAcknowledgement, bool includeTeams, CancellationToken ct)
+        bool obsAcknowledgement, bool includeTeams, CancellationToken ct, Guid? acknowledgingTeamId = null)
     {
+        if (acknowledgingTeamId is { } ackTeam)
+        {
+            // The opposing team must confirm it received the change (side / lineup), together with OBS.
+            var team = (await tournaments.GetTeamsAsync([ackTeam], ct)).GetValueOrDefault(ackTeam);
+            var ackRecipients = new List<Guid>(await notifications.ObsAccountsAsync(ct));
+            if (team?.AccountUserId is { } account) ackRecipients.Add(account);
+            if (ackRecipients.Count > 0)
+                await notifications.NotifyAsync(new NotificationDraft(category, severity, messageKey, parameters, ackRecipients.Distinct().ToList(),
+                    match.TournamentId, match.Id, true), ct);
+            return;
+        }
         var recipients = new List<Guid>(await notifications.ObsAccountsAsync(ct));
         if (includeTeams)
         {
@@ -148,6 +159,8 @@ public sealed class MatchAccess(
     }
 
     // ------------------------------------------------------------------ shared data helpers
+
+    public async Task<string?> TeamShortNameAsync(Guid teamId, CancellationToken ct) => (await tournaments.GetTeamAsync(teamId, ct))?.ShortName;
 
     public async Task<List<LineupEntry>> GameLineupAsync(Guid gameId, Guid teamId, CancellationToken ct) =>
         await db.Set<GameLineup>().Where(l => l.GameId == gameId && l.TeamId == teamId)

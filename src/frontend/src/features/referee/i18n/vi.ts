@@ -297,11 +297,11 @@ export const vi: RefereeMessages = {
       directEdit: 'Chỉnh sửa trực tiếp',
     },
     ack: {
-      title: 'Xác nhận của OBS',
+      title: 'Xác nhận đã nhận thông tin (OBS & đội)',
       pendingCount_one: '{{count}} chưa xác nhận',
       pendingCount_other: '{{count}} chưa xác nhận',
       allDone: 'Đã xác nhận đủ',
-      warning: 'Một số tài khoản OBS chưa xác nhận. Việc này không chặn trận đấu.',
+      warning: 'Một số tài khoản OBS hoặc đội chưa xác nhận. Việc này không chặn trận đấu.',
       none: 'Chưa có thông báo nào cần xác nhận.',
       nonePending: 'Mọi thông báo đã được xác nhận.',
       noObs: 'Không có tài khoản OBS',

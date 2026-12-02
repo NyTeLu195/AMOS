@@ -92,6 +92,8 @@ export const id: NotificationsMessages = {
       confirmation: {
         teamConfirmed: 'Game {{gameNumber}}: sebuah tim telah mengonfirmasi susunan pemain dan sisi.',
         sideChanged: 'Game {{gameNumber}}: sisi berubah.',
+        sideChangedBy: 'Game {{gameNumber}}: {{teamName}} mengganti sisi.',
+        substitutionBy: 'Game {{gameNumber}}: {{teamName}} melakukan pergantian pemain.',
         substitution: 'Game {{gameNumber}}: pergantian pemain dikonfirmasi.',
         timeout: 'Game {{gameNumber}}: waktu konfirmasi habis.',
       },

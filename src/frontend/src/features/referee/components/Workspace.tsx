@@ -12,6 +12,7 @@ import {
   GlobalBanPickPanel,
   LineupView,
   MatchEvents,
+  ResetMatchDialog,
   Scoreboard,
   currentAttempt,
   currentGame,
@@ -25,6 +26,7 @@ import {
   useLiveMatch,
   DataFreshnessBanner,
   useMatchLabels,
+  useMatchResetPreview,
   useMatchRosters,
   type Guid,
   type LiveGame,
@@ -43,7 +45,7 @@ import { PreparePanel } from './PreparePanel';
 import { RemakeDialog, SideDecisionDialog } from './RemakeDialog';
 import { AckMonitor, QuickActions } from './SidePanels';
 
-type DialogName = 'forceStart' | 'saveDraft' | 'endGame' | 'override' | 'sideDecision' | 'remake' | 'endMatch' | null;
+type DialogName = 'forceStart' | 'saveDraft' | 'endGame' | 'override' | 'sideDecision' | 'remake' | 'endMatch' | 'reset' | null;
 
 /** One match operated by the Referee: scoreboard header, stage area (prepare / room / draft / between games), right rail. */
 export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => void }) {
@@ -99,6 +101,9 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
     override: hasPermission(Permissions.MatchesOverride),
     remake: hasPermission(Permissions.MatchesRemake),
   };
+  // Test support (Matches.Reset): offered once the match left Scheduled, and only when the server enables it.
+  const resettable = hasPermission(Permissions.MatchesReset) && !!snapshot && snapshot.match.status !== 'Scheduled';
+  const resetPreview = useMatchResetPreview(matchId, { enabled: resettable });
 
   const start = useRefereeCommand(matchId, (args: { force: boolean; reason: string | null }) => matchesApi.start(matchId, args), 'referee.toast.started');
   const nextGame = useRefereeCommand(matchId, () => matchesApi.nextGame(matchId), 'referee.toast.nextGame');
@@ -147,13 +152,20 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
             {snapshot.settings && <Badge tone="info">{labels.validationMode(snapshot.settings.draftValidationMode)}</Badge>}
             {live.isFetching && <span className="subtle">{t('referee.syncing')}</span>}
           </div>
-          {game && (
-            <div className="row" style={{ gap: 6 }}>
-              <span className="subtle">{labels.gameNumber(game.gameNumber)}</span>
-              <GameStatusBadge status={game.status} />
-              {game.isDecidingGame && <Badge tone="warning">{t('matches.deciding')}</Badge>}
-            </div>
-          )}
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+            {game && (
+              <>
+                <span className="subtle">{labels.gameNumber(game.gameNumber)}</span>
+                <GameStatusBadge status={game.status} />
+                {game.isDecidingGame && <Badge tone="warning">{t('matches.deciding')}</Badge>}
+              </>
+            )}
+            {resettable && resetPreview.data?.enabled && (
+              <Button size="sm" variant="danger-ghost" icon="refresh" onClick={() => setDialog('reset')}>
+                {t('matches.reset.action')}
+              </Button>
+            )}
+          </div>
         </div>
         <Scoreboard match={m} sides={attempt ?? game} gameNumber={game?.gameNumber} forceStarted={snapshot.forceStarted} compact />
       </div>
@@ -277,6 +289,7 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
       {game && attempt && <RemakeDialog open={dialog === 'remake'} onClose={closeDialog} snapshot={snapshot} game={game} attempt={attempt} />}
       {game && <CreateOverrideDialog open={dialog === 'override'} onClose={closeDialog} snapshot={snapshot} game={game} gate={gates.createOverride} />}
       {game && <SideDecisionDialog open={dialog === 'sideDecision'} onClose={closeDialog} snapshot={snapshot} game={game} />}
+      <ResetMatchDialog open={dialog === 'reset'} match={{ id: m.id, code: m.code }} onClose={closeDialog} />
     </div>
   );
 }

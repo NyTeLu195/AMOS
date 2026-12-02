@@ -107,6 +107,7 @@ export const zhHans: AuditMessages = {
       Penalty: '处罚',
       Penalty_Revocation: '撤销处罚',
       Match_Completion: '比赛完成',
+      Match_Reset: '重置比赛（测试）',
       Ranking_Configuration: '排名配置',
       Ranking_Manual: '手动排名',
       Ranking_PointAdjustment: '调整积分',

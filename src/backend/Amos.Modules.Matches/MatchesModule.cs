@@ -21,6 +21,7 @@ public sealed class MatchesModule : IModule
         services.AddScoped<LiveSnapshotService>();
         services.AddScoped<ChangeRequestService>();
         services.AddScoped<MatchResultService>();
+        services.AddScoped<MatchResetService>();
         services.AddScoped<IMatchResultService>(sp => sp.GetRequiredService<MatchResultService>());
         services.AddScoped<IMatchRealtimeAccess, MatchRealtimeAccess>();
         services.AddScoped<IPeriodicWork, MatchTimerWork>();

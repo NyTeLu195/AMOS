@@ -94,6 +94,8 @@ export const en = {
       confirmation: {
         teamConfirmed: 'Game {{gameNumber}}: a team confirmed its lineup and side.',
         sideChanged: 'Game {{gameNumber}}: sides changed.',
+        sideChangedBy: 'Game {{gameNumber}}: {{teamName}} changed side.',
+        substitutionBy: 'Game {{gameNumber}}: {{teamName}} made a substitution.',
         substitution: 'Game {{gameNumber}}: substitution confirmed.',
         timeout: 'Game {{gameNumber}}: the confirmation window timed out.',
       },

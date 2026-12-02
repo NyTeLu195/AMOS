@@ -1,5 +1,16 @@
 # PROGRESS
 
+## 2026-12-02 (chiều) – Reset trận, đối thủ xác nhận đổi sân/người, sao lưu UAT
+
+| Hạng mục | Kết quả |
+|---|---|
+| Reset trận | Trưởng trọng tài/Admin đưa trận về "Scheduled" (giữ mã, đội, lịch, BO, cấu hình): xem trước dữ liệu sẽ xóa, lý do + gõ mã trận, Audit; chặn khi có kỷ luật hoặc nhánh đấu đã đi tiếp (ADR-040). Bật bằng `Matches:ResetEnabled` (`MATCH_RESET_ENABLED` trong Docker; UAT bật, mặc định tắt). Migration `GrantMatchResetPermission` |
+| Xác nhận của đối thủ | Đội đổi sân/thay người khi xác nhận giữa các ván → đội còn lại thấy khung cảnh báo nổi bật trong phòng thi đấu (bên sân mới, vị trí: người ra → người vào) và bấm "Đã nhận thông tin"; trọng tài xem trạng thái theo từng tài khoản (ADR-041). Migration `GrantTeamNotificationAcknowledge` |
+| Sao lưu UAT | `deploy/uat/uat-snapshot.ps1 save|restore|list`: backup database (COPY_ONLY, CHECKSUM) + tệp tải lên, lưu ở `.local/uat-backups/` |
+| Kiểm thử | E2E `smoke_match_reset.py` PASS; thể thức (chặn reset trận nhánh đã đi tiếp) PASS; luồng trận (đối thủ xác nhận đổi sân/thay người, trọng tài thấy trạng thái) PASS |
+
+---
+
 ## 2026-12-02 (chiều) – Global Ban/Pick dễ kiểm tra
 
 - Lỗi hiển thị: trận chưa "Chuẩn bị" hiện "Global Ban/Pick: Tắt" và không có tướng bị khóa (màn hình chỉ đọc cấu hình chốt lúc Prepare). Nay hiển thị cấu hình sẽ được chốt (Trận > Giai đoạn > Mùa > Mặc định, kèm tướng khóa theo giải), gắn nhãn "Dự kiến". Luật Draft trước đó vẫn đúng.

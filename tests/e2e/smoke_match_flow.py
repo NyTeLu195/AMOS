@@ -195,6 +195,26 @@ def main():
     check(live["confirmation"]["status"] == "Closed", "window closes when both confirmed (§26)")
     g2 = live["games"][-1]
     check(g2["blueTeamId"] == teams["teamb"]["id"], "team B on Blue side for game 2")
+
+    print("Opponent acknowledges side / lineup changes")
+    def pending_ack(api, key):
+        items = api.get("/api/notifications?page=1&pageSize=50")["items"]
+        return [n for n in items if n["matchId"] == match["id"] and n["messageKey"] == key and n["requiresAcknowledgement"] and not n["acknowledgedAt"]]
+    side_a = pending_ack(team_a, "notifications.confirmation.sideChanged")
+    check(len(side_a) == 1 and side_a[0]["parameters"]["teamId"] == teams["teamb"]["id"] and side_a[0]["parameters"]["side"] == "Blue",
+          "team A must acknowledge team B's side change")
+    check(not pending_ack(team_b, "notifications.confirmation.sideChanged"), "the team that changed side gets no acknowledgement request")
+    sub_b = pending_ack(team_b, "notifications.confirmation.substitution")
+    check(len(sub_b) == 1 and sub_b[0]["parameters"]["changes"][0]["position"] == "Support" and sub_b[0]["parameters"]["changes"][0]["playerIn"],
+          "team B must acknowledge team A's substitution (with the player change)")
+    team_a.post(f"/api/notifications/{side_a[0]['id']}/acknowledge", expect=204)
+    team_b.post(f"/api/notifications/{sub_b[0]['id']}/acknowledge", expect=204)
+    check(not pending_ack(team_a, "notifications.confirmation.sideChanged"), "team A acknowledgement recorded")
+    acks = ref.get(f"/api/notifications/acknowledgements?matchId={match['id']}")
+    side_status = [x for x in acks if x["notificationId"] == side_a[0]["id"]][0]
+    team_a_user = users["teama"]["id"]
+    check(any(r["userId"] == team_a_user and r["state"] == "Acknowledged" for r in side_status["recipients"]),
+          "referee sees the opposing team's acknowledgement")
     ref.post(f"/api/matches/{match['id']}/next-game", expect=200)
     live = ref.get(f"/api/matches/{match['id']}/live")
     check(live["substitutions"].get(teams["teama"]["id"]) == 1, "one substitution counted when game 2 starts (§24.1)")

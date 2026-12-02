@@ -23,6 +23,17 @@ export const en = {
       label: 'Account password',
       hint: 'Re-enter the team account password to confirm.',
     },
+    notices: {
+      sideTitle: '{{team}} changed side for game {{game}}',
+      sideDetail: '{{team}}: {{side}} – your team: {{ownSide}}.',
+      lineupTitle: '{{team}} made a substitution for game {{game}}',
+      lineupChange: '{{position}}: {{playerOut}} → {{playerIn}}',
+      lineupGeneric: 'The opponent\'s lineup changed, see the lineups below.',
+      hint: 'Press "Information received" to tell the referee your team is aware of the change.',
+      acknowledge: 'Information received',
+      acknowledged: 'Receipt confirmed.',
+      opponent: 'Opponent',
+    },
     room: {
       youAre: 'You: {{team}}',
       waitingStart: 'Match room is open. Waiting for the referee to start the match.',

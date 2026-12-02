@@ -107,6 +107,7 @@ export const th: AuditMessages = {
       Penalty: 'บทลงโทษ',
       Penalty_Revocation: 'เพิกถอนบทลงโทษ',
       Match_Completion: 'แมตช์เสร็จสิ้น',
+      Match_Reset: 'รีเซ็ตแมตช์ (ทดสอบ)',
       Ranking_Configuration: 'ตั้งค่าการจัดอันดับ',
       Ranking_Manual: 'จัดอันดับด้วยตนเอง',
       Ranking_PointAdjustment: 'ปรับคะแนนอันดับ',

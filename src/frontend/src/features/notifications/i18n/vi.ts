@@ -92,6 +92,8 @@ export const vi: NotificationsMessages = {
       confirmation: {
         teamConfirmed: 'Ván {{gameNumber}}: một đội đã xác nhận đội hình và bên sân.',
         sideChanged: 'Ván {{gameNumber}}: bên sân đã thay đổi.',
+        sideChangedBy: 'Ván {{gameNumber}}: {{teamName}} đã đổi bên sân.',
+        substitutionBy: 'Ván {{gameNumber}}: {{teamName}} đã thay người.',
         substitution: 'Ván {{gameNumber}}: đã xác nhận thay người.',
         timeout: 'Ván {{gameNumber}}: đã hết thời gian xác nhận.',
       },

@@ -514,6 +514,7 @@ export const id: Messages = {
     Matches_ViewLive: 'Lihat pertandingan langsung',
     Matches_ViewHistory: 'Lihat riwayat pertandingan',
     Matches_DirectEdit: 'Ubah data pertandingan secara langsung',
+    Matches_Reset: 'Reset pertandingan (dukungan pengujian)',
     Team_Participate: 'Berpartisipasi sebagai tim',
     Incidents_Manage: 'Kelola insiden',
     Violations_Record: 'Catat pelanggaran',

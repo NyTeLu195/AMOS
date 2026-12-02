@@ -301,11 +301,11 @@ export const en = {
       directEdit: 'Direct edit',
     },
     ack: {
-      title: 'OBS acknowledgements',
+      title: 'Acknowledgements (OBS & teams)',
       pendingCount_one: '{{count}} pending',
       pendingCount_other: '{{count}} pending',
       allDone: 'All acknowledged',
-      warning: 'Some OBS accounts have not acknowledged yet. This does not block the match.',
+      warning: 'Some OBS or team accounts have not acknowledged yet. This does not block the match.',
       none: 'No notification requires acknowledgement yet.',
       nonePending: 'Every notification has been acknowledged.',
       noObs: 'No OBS account',

@@ -19,6 +19,8 @@ import {
 } from '@/components/ui';
 import { useInvalidatingMutation } from '@/features/admin/api';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { stageKind } from '@/features/competition/overview/model';
+import { StageOverview } from '@/features/competition/overview/SeasonOverview';
 import { EntityImage } from '@/features/teams/components/shared';
 import { ApiError } from '@/lib/api/errors';
 import { Permissions } from '@/lib/auth/permissions';
@@ -28,7 +30,7 @@ import { useTournamentLabels } from '../labels';
 import type { GroupDto, GroupRequest, SeasonTeamDto, StageRequest } from '../types';
 import { SettingsLevelPanel } from './SettingsLevelPanel';
 
-type Tab = 'groups' | 'settings';
+type Tab = 'overview' | 'groups' | 'settings';
 
 export function StageDetailView() {
   const { tournamentId = '', seasonId = '', stageId = '' } = useParams();
@@ -38,7 +40,8 @@ export function StageDetailView() {
   const { hasPermission } = useAuth();
   const canManage = hasPermission(Permissions.TournamentsManage);
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get('tab') === 'settings' ? 'settings' : 'groups';
+  const canViewStandings = hasPermission(Permissions.StandingsView);
+  const canRunEngine = hasPermission(Permissions.CompetitionManage);
   const [editing, setEditing] = useState(false);
   const [creatingGroup, setCreatingGroup] = useState(false);
   const [editingGroup, setEditingGroup] = useState<GroupDto | null>(null);
@@ -48,8 +51,6 @@ export function StageDetailView() {
   const stages = useStages(seasonId);
   const groups = useGroups(stageId);
   const seasonTeams = useSeasonTeams(seasonId);
-  const seasonEffective = useEffectiveSettings(seasonId, undefined, tab === 'settings');
-  const stageEffective = useEffectiveSettings(seasonId, stageId, tab === 'settings');
 
   const stage = stages.data?.find((s) => s.id === stageId);
   const teamMap = useMemo(() => new Map((seasonTeams.data ?? []).map((x) => [x.teamId, x])), [seasonTeams.data]);
@@ -65,6 +66,18 @@ export function StageDetailView() {
     ({ groupId, teamIds, reason }: { groupId: string; teamIds: string[]; reason: string }) => tournamentsApi.setGroupTeams(groupId, teamIds, reason),
     [tournamentKeys.groups(stageId)],
   );
+
+  // Manual groups only make sense for group / round-robin (or untyped) stages; Swiss pairs by record and a bracket
+  // seeds its own slots. A Swiss / bracket stage still shows groups that already exist.
+  const kind = stageKind(stage?.type);
+  const showGroups = kind === 'groups' || kind === 'rounds' || (groups.data?.length ?? 0) > 0;
+  const tabIds: Tab[] = [...(canViewStandings ? (['overview'] as const) : []), ...(showGroups ? (['groups'] as const) : []), 'settings'];
+  const requestedTab = params.get('tab') as Tab | null;
+  const tab: Tab = requestedTab && tabIds.includes(requestedTab) ? requestedTab : tabIds[0]!;
+  const scopeQuery = `tournament=${tournamentId}&season=${seasonId}&stage=${stageId}`;
+  const seasonEffective = useEffectiveSettings(seasonId, undefined, tab === 'settings');
+  const stageEffective = useEffectiveSettings(seasonId, stageId, tab === 'settings');
+  const engineTool = kind === 'swiss' ? 'swiss' : kind === 'bracket' ? 'bracket' : kind === 'groups' ? 'roundRobin' : null;
 
   if (stages.isLoading) return <LoadingState />;
   if (stages.error) return <ErrorState error={stages.error} onRetry={() => void stages.refetch()} />;
@@ -103,13 +116,26 @@ export function StageDetailView() {
         }
       />
       <Tabs
-        items={[
-          { id: 'groups', label: t('tournaments.stages.tabs.groups') },
-          { id: 'settings', label: t('tournaments.stages.tabs.settings') },
-        ]}
+        items={tabIds.map((id) => ({ id, label: t(`tournaments.stages.tabs.${id}`) }))}
         value={tab}
-        onChange={(id) => setParams(id === 'groups' ? {} : { tab: id }, { replace: true })}
+        onChange={(id) => setParams(id === tabIds[0] ? {} : { tab: id }, { replace: true })}
       />
+
+      {tab === 'overview' && (
+        <div className="stack">
+          <div className="row">
+            {canRunEngine && engineTool && (
+              <Link className="btn btn--primary btn--sm" to={`/competition?${scopeQuery}&tool=${engineTool}`}>
+                {t(`tournaments.stages.engine.${engineTool}`)}
+              </Link>
+            )}
+            <Link className="btn btn--secondary btn--sm" to={`/standings?${scopeQuery}`}>
+              {t('tournaments.stages.engine.standings')}
+            </Link>
+          </div>
+          <StageOverview seasonId={seasonId} stageId={stageId} />
+        </div>
+      )}
 
       {tab === 'groups' && (
         <Card

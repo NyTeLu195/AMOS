@@ -157,8 +157,15 @@ export const vi: TournamentsMessages = {
       open: 'Mở',
       orderN: 'Thứ tự {{order}}',
       tabs: {
+        overview: 'Tổng quan',
         groups: 'Bảng đấu',
         settings: 'Cấu hình',
+      },
+      engine: {
+        swiss: 'Swiss: bắt cặp vòng tiếp theo',
+        bracket: 'Nhánh đấu: tạo / xếp hạt giống',
+        roundRobin: 'Vòng tròn: tạo lịch',
+        standings: 'Bảng xếp hạng',
       },
     },
     groups: {

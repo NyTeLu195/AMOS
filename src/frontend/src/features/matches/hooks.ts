@@ -37,6 +37,9 @@ export const matchKeys = {
   rosters: (id: Guid) => ['matches', 'rosters', id] as const,
   overrides: (id: Guid) => ['matches', 'overrides', id] as const,
   heroCatalog: ['matches', 'hero-catalog'] as const,
+  resetPreview: (id: Guid) => ['matches', 'reset-preview', id] as const,
+  /** Whether the server offers the test-support reset (Matches:ResetEnabled), probed once from any match. */
+  resetEnabled: ['matches', 'reset-enabled'] as const,
 };
 
 /** Every query that depends on one match (live snapshot, summary, connections, overrides) + schedule lists. */
@@ -354,6 +357,58 @@ export function useMatchCommand<TArgs, TResult>(matchId: Guid | null | undefined
       }
       await Promise.all(matchQueryRoots(matchId).map((queryKey) => queryClient.invalidateQueries({ queryKey })));
     },
+  });
+}
+
+// ------------------------------------------------------------------ Match reset (test support)
+
+/**
+ * GET /api/matches/{id}/reset-preview (Matches.Reset). Cheap; callers enable it only for users holding the permission.
+ * `enabled === false` in the result means the server has the feature switched off: hide the action.
+ */
+export function useMatchResetPreview(matchId: Guid | null | undefined, options: { enabled?: boolean; refetchOnMount?: boolean | 'always' } = {}) {
+  return useQuery({
+    queryKey: matchKeys.resetPreview(matchId ?? ''),
+    queryFn: () => matchesApi.resetPreview(matchId!),
+    enabled: !!matchId && (options.enabled ?? true),
+    refetchOnMount: options.refetchOnMount ?? true,
+    retry: retryUnlessDenied,
+  });
+}
+
+/**
+ * Whether the reset feature is switched on server-side, probed with the preview of `probeMatchId` (any match the
+ * caller can see) and cached for the session: the flag is configuration, not per match. Undefined while unknown.
+ */
+export function useMatchResetEnabled(probeMatchId: Guid | null | undefined, allowed: boolean): boolean {
+  const query = useQuery({
+    queryKey: matchKeys.resetEnabled,
+    queryFn: async () => (await matchesApi.resetPreview(probeMatchId!)).enabled,
+    enabled: allowed && !!probeMatchId,
+    staleTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
+    retry: retryUnlessDenied,
+  });
+  return allowed && query.data === true;
+}
+
+/**
+ * POST /api/matches/{id}/reset. On success the match is Scheduled again: every match query (live snapshot, summary,
+ * schedule lists, season overview, current match, previews) and the competition data (standings, brackets) are
+ * invalidated. Failures (blocked / mismatch) refresh the preview so the dialog shows the current issues.
+ */
+export function useResetMatch(matchId: Guid) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { reason: string; confirmationCode: string }) => matchesApi.reset(matchId, body),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: matchKeys.all }),
+        // competitionKeys.all (standings, publications, brackets) — literal to avoid a matches → competition import.
+        queryClient.invalidateQueries({ queryKey: ['competition'] }),
+      ]);
+    },
+    onError: () => void queryClient.invalidateQueries({ queryKey: matchKeys.resetPreview(matchId) }),
   });
 }
 

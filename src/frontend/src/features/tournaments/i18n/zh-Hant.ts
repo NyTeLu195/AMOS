@@ -157,8 +157,15 @@ export const zhHant: TournamentsMessages = {
       open: '開啟',
       orderN: '順序 {{order}}',
       tabs: {
+        overview: '總覽',
         groups: '小組',
         settings: '設定',
+      },
+      engine: {
+        swiss: '瑞士輪：配對下一輪',
+        bracket: '賽程樹：建立 / 種子排序',
+        roundRobin: '循環賽：產生賽程',
+        standings: '積分榜',
       },
     },
     groups: {

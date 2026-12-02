@@ -107,6 +107,7 @@ export const id: AuditMessages = {
       Penalty: 'Sanksi',
       Penalty_Revocation: 'Pencabutan sanksi',
       Match_Completion: 'Pertandingan selesai',
+      Match_Reset: 'Reset pertandingan (uji)',
       Ranking_Configuration: 'Konfigurasi peringkat',
       Ranking_Manual: 'Peringkat manual',
       Ranking_PointAdjustment: 'Penyesuaian poin peringkat',

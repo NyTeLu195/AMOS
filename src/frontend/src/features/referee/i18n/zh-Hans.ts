@@ -297,11 +297,11 @@ export const zhHans: RefereeMessages = {
       directEdit: '直接修改',
     },
     ack: {
-      title: 'OBS 确认回执',
+      title: '确认回执（OBS 与队伍）',
       pendingCount_one: '{{count}} 项待确认',
       pendingCount_other: '{{count}} 项待确认',
       allDone: '全部已确认',
-      warning: '部分 OBS 账号尚未确认，但不影响比赛进行。',
+      warning: '部分 OBS 或队伍账号尚未确认，但不影响比赛进行。',
       none: '暂无需要确认的通知。',
       nonePending: '所有通知均已确认。',
       noObs: '没有 OBS 账号',

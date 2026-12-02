@@ -24,5 +24,6 @@ public sealed class DisciplineModule : IModule
         services.AddScoped<IRankingPenaltySource>(sp => sp.GetRequiredService<PenaltyEffects>());
         services.AddScoped<IChangeRequestHandler, PenaltyEditChangeHandler>();
         services.AddScoped<IPeriodicWork, PenaltyExpiryWork>();
+        services.AddScoped<Amos.Modules.Matches.Application.IMatchResetGuard, DisciplineMatchResetGuard>();
     }
 }

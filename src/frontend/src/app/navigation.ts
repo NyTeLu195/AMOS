@@ -49,7 +49,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   { key: 'refereeWorkspace', path: '/referee', icon: 'whistle', section: 'workspace', requirement: { anyOf: [P.MatchesOperate] } },
   { key: 'teamWorkspace', path: '/team', icon: 'flag', section: 'workspace', requirement: { anyOf: [P.TeamParticipate] } },
-  { key: 'obsWorkspace', path: '/obs', icon: 'broadcast', section: 'workspace', requirement: { anyOf: [P.MatchesViewLive, P.NotificationsAcknowledge] } },
+  { key: 'obsWorkspace', path: '/obs', icon: 'broadcast', section: 'workspace', requirement: { anyOf: [P.MatchesViewLive] } },
   { key: 'schedule', path: '/schedule', icon: 'calendar', section: 'workspace', requirement: { anyOf: [P.MatchesViewSchedule] } },
 
   { key: 'tournaments', path: '/tournaments', icon: 'trophy', section: 'competition', requirement: { anyOf: [P.TournamentsView, P.TournamentsManage] } },

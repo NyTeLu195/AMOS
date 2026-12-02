@@ -144,6 +144,11 @@ def main():
     check("GF" in ms and ms["GF"]["status"] == "Completed", f"bracket played to the Grand Final ({len(ms)} matches)")
     check(ms.get("GF", {}).get("winnerTeamId") == teams[0], "strongest team wins the Grand Final")
 
+    pv = admin.get(f"/api/matches/{ms['UB-R1-M1']['id']}/reset-preview")
+    if pv["enabled"]:
+        check(any(i["code"] == "MATCH_RESET_BRACKET_PROGRESSED" and i["blocking"] for i in pv["issues"]),
+              "reset of a bracket match whose result created a later match is refused")
+
     print("Global Ban/Pick and disabled hero settings")
     sw_match = admin.get(f"/api/matches?seasonId={s['id']}&stageId={swiss['id']}&pageSize=100")["items"]
     check(all(m["bestOf"] in (3, 5) for m in sw_match), "Swiss matches are BO3 or BO5 only")

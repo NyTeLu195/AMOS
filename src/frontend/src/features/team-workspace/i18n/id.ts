@@ -22,6 +22,17 @@ export const id: TeamWorkspaceMessages = {
       label: 'Kata sandi akun',
       hint: 'Masukkan kembali kata sandi akun tim untuk konfirmasi.',
     },
+    notices: {
+      sideTitle: '{{team}} mengganti sisi untuk game {{game}}',
+      sideDetail: '{{team}} bermain di {{side}} – tim Anda di {{ownSide}}.',
+      lineupTitle: '{{team}} melakukan pergantian pemain untuk game {{game}}',
+      lineupChange: '{{position}}: {{playerOut}} → {{playerIn}}',
+      lineupGeneric: 'Susunan pemain lawan berubah, lihat susunan di bawah.',
+      hint: 'Tekan "Informasi diterima" untuk memberi tahu wasit bahwa tim Anda mengetahui perubahan ini.',
+      acknowledge: 'Informasi diterima',
+      acknowledged: 'Penerimaan dikonfirmasi.',
+      opponent: 'Lawan',
+    },
     room: {
       youAre: 'Tim Anda: {{team}}',
       waitingStart: 'Ruang pertandingan sudah dibuka. Menunggu wasit memulai pertandingan.',

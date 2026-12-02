@@ -48,6 +48,8 @@ public static class Permissions
     public const string MatchesViewHistory = "Matches.ViewHistory";
     public const string MatchesDirectEdit = "Matches.DirectEdit";
     public const string TeamParticipate = "Team.Participate";
+    /// <summary>Test support: return a match to Scheduled (only when Matches:ResetEnabled is true).</summary>
+    public const string MatchesReset = "Matches.Reset";
 
     // Discipline
     public const string IncidentsManage = "Incidents.Manage";
@@ -94,7 +96,7 @@ public static class Permissions
         HeroesManageAvailability, MatchesSchedule, MatchesCreateTieBreak, MatchesDirectEdit, PenaltiesManage,
         ChangeRequestsReview, StandingsConfigureRankingPoints, StandingsConfigureTieBreaker, StandingsManualRank,
         StandingsAdjustPoints, StandingsPublish, StandingsRestoreAutomaticRank, StandingsManageQualification,
-        CompetitionManage, DevicesManage, SessionsView, SessionsForceLogout, AuditView,
+        CompetitionManage, DevicesManage, SessionsView, SessionsForceLogout, AuditView, MatchesReset,
     ];
 
     private static readonly string[] AdminExtra =
@@ -105,7 +107,7 @@ public static class Permissions
 
     public static IReadOnlyDictionary<string, string[]> DefaultRolePermissions { get; } = new Dictionary<string, string[]>
     {
-        [Roles.Team] = [TeamParticipate, HeroesView],
+        [Roles.Team] = [TeamParticipate, HeroesView, NotificationsAcknowledge],
         [Roles.Obs] = [MatchesViewLive, MatchesViewHistory, MatchesViewSchedule, StandingsView, HeroesView, NotificationsAcknowledge, TournamentsView],
         [Roles.Referee] = RefereePermissions,
         [Roles.RefereeLead] = RefereePermissions.Concat(RefereeLeadExtra).Distinct().ToArray(),

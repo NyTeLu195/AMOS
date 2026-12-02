@@ -514,6 +514,7 @@ export const zhHant: Messages = {
     Matches_ViewLive: '檢視即時對戰',
     Matches_ViewHistory: '檢視對戰紀錄',
     Matches_DirectEdit: '直接編輯對戰資料',
+    Matches_Reset: '重置對戰（測試支援）',
     Team_Participate: '以隊伍身分參賽',
     Incidents_Manage: '管理事件',
     Violations_Record: '記錄違規',

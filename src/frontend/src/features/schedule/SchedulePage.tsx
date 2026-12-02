@@ -21,6 +21,7 @@ import {
   EDITABLE_MATCH_STATUSES,
   MATCH_STATUSES,
   MatchStatusBadge,
+  ResetMatchDialog,
   ResultTypeBadge,
   TeamLogo,
   asUtc,
@@ -28,6 +29,7 @@ import {
   matchesApi,
   useMatchCommand,
   useMatchLabels,
+  useMatchResetEnabled,
   useMatches,
   type MatchListFilter,
   type MatchStatus,
@@ -48,11 +50,13 @@ type Dialog =
   | { kind: 'create' }
   | { kind: 'edit'; match: MatchSummaryDto }
   | { kind: 'postpone'; match: MatchSummaryDto }
-  | { kind: 'cancel'; match: MatchSummaryDto };
+  | { kind: 'cancel'; match: MatchSummaryDto }
+  | { kind: 'reset'; match: MatchSummaryDto };
 
 /**
  * Match schedule (§9). Everyone with Matches.ViewSchedule sees the filtered list; Matches.Schedule (Referee Lead /
  * Admin) can create, edit (Scheduled / Postponed only), postpone and cancel. Rows open the Referee or OBS workspace.
+ * Matches.Reset (test support, server switch Matches:ResetEnabled) adds "Reset (test)" on matches that left Scheduled.
  */
 export default function SchedulePage() {
   const { t } = useTranslation();
@@ -97,6 +101,8 @@ export default function SchedulePage() {
     [params],
   );
   const query = useMatches(filter);
+  // The reset switch is server configuration: probed once with the preview of any listed match.
+  const canReset = useMatchResetEnabled(query.data?.items[0]?.id, hasPermission(Permissions.MatchesReset));
 
   const tournaments = useTournaments();
   const seasons = useSeasons(canLookup ? filter.tournamentId : undefined);
@@ -246,6 +252,17 @@ export default function SchedulePage() {
             {canSchedule && editable && (
               <Button size="sm" variant="danger-ghost" icon="x" onClick={() => setDialog({ kind: 'cancel', match: m })}>
                 {t('schedule.actions.cancel')}
+              </Button>
+            )}
+            {canReset && m.status !== 'Scheduled' && (
+              <Button
+                size="sm"
+                variant="danger-ghost"
+                icon="refresh"
+                title={t('matches.reset.action')}
+                onClick={() => setDialog({ kind: 'reset', match: m })}
+              >
+                {t('matches.reset.actionShort')}
               </Button>
             )}
           </div>
@@ -410,6 +427,8 @@ export default function SchedulePage() {
           }
         }}
       />
+
+      <ResetMatchDialog open={d?.kind === 'reset'} match={d?.kind === 'reset' ? d.match : null} onClose={() => setDialog(null)} />
     </div>
   );
 }

@@ -516,6 +516,7 @@ export const en = {
     Matches_ViewLive: 'View live matches',
     Matches_ViewHistory: 'View match history',
     Matches_DirectEdit: 'Directly edit match data',
+    Matches_Reset: 'Reset matches (test support)',
     Team_Participate: 'Participate as a team',
     Incidents_Manage: 'Manage incidents',
     Violations_Record: 'Record violations',

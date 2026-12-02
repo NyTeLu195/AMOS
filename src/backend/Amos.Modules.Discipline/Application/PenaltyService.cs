@@ -440,3 +440,17 @@ public sealed class PenaltyExpiryWork(AmosDbContext db, IClock clock) : IPeriodi
             .ExecuteUpdateAsync(u => u.SetProperty(p => p.Status, PenaltyStatus.Expired), ct);
     }
 }
+
+/// <summary>Match reset (test support) is refused while discipline records reference the match: they are never removed implicitly.</summary>
+public sealed class DisciplineMatchResetGuard(AmosDbContext db) : Amos.Modules.Matches.Application.IMatchResetGuard
+{
+    public async Task<IReadOnlyList<Amos.Modules.Matches.Application.MatchResetIssue>> CheckAsync(Match match, CancellationToken ct)
+    {
+        var incidents = await db.Set<Incident>().CountAsync(x => x.MatchId == match.Id, ct);
+        var violations = await db.Set<Violation>().CountAsync(x => x.MatchId == match.Id, ct);
+        var penalties = await db.Set<Penalty>().CountAsync(x => x.MatchId == match.Id, ct);
+        if (incidents + violations + penalties == 0) return [];
+        return [new Amos.Modules.Matches.Application.MatchResetIssue(MatchErrors.ResetHasDiscipline, true,
+            new Dictionary<string, object?> { ["incidents"] = incidents, ["violations"] = violations, ["penalties"] = penalties })];
+    }
+}

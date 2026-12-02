@@ -34,6 +34,19 @@ Tài liệu dành cho người kiểm thử nghiệp vụ (Admin, Trưởng tr�
    (`LocalSubnet` = chỉ máy cùng dải mạng, không mở ra Internet; không cần port forwarding trên router).
 5. Xem log: `docker compose -p amos-uat -f deploy/docker-compose.local.yml logs -f backend`
 6. Dừng: `... down` (giữ dữ liệu) · Làm lại từ đầu: `... down -v` rồi bước 1–2 (**xóa toàn bộ dữ liệu UAT**).
+7. **Sao lưu / khôi phục** – test thật trên một trận rồi trả mọi thứ về như cũ (kể cả mã trận):
+   - Trước khi test: `powershell -ExecutionPolicy Bypass -File deploy\uat\uat-snapshot.ps1 save -Name truoc-test`
+   - Sau khi test: `powershell -ExecutionPolicy Bypass -File deploy\uat\uat-snapshot.ps1 restore -Name truoc-test`
+   - Danh sách: `powershell -ExecutionPolicy Bypass -File deploy\uat\uat-snapshot.ps1 list` (lưu tại `.local\uat-backups\`, không đưa lên Git).
+   - Sao lưu gồm database và toàn bộ file (logo, ảnh tướng, bằng chứng). Khôi phục xóa **mọi thứ** phát sinh sau thời
+     điểm sao lưu (trận, Ban/Pick, kỷ luật, audit log, tài khoản/thiết bị mới); mọi người phải đăng nhập lại; backend
+     dừng khoảng 10–20 giây.
+   - Bản `baseline` (2/12 11:39): UAT sau khi nạp AIC 2026, logo và ban huấn luyện.
+8. **Reset một trận** (nhanh hơn khôi phục, chỉ ảnh hưởng trận đó) – Trưởng trọng tài hoặc Admin: Lịch thi đấu hoặc Bàn
+   trọng tài → trận → **Reset trận** → xem danh sách dữ liệu sẽ xóa → nhập lý do và gõ lại mã trận (ví dụ `AIC26-M001`).
+   Trận về "Đã lên lịch", 0–0, giữ mã/đội/lịch/BO/cấu hình; chuẩn bị và chơi lại được ngay. Không reset được khi trận đã
+   có sự cố/vi phạm/xử phạt, hoặc trận nhánh đấu đã đưa đội sang trận sau (reset trận sau trước). Chỉ bật trên UAT
+   (`MATCH_RESET_ENABLED=true` trong `deploy/.env.uat`); mỗi lần reset ghi Audit Log `Match.Reset`.
 
 ## 3. Kịch bản
 
@@ -98,6 +111,13 @@ Cần 4 người/máy: Trọng tài (`ref1…`), Đội PHX, Đội TGR (đã đ
 3. Thử xác nhận với mật khẩu sai.
 - Mong đợi: đồng hồ đếm ngược hiển thị như nhau ở mọi máy; đội kia không thấy lựa chọn chưa xác nhận của đối thủ; mật khẩu
   sai bị từ chối; khi cả hai xác nhận, Game 2 sẵn sàng với bên/đội hình mới.
+
+**UAT-10b – Đối thủ xác nhận đã nhận thông tin**
+1. Ở UAT-10, đội thua đổi bên sân và/hoặc một đội thay người rồi xác nhận.
+- Mong đợi: máy của **đội còn lại** hiện khung cảnh báo màu vàng ở đầu phòng thi đấu ("TGR đã đổi bên sân cho ván 2 – TGR
+  chơi Bên Xanh, đội bạn chơi Bên Đỏ" / "PHX đã thay người cho ván 2 – Trợ thủ: A → B") với nút **Đã nhận thông tin**;
+  bấm xong khung biến mất trên mọi máy của đội đó. OBS cũng nhận thông báo cần xác nhận. Trọng tài: khung "Xác nhận đã
+  nhận thông tin (OBS & đội)" hiển thị từng tài khoản đã/chưa xác nhận. Đội tự đổi thì không nhận yêu cầu xác nhận.
 
 **UAT-11 – Global Ban/Pick**
 1. Ở Game 2, thử cho PHX chọn lại tướng PHX đã chọn ở Game 1.

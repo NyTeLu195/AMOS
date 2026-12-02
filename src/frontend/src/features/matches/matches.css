@@ -786,3 +786,54 @@ button.draft-slot:hover {
 .data-freshness--prominent .alert {
   font-size: var(--fs-lg);
 }
+
+/* ------------------------------------------------------------------ Match reset dialog (test support) */
+.match-reset__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.match-reset__heading {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.match-reset__counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
+.match-reset__count {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+}
+
+.match-reset__count dt {
+  font-size: var(--fs-sm);
+}
+
+.match-reset__count dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.match-reset__count--some {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-text);
+}
+
+.match-reset__issues {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}

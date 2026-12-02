@@ -514,6 +514,7 @@ export const vi: Messages = {
     Matches_ViewLive: 'Xem trận đấu trực tiếp',
     Matches_ViewHistory: 'Xem lịch sử trận đấu',
     Matches_DirectEdit: 'Sửa trực tiếp dữ liệu trận đấu',
+    Matches_Reset: 'Đặt lại trận đấu (hỗ trợ kiểm thử)',
     Team_Participate: 'Tham gia với tư cách đội tuyển',
     Incidents_Manage: 'Quản lý sự cố',
     Violations_Record: 'Ghi nhận vi phạm',

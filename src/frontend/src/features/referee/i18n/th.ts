@@ -297,11 +297,11 @@ export const th: RefereeMessages = {
       directEdit: 'แก้ไขโดยตรง',
     },
     ack: {
-      title: 'การรับทราบของ OBS',
+      title: 'การรับทราบ (OBS และทีม)',
       pendingCount_one: 'รอ {{count}}',
       pendingCount_other: 'รอ {{count}}',
       allDone: 'รับทราบครบแล้ว',
-      warning: 'บางบัญชี OBS ยังไม่รับทราบ ไม่ได้ขัดขวางการแข่งขัน',
+      warning: 'บางบัญชี OBS หรือทีมยังไม่รับทราบ ไม่ได้ขัดขวางการแข่งขัน',
       none: 'ยังไม่มีการแจ้งเตือนที่ต้องรับทราบ',
       nonePending: 'การแจ้งเตือนทั้งหมดได้รับการรับทราบแล้ว',
       noObs: 'ไม่มีบัญชี OBS',

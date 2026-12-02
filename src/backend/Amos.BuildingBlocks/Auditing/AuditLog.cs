@@ -117,6 +117,7 @@ public static class AuditActions
     public const string RosterModification = "Roster.Modification";
     public const string PlayerTransfer = "Player.Transfer";
     public const string MatchScheduling = "Match.Scheduling";
+    public const string MatchReset = "Match.Reset";
     public const string ManualScheduling = "Match.ManualScheduling";
     public const string MatchPreparation = "Match.Preparation";
     public const string MatchStart = "Match.Start";

@@ -45,6 +45,9 @@ function enumFor(group: string, param: string): string | null {
 function variant(relative: string, params: NotificationParams): string {
   // MatchResultService revokes a match-loss result with {matchCode}; PenaltyService revokes a penalty with {type}.
   if (relative === 'penalty.revoked' && params.matchCode !== undefined && params.type === undefined) return 'penalty.revokedResult';
+  // Side / lineup changes carry the team name since the opposing team acknowledges them.
+  if ((relative === 'confirmation.sideChanged' || relative === 'confirmation.substitution') && typeof params.teamName === 'string' && params.teamName)
+    return `${relative}By`;
   return relative;
 }
 

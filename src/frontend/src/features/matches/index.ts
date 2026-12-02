@@ -82,3 +82,4 @@ export { Countdown, type CountdownProps } from './components/Countdown';
 export { DataFreshnessBanner, type DataFreshnessBannerProps } from './components/DataFreshness';
 export { GameResultsTable, type GameResultsTableProps } from './components/GameResultsTable';
 export { ConnectionPanel, type ConnectionPanelProps } from './components/ConnectionPanel';
+export { ResetMatchDialog, type ResetMatchDialogProps } from './components/ResetMatchDialog';

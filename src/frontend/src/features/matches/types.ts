@@ -865,3 +865,49 @@ export interface HeroInfo {
   avatarUrl: string | null;
   status: HeroStatus;
 }
+
+// ------------------------------------------------------------------ Match reset (test support, ADR-040)
+
+/** Issue codes reported by GET /api/matches/{id}/reset-preview (MatchErrors.Reset*). */
+export const MatchResetIssueCodes = {
+  HasDiscipline: 'MATCH_RESET_HAS_DISCIPLINE',
+  BracketProgressed: 'MATCH_RESET_BRACKET_PROGRESSED',
+  LaterSwissRound: 'MATCH_RESET_LATER_SWISS_ROUND',
+} as const;
+
+/** A reason that prevents (blocking) or should be acknowledged before (warning) a reset. */
+export interface MatchResetIssue {
+  code: string;
+  blocking: boolean;
+  /** HAS_DISCIPLINE: incidents / violations / penalties; BRACKET_PROGRESSED: nodes (codes); LATER_SWISS_ROUND: round. */
+  parameters?: Record<string, unknown> | null;
+}
+
+/** Operational rows a reset would delete. */
+export interface MatchResetCounts {
+  games: number;
+  attempts: number;
+  draftSlots: number;
+  confirmations: number;
+  overrides: number;
+  substitutions: number;
+  changeRequests: number;
+  statistics: number;
+}
+
+export interface MatchResetPreview {
+  /** Server configuration Matches:ResetEnabled; false → the action is not offered at all. */
+  enabled: boolean;
+  /** enabled and no blocking issue. */
+  canReset: boolean;
+  status: MatchStatus;
+  code: string;
+  counts: MatchResetCounts;
+  issues: MatchResetIssue[];
+}
+
+export interface ResetMatchRequest {
+  reason: string;
+  /** Must equal the match code (case-insensitive). */
+  confirmationCode: string;
+}

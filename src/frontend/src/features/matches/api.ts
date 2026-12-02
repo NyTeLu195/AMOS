@@ -9,6 +9,7 @@ import type {
   HeroDto,
   LiveSnapshot,
   MatchListFilter,
+  MatchResetPreview,
   MatchSummaryDto,
   MatchTeamRoster,
   OverrideDto,
@@ -17,6 +18,7 @@ import type {
   PrepareMatchRequest,
   RefereeAssistRequest,
   RemakeRequest,
+  ResetMatchRequest,
   ScheduleMatchRequest,
   ScreenshotUploadResponse,
   SetDraftSlotRequest,
@@ -71,6 +73,11 @@ export const matchesApi = {
   postpone: (id: Guid, reason: string, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/postpone`, { reason }, options),
   /** POST /api/matches/{id}/cancel — Scheduled / Postponed; reason mandatory. */
   cancel: (id: Guid, reason: string, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/cancel`, { reason }, options),
+
+  /** GET /api/matches/{id}/reset-preview — Matches.Reset (test support): what a reset removes and what blocks it. */
+  resetPreview: (id: Guid) => api.get<MatchResetPreview>(`/api/matches/${enc(id)}/reset-preview`),
+  /** POST /api/matches/{id}/reset — Matches.Reset + Matches:ResetEnabled; reason and typed match code mandatory → 204. */
+  reset: (id: Guid, body: ResetMatchRequest, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/reset`, body, options),
 
   // ---------------------------------------------------------------- Live
   /** GET /api/matches/{id}/live — authoritative, role-filtered snapshot. */

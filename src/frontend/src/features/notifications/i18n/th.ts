@@ -92,6 +92,8 @@ export const th: NotificationsMessages = {
       confirmation: {
         teamConfirmed: 'เกมที่ {{gameNumber}}: ทีมหนึ่งยืนยันรายชื่อผู้เล่นและฝั่งแล้ว',
         sideChanged: 'เกมที่ {{gameNumber}}: มีการเปลี่ยนฝั่ง',
+        sideChangedBy: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนฝั่ง',
+        substitutionBy: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนตัวผู้เล่น',
         substitution: 'เกมที่ {{gameNumber}}: ยืนยันการเปลี่ยนตัวแล้ว',
         timeout: 'เกมที่ {{gameNumber}}: หมดเวลายืนยัน',
       },

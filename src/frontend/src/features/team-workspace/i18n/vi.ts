@@ -22,6 +22,17 @@ export const vi: TeamWorkspaceMessages = {
       label: 'Mật khẩu tài khoản',
       hint: 'Nhập lại mật khẩu tài khoản đội để xác nhận.',
     },
+    notices: {
+      sideTitle: '{{team}} đã đổi bên sân cho ván {{game}}',
+      sideDetail: '{{team}} chơi {{side}} – đội bạn chơi {{ownSide}}.',
+      lineupTitle: '{{team}} đã thay người cho ván {{game}}',
+      lineupChange: '{{position}}: {{playerOut}} → {{playerIn}}',
+      lineupGeneric: 'Đội hình của đối thủ đã thay đổi, xem phần đội hình bên dưới.',
+      hint: 'Bấm "Đã nhận thông tin" để báo trọng tài đội bạn đã nắm được thay đổi.',
+      acknowledge: 'Đã nhận thông tin',
+      acknowledged: 'Đã xác nhận nhận thông tin.',
+      opponent: 'Đối thủ',
+    },
     room: {
       youAre: 'Đội bạn: {{team}}',
       waitingStart: 'Phòng thi đấu đã mở. Đang chờ trọng tài bắt đầu trận.',

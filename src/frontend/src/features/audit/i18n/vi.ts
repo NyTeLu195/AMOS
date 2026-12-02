@@ -107,6 +107,7 @@ export const vi: AuditMessages = {
       Penalty: 'Xử phạt',
       Penalty_Revocation: 'Thu hồi án phạt',
       Match_Completion: 'Hoàn tất trận đấu',
+      Match_Reset: 'Đặt lại trận đấu (kiểm thử)',
       Ranking_Configuration: 'Cấu hình xếp hạng',
       Ranking_Manual: 'Xếp hạng thủ công',
       Ranking_PointAdjustment: 'Điều chỉnh điểm xếp hạng',

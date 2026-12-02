@@ -7,6 +7,12 @@ namespace Amos.Modules.Matches.Domain;
 public static class MatchErrors
 {
     public const string MatchNotFound = "MATCH_NOT_FOUND";
+    public const string ResetDisabled = "MATCH_RESET_DISABLED";
+    public const string ResetConfirmationMismatch = "MATCH_RESET_CONFIRMATION_MISMATCH";
+    public const string ResetBlocked = "MATCH_RESET_BLOCKED";
+    public const string ResetHasDiscipline = "MATCH_RESET_HAS_DISCIPLINE";
+    public const string ResetBracketProgressed = "MATCH_RESET_BRACKET_PROGRESSED";
+    public const string ResetLaterSwissRound = "MATCH_RESET_LATER_SWISS_ROUND";
     public const string GameNotFound = "GAME_NOT_FOUND";
     public const string AttemptNotFound = "ATTEMPT_NOT_FOUND";
     public const string MatchCodeTaken = "MATCH_CODE_TAKEN";

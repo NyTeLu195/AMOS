@@ -127,3 +127,37 @@ function UnassignedPanel({ seasonId, matches, logos, teamRef }: { seasonId: stri
   const stage: StageDto = { id: UNASSIGNED_STAGE, seasonId, name: t('competition.overview.unassigned'), type: 'Default', order: 0, isDefault: false, settings: null };
   return <RoundsStagePanel seasonId={seasonId} stage={stage} matches={matches} defaultBestOf={effective ?? commonBestOf(matches)} logos={logos} teamRef={teamRef} />;
 }
+
+/**
+ * Overview of a single stage (stage page): the stage drawn in its format – Swiss rounds by record with W-L and
+ * advance / eliminate status, groups with standings, the elimination bracket, or rounds – with live results.
+ */
+export function StageOverview({ seasonId, stageId }: { seasonId: string; stageId: string }) {
+  const stagesQuery = useStages(seasonId);
+  const matchesQuery = useSeasonMatches(seasonId);
+  const teams = useSeasonTeamIndex(seasonId);
+  useOverviewRealtime(seasonId);
+
+  const matches = useMemo(() => (matchesQuery.data ?? []).filter((m) => m.stageId === stageId), [matchesQuery.data, stageId]);
+  const logos: TeamLogos = useMemo(() => ({ logo: (id: string) => teams.byId.get(id)?.logoPath }), [teams.byId]);
+  const teamRef = useCallback(
+    (id: string, name: string, logo: string | null): TeamRef => {
+      const team = teams.byId.get(id);
+      return team
+        ? { teamId: id, code: team.code, shortName: team.shortName, logoPath: team.logoPath ?? logo }
+        : { teamId: id, code: null, shortName: name || null, logoPath: logo };
+    },
+    [teams.byId],
+  );
+
+  const stage = stagesQuery.data?.find((s) => s.id === stageId);
+  if (stagesQuery.isLoading || matchesQuery.isLoading) return <LoadingState />;
+  if (stagesQuery.error) return <ErrorState error={stagesQuery.error} onRetry={() => void stagesQuery.refetch()} />;
+  if (matchesQuery.error && !matchesQuery.data) return <ErrorState error={matchesQuery.error} onRetry={() => void matchesQuery.refetch()} />;
+  if (!stage) return null;
+  return (
+    <div className="ov stack">
+      <StagePanel seasonId={seasonId} stage={stage} matches={matches} logos={logos} teamRef={teamRef} />
+    </div>
+  );
+}

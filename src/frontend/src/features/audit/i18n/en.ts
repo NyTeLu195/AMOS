@@ -109,6 +109,7 @@ export const en = {
       Penalty: 'Penalty',
       Penalty_Revocation: 'Penalty revocation',
       Match_Completion: 'Match completion',
+      Match_Reset: 'Match reset (test)',
       Ranking_Configuration: 'Ranking configuration',
       Ranking_Manual: 'Manual ranking',
       Ranking_PointAdjustment: 'Ranking point adjustment',

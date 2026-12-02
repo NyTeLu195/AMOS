@@ -158,8 +158,15 @@ export const en = {
       open: 'Open',
       orderN: 'Order {{order}}',
       tabs: {
+        overview: 'Overview',
         groups: 'Groups',
         settings: 'Configuration',
+      },
+      engine: {
+        swiss: 'Swiss: pair next round',
+        bracket: 'Bracket: create / seed',
+        roundRobin: 'Round robin: generate schedule',
+        standings: 'Standings',
       },
     },
     groups: {

@@ -157,8 +157,15 @@ export const th: TournamentsMessages = {
       open: 'เปิด',
       orderN: 'ลำดับ {{order}}',
       tabs: {
+        overview: 'ภาพรวม',
         groups: 'กลุ่ม',
         settings: 'การตั้งค่า',
+      },
+      engine: {
+        swiss: 'Swiss: จับคู่รอบถัดไป',
+        bracket: 'สายการแข่งขัน: สร้าง / จัดอันดับ',
+        roundRobin: 'พบกันหมด: สร้างตาราง',
+        standings: 'ตารางคะแนน',
       },
     },
     groups: {

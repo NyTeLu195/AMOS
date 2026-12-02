@@ -157,8 +157,15 @@ export const id: TournamentsMessages = {
       open: 'Buka',
       orderN: 'Urutan {{order}}',
       tabs: {
+        overview: 'Ringkasan',
         groups: 'Grup',
         settings: 'Konfigurasi',
+      },
+      engine: {
+        swiss: 'Swiss: pasangkan ronde berikutnya',
+        bracket: 'Bagan: buat / atur unggulan',
+        roundRobin: 'Round robin: buat jadwal',
+        standings: 'Klasemen',
       },
     },
     groups: {

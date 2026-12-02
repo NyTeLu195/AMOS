@@ -39,6 +39,8 @@ export const Permissions = {
   MatchesViewLive: 'Matches.ViewLive',
   MatchesViewHistory: 'Matches.ViewHistory',
   MatchesDirectEdit: 'Matches.DirectEdit',
+  /** Test support: return a match to Scheduled (only when the server enables Matches:ResetEnabled). */
+  MatchesReset: 'Matches.Reset',
   TeamParticipate: 'Team.Participate',
 
   IncidentsManage: 'Incidents.Manage',

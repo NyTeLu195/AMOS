@@ -92,6 +92,8 @@ export const zhHant: NotificationsMessages = {
       confirmation: {
         teamConfirmed: '第 {{gameNumber}} 局：一支隊伍已確認出賽名單與陣營。',
         sideChanged: '第 {{gameNumber}} 局：陣營已變更。',
+        sideChangedBy: '第 {{gameNumber}} 局：{{teamName}} 已變更陣營。',
+        substitutionBy: '第 {{gameNumber}} 局：{{teamName}} 已換人。',
         substitution: '第 {{gameNumber}} 局：換人已確認。',
         timeout: '第 {{gameNumber}} 局：確認時間已逾時。',
       },

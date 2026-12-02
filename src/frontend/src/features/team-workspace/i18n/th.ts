@@ -22,6 +22,17 @@ export const th: TeamWorkspaceMessages = {
       label: 'รหัสผ่านบัญชี',
       hint: 'กรอกรหัสผ่านบัญชีทีมอีกครั้งเพื่อยืนยัน',
     },
+    notices: {
+      sideTitle: '{{team}} เปลี่ยนฝั่งสำหรับเกม {{game}}',
+      sideDetail: '{{team}} เล่น{{side}} – ทีมของคุณเล่น{{ownSide}}',
+      lineupTitle: '{{team}} เปลี่ยนตัวผู้เล่นสำหรับเกม {{game}}',
+      lineupChange: '{{position}}: {{playerOut}} → {{playerIn}}',
+      lineupGeneric: 'รายชื่อผู้เล่นของคู่แข่งเปลี่ยนแปลง ดูรายชื่อด้านล่าง',
+      hint: 'กด "รับทราบข้อมูลแล้ว" เพื่อแจ้งกรรมการว่าทีมของคุณรับทราบการเปลี่ยนแปลง',
+      acknowledge: 'รับทราบข้อมูลแล้ว',
+      acknowledged: 'ยืนยันการรับทราบแล้ว',
+      opponent: 'คู่แข่ง',
+    },
     room: {
       youAre: 'ทีมของคุณ: {{team}}',
       waitingStart: 'ห้องแข่งขันเปิดแล้ว กำลังรอกรรมการเริ่มแมตช์',

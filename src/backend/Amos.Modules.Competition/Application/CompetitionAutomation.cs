@@ -110,3 +110,36 @@ public sealed class CompetitionSignalWork(
         await db.SaveChangesAsync(ct);
     }
 }
+
+/// <summary>
+/// Match reset (test support): refused when the match result already created a later bracket match; warns when later
+/// Swiss rounds were paired from its result.
+/// </summary>
+public sealed class CompetitionMatchResetGuard(AmosDbContext db) : IMatchResetGuard
+{
+    public async Task<IReadOnlyList<MatchResetIssue>> CheckAsync(Match match, CancellationToken ct)
+    {
+        var issues = new List<MatchResetIssue>();
+        var node = await db.Set<BracketNode>().AsNoTracking().FirstOrDefaultAsync(n => n.MatchId == match.Id, ct);
+        if (node is not null)
+        {
+            var next = new[] { node.WinnerToCode, node.LoserToCode }.Where(c => c is not null).ToList();
+            var later = await db.Set<BracketNode>().AsNoTracking()
+                .Where(n => n.StageId == node.StageId && next.Contains(n.Code) && n.MatchId != null).Select(n => n.Code).ToListAsync(ct);
+            if (later.Count > 0)
+                issues.Add(new MatchResetIssue(MatchErrors.ResetBracketProgressed, true, new Dictionary<string, object?> { ["nodes"] = later }));
+        }
+        if (match.StageId is { } stageId && match.Round is { } round && node is null &&
+            await db.Set<Stage>().AnyAsync(s => s.Id == stageId && s.Type == StageType.Swiss, ct))
+        {
+            // Pairings of later rounds were based on this result: reported (not blocking), with the latest paired round.
+            var latest = await db.Set<Match>()
+                .Where(m => m.StageId == stageId && m.Round > round && m.Kind == MatchKind.Regular && m.Status != MatchStatus.Cancelled)
+                .MaxAsync(m => m.Round, ct);
+            if (latest is not null)
+                issues.Add(new MatchResetIssue(MatchErrors.ResetLaterSwissRound, false,
+                    new Dictionary<string, object?> { ["round"] = round, ["latestRound"] = latest }));
+        }
+        return issues;
+    }
+}

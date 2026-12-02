@@ -297,11 +297,11 @@ export const id: RefereeMessages = {
       directEdit: 'Edit langsung',
     },
     ack: {
-      title: 'Konfirmasi baca OBS',
+      title: 'Konfirmasi baca (OBS & tim)',
       pendingCount_one: '{{count}} menunggu',
       pendingCount_other: '{{count}} menunggu',
       allDone: 'Semua sudah dikonfirmasi',
-      warning: 'Beberapa akun OBS belum mengonfirmasi. Ini tidak menghambat pertandingan.',
+      warning: 'Beberapa akun OBS atau tim belum mengonfirmasi. Ini tidak menghambat pertandingan.',
       none: 'Belum ada notifikasi yang memerlukan konfirmasi.',
       nonePending: 'Semua notifikasi sudah dikonfirmasi.',
       noObs: 'Tidak ada akun OBS',
