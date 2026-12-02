@@ -67,6 +67,17 @@ bootstrap Admin and run Hero Sync (needs Internet once). Run the e2e scripts aga
 See `docs/architecture/local-first-architecture.md` for the offline (LAN) operation model and Cloud
 synchronization (roles, check-out / check-in, conflicts, operations checklist).
 
+## UAT environment
+
+Separate Docker project on the LAN (port from `HTTP_PORT` in `deploy/.env.uat`, not committed):
+
+```powershell
+docker compose -p amos-uat -f deploy/docker-compose.local.yml --env-file deploy/.env.uat up -d --build
+python -I deploy/uat/seed_uat.py --base http://localhost --admin-user admin --admin-password <pw> --accounts-out .local/uat-accounts.md
+```
+
+Test scenarios for business testers: `docs/testing/uat-guide.md`.
+
 ## Cloud synchronization (development)
 
 `Sync:Role` selects `Standalone` (default), `Cloud` or `Local`. To try it on one machine:

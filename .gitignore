@@ -11,3 +11,5 @@ TestResults/
 deploy/.env
 __pycache__/
 *.pyc
+deploy/.env.*
+!deploy/.env.example

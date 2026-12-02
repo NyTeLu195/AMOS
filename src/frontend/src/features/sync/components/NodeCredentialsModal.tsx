@@ -2,17 +2,16 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button, Modal } from '@/components/ui';
 import type { NodeCredentialsDto } from '../types';
+import { copyText } from '@/lib/clipboard';
 
 function CopyBox({ value, label, multiline }: { value: string; label: string; multiline?: boolean }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
+    // Falls back for plain-HTTP LAN addresses; if refused the value stays selectable.
+    if (await copyText(value)) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard blocked: the value is selectable */
     }
   };
   return (

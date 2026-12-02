@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button, Modal } from '@/components/ui';
 import type { DeviceRegistrationResult } from '@/lib/api/types';
+import { copyText } from '@/lib/clipboard';
 
 /** Shows the device secret exactly once after registration (ADR-006). */
 export function DeviceSecretModal({ result, onClose }: { result: DeviceRegistrationResult | null; onClose: () => void }) {
@@ -10,12 +11,10 @@ export function DeviceSecretModal({ result, onClose }: { result: DeviceRegistrat
 
   const copy = async () => {
     if (!result) return;
-    try {
-      await navigator.clipboard.writeText(result.deviceSecret);
+    // Falls back for plain-HTTP LAN addresses; if refused the secret stays selectable.
+    if (await copyText(result.deviceSecret)) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard blocked: the secret is selectable */
     }
   };
 
