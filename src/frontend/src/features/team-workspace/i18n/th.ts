@@ -23,6 +23,9 @@ export const th: TeamWorkspaceMessages = {
       hint: 'กรอกรหัสผ่านบัญชีทีมอีกครั้งเพื่อยืนยัน',
     },
     notices: {
+      popupTitle: 'อัปเดตจากคู่แข่ง',
+      pendingBar: 'มีอัปเดตจากคู่แข่ง {{n}} รายการที่ต้องรับทราบ',
+      open: 'ดู',
       sideTitle: '{{team}} เปลี่ยนฝั่งสำหรับเกม {{game}}',
       sideKeptTitle: '{{team}} เลือกฝั่งเดิมสำหรับเกม {{game}}',
       sideDetail: '{{team}} เล่น{{side}} – ทีมของคุณเล่น{{ownSide}}',
@@ -34,6 +37,9 @@ export const th: TeamWorkspaceMessages = {
       opponent: 'คู่แข่ง',
     },
     room: {
+      lineups: 'รายชื่อผู้เล่นตัวจริง',
+      substitutedHint: 'ผู้เล่นที่ถูกไฮไลต์คือผู้ที่เปลี่ยนตัวเข้ามาเมื่อเทียบกับเกมก่อนหน้า',
+      noSubstitution: 'ไม่มีการเปลี่ยนตัวจากเกมก่อนหน้า',
       youAre: 'ทีมของคุณ: {{team}}',
       waitingStart: 'ห้องแข่งขันเปิดแล้ว กำลังรอกรรมการเริ่มแมตช์',
       readyNext: 'เกมที่ {{number}} พร้อมแล้ว กำลังรอกรรมการเริ่มเกม',
@@ -46,6 +52,9 @@ export const th: TeamWorkspaceMessages = {
       opponentLineup: 'รายชื่อผู้เล่นคู่แข่ง · {{team}}',
     },
     confirmation: {
+      openForm: 'เปิดฟอร์มยืนยัน',
+      viewDetails: 'ดูรายละเอียด',
+      formHint: 'เลือกฝั่ง (หากมีสิทธิ์) และรายชื่อผู้เล่นในฟอร์ม แล้วกดยืนยัน',
       title: 'การยืนยัน · เกมที่ {{number}}',
       subtitle: 'เลือกฝั่ง (หากมีสิทธิ์) และการเปลี่ยนตัวสำหรับเกมถัดไป จากนั้นยืนยันเพียงครั้งเดียว',
       timeLeft: 'เวลาที่เหลือ',
@@ -93,6 +102,7 @@ export const th: TeamWorkspaceMessages = {
       opponent: 'คู่แข่ง ({{team}}):',
     },
     override: {
+      openProposal: 'ดูข้อเสนอ',
       title: 'ข้อเสนอการเปลี่ยนแปลงจากกรรมการ · เกมที่ {{number}}',
       subtitle: 'เกี่ยวกับ {{team}}',
       mustRespond: 'กรรมการเสนอให้เปลี่ยนฝั่งหรือรายชื่อผู้เล่นของ {{team}} ทีมของคุณต้องยอมรับหรือปฏิเสธก่อนหมดเวลา',

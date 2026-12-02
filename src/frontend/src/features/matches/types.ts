@@ -348,6 +348,12 @@ export interface RemakeRequest {
   teamBLineup: LineupEntry[] | null;
 }
 
+/** Panels of the team workspace the referee shows or hides (both teams). Display only. */
+export interface TeamViewRequest {
+  showGlobalBanPick: boolean;
+  showGames: boolean;
+}
+
 /** Referee decision on side selection after a penalty Game Loss (§24, §31.5). */
 export interface SideDecisionRequest {
   sideChooserTeamId: Guid | null;
@@ -712,6 +718,8 @@ export interface LiveSnapshot {
   /** null before Prepare Match (no configuration snapshot yet). */
   settings: LiveSettings | null;
   forceStarted: boolean;
+  /** Panels the referee shows on the team workspace (missing on older servers = both shown). */
+  teamView?: TeamViewRequest;
   games: LiveGame[];
   /** Last game (highest number). */
   currentGameId: Guid | null;

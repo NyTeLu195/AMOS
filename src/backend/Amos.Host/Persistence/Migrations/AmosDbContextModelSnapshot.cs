@@ -2306,6 +2306,12 @@ namespace Amos.Host.Persistence.Migrations
                     b.Property<bool>("ForceStarted")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("TeamViewHideGames")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("TeamViewHideGlobalBanPick")
+                        .HasColumnType("bit");
+
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uniqueidentifier");
 

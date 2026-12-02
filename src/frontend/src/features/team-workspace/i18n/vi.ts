@@ -23,6 +23,9 @@ export const vi: TeamWorkspaceMessages = {
       hint: 'Nhập lại mật khẩu tài khoản đội để xác nhận.',
     },
     notices: {
+      popupTitle: 'Thông báo từ đối thủ',
+      pendingBar: '{{n}} thông báo từ đối thủ cần bấm "Đã nhận thông tin".',
+      open: 'Xem',
       sideTitle: '{{team}} đã đổi bên sân cho ván {{game}}',
       sideKeptTitle: '{{team}} giữ nguyên bên sân cho ván {{game}}',
       sideDetail: '{{team}} chơi {{side}} – đội bạn chơi {{ownSide}}.',
@@ -34,6 +37,9 @@ export const vi: TeamWorkspaceMessages = {
       opponent: 'Đối thủ',
     },
     room: {
+      lineups: 'Đội hình xuất phát',
+      substitutedHint: 'Tuyển thủ được tô sáng là người vào sân thay so với ván trước.',
+      noSubstitution: 'Không thay người so với ván trước.',
       youAre: 'Đội bạn: {{team}}',
       waitingStart: 'Phòng thi đấu đã mở. Đang chờ trọng tài bắt đầu trận.',
       readyNext: 'Ván {{number}} đã sẵn sàng. Đang chờ trọng tài bắt đầu.',
@@ -46,6 +52,9 @@ export const vi: TeamWorkspaceMessages = {
       opponentLineup: 'Đội hình đối thủ · {{team}}',
     },
     confirmation: {
+      openForm: 'Mở form xác nhận',
+      viewDetails: 'Xem chi tiết',
+      formHint: 'Chọn phe (nếu được quyền) và đội hình trong form, rồi bấm Xác nhận.',
       title: 'Xác nhận · Ván {{number}}',
       subtitle: 'Chọn phe (nếu được quyền) và thay người cho ván tiếp theo, sau đó xác nhận một lần.',
       timeLeft: 'Thời gian còn lại',
@@ -93,6 +102,7 @@ export const vi: TeamWorkspaceMessages = {
       opponent: 'Đối thủ ({{team}}):',
     },
     override: {
+      openProposal: 'Xem đề xuất',
       title: 'Đề xuất thay đổi của trọng tài · Ván {{number}}',
       subtitle: 'Liên quan đến {{team}}',
       mustRespond: 'Trọng tài đề xuất thay đổi phe hoặc đội hình của {{team}}. Đội bạn cần chấp nhận hoặc từ chối trước khi hết giờ.',

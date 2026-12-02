@@ -23,6 +23,9 @@ export const id: TeamWorkspaceMessages = {
       hint: 'Masukkan kembali kata sandi akun tim untuk konfirmasi.',
     },
     notices: {
+      popupTitle: 'Pembaruan dari lawan',
+      pendingBar: '{{n}} pembaruan dari lawan perlu dikonfirmasi.',
+      open: 'Lihat',
       sideTitle: '{{team}} mengganti sisi untuk game {{game}}',
       sideKeptTitle: '{{team}} tetap di sisi yang sama untuk game {{game}}',
       sideDetail: '{{team}} bermain di {{side}} – tim Anda di {{ownSide}}.',
@@ -34,6 +37,9 @@ export const id: TeamWorkspaceMessages = {
       opponent: 'Lawan',
     },
     room: {
+      lineups: 'Susunan pemain inti',
+      substitutedHint: 'Pemain yang disorot adalah pemain pengganti dibandingkan game sebelumnya.',
+      noSubstitution: 'Tidak ada pergantian pemain dari game sebelumnya.',
       youAre: 'Tim Anda: {{team}}',
       waitingStart: 'Ruang pertandingan sudah dibuka. Menunggu wasit memulai pertandingan.',
       readyNext: 'Game {{number}} siap. Menunggu wasit memulainya.',
@@ -46,6 +52,9 @@ export const id: TeamWorkspaceMessages = {
       opponentLineup: 'Susunan pemain lawan · {{team}}',
     },
     confirmation: {
+      openForm: 'Buka formulir konfirmasi',
+      viewDetails: 'Lihat detail',
+      formHint: 'Pilih sisi (jika berhak) dan susunan pemain di formulir, lalu tekan Konfirmasi.',
       title: 'Konfirmasi · Game {{number}}',
       subtitle: 'Pilih sisi (jika diizinkan) dan pergantian pemain untuk game berikutnya, lalu konfirmasi satu kali.',
       timeLeft: 'Sisa waktu',
@@ -93,6 +102,7 @@ export const id: TeamWorkspaceMessages = {
       opponent: 'Lawan ({{team}}):',
     },
     override: {
+      openProposal: 'Lihat usulan',
       title: 'Usulan perubahan wasit · Game {{number}}',
       subtitle: 'Terkait {{team}}',
       mustRespond: 'Wasit mengusulkan perubahan sisi atau susunan pemain {{team}}. Tim Anda harus menerima atau menolak sebelum waktu habis.',

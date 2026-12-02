@@ -28,6 +28,8 @@ public sealed record RemakeRequest(RemakeType Type, string Reason, DraftSide? Te
 
 /// <summary>Referee decision on the next game's side selection after a penalty Game Loss (§24, §31.5).</summary>
 public sealed record SideDecisionRequest(Guid? SideChooserTeamId, DraftSide? TeamASide, string Reason);
+/// <summary>Panels of the team workspace the referee shows or hides for both teams.</summary>
+public sealed record TeamViewRequest(bool ShowGlobalBanPick, bool ShowGames);
 
 /// <summary>Match lifecycle (§16–§19, §23, §29, §35).</summary>
 public sealed class MatchOperationsService(
@@ -539,6 +541,25 @@ public sealed class MatchOperationsService(
         audit.Log(AuditActions.SideSelection, nameof(Game), game.Id, old, new { game.SideChooserTeamId, game.BlueTeamId, game.RedTeamId }, reason,
             new AuditScope(match.TournamentId, match.Id, game.Id));
         access.PublishAll(match, MatchEvents.SnapshotInvalidated, new { matchId = match.Id, reason = "sideDecision" });
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Referee shows / hides the Global Ban/Pick panel and the games table on the team workspace (both teams). Display
+    /// only: the rules and the data are unchanged; OBS and referees always see both.
+    /// </summary>
+    public async Task SetTeamViewAsync(Guid matchId, TeamViewRequest r, CancellationToken ct)
+    {
+        var match = await access.GetMatchAsync(matchId, ct);
+        await access.EnsureCanOperateAsync(match, Permissions.MatchesOperate, ct);
+        var old = new { showGlobalBanPick = !match.TeamViewHideGlobalBanPick, showGames = !match.TeamViewHideGames };
+        if (old.showGlobalBanPick == r.ShowGlobalBanPick && old.showGames == r.ShowGames) return;
+        match.TeamViewHideGlobalBanPick = !r.ShowGlobalBanPick;
+        match.TeamViewHideGames = !r.ShowGames;
+        audit.Log(AuditActions.TeamView, nameof(Match), match.Id, old, new { showGlobalBanPick = r.ShowGlobalBanPick, showGames = r.ShowGames }, null,
+            new AuditScope(match.TournamentId, match.Id, null));
+        // Realtime goes through the transactional outbox: queue the event before saving, or it is never sent.
+        access.PublishAll(match, MatchEvents.SnapshotInvalidated, new { matchId = match.Id, reason = "teamView" });
         await db.SaveChangesAsync(ct);
     }
 

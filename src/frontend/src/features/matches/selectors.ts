@@ -109,6 +109,55 @@ export function lineupSubstitutions(
   return result;
 }
 
+/**
+ * Lineup shown for a team on live screens: the running attempt's lineup while a game is played, else the planned
+ * lineup of the current game.
+ */
+export function liveLineupOf(snapshot: LiveSnapshot, teamId: Guid): LineupPlayer[] | null {
+  const running = currentAttempt(snapshot);
+  return (running ? running.lineups[teamId] : undefined) ?? currentGame(snapshot)?.plannedLineups[teamId] ?? null;
+}
+
+/** Last played game before the current one (official attempt set), or null in game 1. */
+export function previousPlayedGame(snapshot: LiveSnapshot): LiveGame | null {
+  const game = currentGame(snapshot);
+  if (!game) return null;
+  return [...snapshot.games].filter((g) => g.gameNumber < game.gameNumber && g.officialAttemptId).sort((a, b) => b.gameNumber - a.gameNumber)[0] ?? null;
+}
+
+/**
+ * Substitutions against the previous played game, per team: incoming player id → name of the player replaced
+ * (empty in game 1).
+ */
+export function substitutionsSincePreviousGame(snapshot: LiveSnapshot, names: Record<Guid, string>): Record<Guid, Record<Guid, string>> {
+  const prev = previousPlayedGame(snapshot);
+  const result: Record<Guid, Record<Guid, string>> = {};
+  for (const teamId of [snapshot.match.teamAId, snapshot.match.teamBId]) {
+    const prevRows = prev?.attempts.find((a) => a.id === prev.officialAttemptId)?.lineups[teamId];
+    if (!prevRows) {
+      result[teamId] = {};
+      continue;
+    }
+    const subs = lineupSubstitutions(prevRows, liveLineupOf(snapshot, teamId) ?? []);
+    result[teamId] = Object.fromEntries(
+      Object.entries(subs).map(([inId, outId]) => [inId, names[outId] ?? prevRows.find((p) => p.playerId === outId)?.playerName ?? '?']),
+    );
+  }
+  return result;
+}
+
+/**
+ * Where live screens put Global Ban/Pick (ADR-044): it matters only once a team used heroes in an earlier game.
+ * `bottom` in game 1 (or when the rule is off / reset for this game); `top` when nobody was substituted (the lineups
+ * are unchanged); `afterLineups` otherwise, so the changes are seen before the hero lists.
+ */
+export function globalBanPickPlacement(snapshot: LiveSnapshot, hasSubstitution: boolean): 'top' | 'afterLineups' | 'bottom' {
+  const g = snapshot.globalBanPick;
+  const relevant =
+    g.enabled && !g.ignoredInCurrentGame && [snapshot.match.teamAId, snapshot.match.teamBId].some((id) => (g.previouslyUsed[id] ?? []).length > 0);
+  return !relevant ? 'bottom' : hasSubstitution ? 'afterLineups' : 'top';
+}
+
 /** player id → in-game name from every lineup of the snapshot (planned + attempts). */
 export function playerNames(snapshot: LiveSnapshot | null | undefined): Record<Guid, string> {
   const names: Record<Guid, string> = {};

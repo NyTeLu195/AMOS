@@ -122,6 +122,7 @@ public static class AuditActions
     public const string MatchPreparation = "Match.Preparation";
     public const string MatchStart = "Match.Start";
     public const string ForceStart = "Match.ForceStart";
+    public const string TeamView = "Match.TeamView";
     public const string DraftModification = "Draft.Modification";
     public const string DraftConfirmation = "Draft.Save";
     public const string HiddenDraftReveal = "Draft.HiddenReveal";

@@ -184,6 +184,20 @@ Trưởng trọng tài duyệt; thử xử thua ván/xử thua trận/Walkover.
 - Mong đợi: thấy đủ cấm/chọn của từng ván (tướng, tuyển thủ); ván có đấu lại có nút chuyển giữa các lần đấu (lần chính thức
   được chọn sẵn). Bàn trọng tài và phòng thi đấu của đội cũng có phần này.
 
+**UAT-20c – Phòng thi đấu của đội theo chuẩn OBS (ADR-045)**
+1. Đăng nhập tài khoản đội trên thiết bị phòng thi đấu khi trận đang diễn ra.
+- Mong đợi: đầu trang giống OBS (logo, tên đội, bên sân, tỉ số ở giữa, huy hiệu "Đội của bạn"); khung Đội hình xuất phát
+  dạng thẻ (DSL/JUG/MID/ADL/SP, chip IN/OUT); khung **Thông báo** bên phải (lọc "Chỉ trận này", nút xác nhận đã nhận).
+2. Khi cửa sổ xác nhận mở: popup **Xác nhận · Ván N** tự mở (chọn bên nếu được quyền, đội hình, Lưu lựa chọn, Xác nhận).
+   Đóng popup → trên trang còn thanh "Xác nhận · Ván N" (đồng hồ, bên sân, trạng thái đối thủ) với nút **Mở form xác nhận**.
+   Bấm Xác nhận → popup mật khẩu (nếu bật); bấm Hủy → quay lại form, lựa chọn vẫn giữ.
+3. Đối thủ chọn/giữ bên hoặc thay người → popup **Thông báo từ đối thủ** với nút "Đã nhận thông tin"; đóng popup → thanh vàng
+   "N thông báo từ đối thủ…" với nút Xem. Override của trọng tài: thanh trạng thái + popup đề xuất (Chấp nhận / Từ chối).
+   Chỉ một popup hiển thị tại một thời điểm.
+4. Trọng tài: thẻ **Giao diện đội tuyển** ở bàn trọng tài → bỏ chọn "Hiện Global Ban/Pick" / "Hiện bảng Các ván".
+- Mong đợi: màn hình của cả hai đội ẩn/hiện khung tương ứng ngay (không cần tải lại); OBS và bàn trọng tài vẫn thấy đủ;
+  nhật ký có `Match.TeamView`.
+
 ### F. Bảng xếp hạng, Competition Engine, nhật ký
 
 **UAT-21 – Bảng xếp hạng**: sau trận `S1-M001` và `S1-M002`, mở Bảng xếp hạng: điểm, tie-breaker, xếp hạng thủ công,

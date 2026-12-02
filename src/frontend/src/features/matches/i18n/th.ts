@@ -159,6 +159,9 @@ export const th: MatchesMessages = {
       actualHint: 'ผลการแข่งขันก่อนบทลงโทษ/การปรับผล',
       winner: 'ผู้ชนะ',
       forceStarted: 'บังคับเริ่ม',
+      assisted: 'กรอกโดยกรรมการ',
+      sideChooser: 'ผู้เลือกฝั่ง',
+      yourTeam: 'ทีมของคุณ',
       currentGame: 'เกมที่ {{number}}',
     },
     lineup: {

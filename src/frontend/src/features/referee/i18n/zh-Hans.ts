@@ -298,6 +298,13 @@ export const zhHans: RefereeMessages = {
       cancelledAttempts_one: '{{count}} 次已取消的对局（重赛）',
       cancelledAttempts_other: '{{count}} 次已取消的对局（重赛）',
     },
+    teamView: {
+      title: '队伍界面',
+      subtitle: '显示/隐藏双方队伍界面上的面板（仅显示，规则不变）。',
+      globalBanPick: '显示 Global Ban/Pick',
+      games: '显示对局表',
+      saved: '已更新队伍界面',
+    },
     quick: {
       title: '快捷操作',
       incident: '事件',

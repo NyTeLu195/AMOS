@@ -1,5 +1,16 @@
 # PROGRESS
 
+## 2026-12-02 (khuya, 2) – Phòng thi đấu của đội theo chuẩn OBS, form xác nhận dạng popup
+
+| Hạng mục | Kết quả |
+|---|---|
+| Giao diện đội | Phần đầu trận, thẻ đội hình (IN/OUT), Global Ban/Pick theo ván dùng chung với OBS; khung Thông báo bên phải (ADR-045) |
+| Popup | Form xác nhận (chọn bên, đội hình, xác nhận), đề xuất override, thông báo đổi/giữ bên – thay người của đối thủ là popup, tự mở một lần, một popup tại một thời điểm |
+| Trọng tài | Thẻ "Giao diện đội tuyển": ẩn/hiện Global Ban/Pick và bảng Các ván trên màn hình đội (`PUT /api/matches/{id}/team-view`, migration `AddTeamViewToggles`) |
+| Kiểm thử | Unit tests backend PASS; kiểm tra trình duyệt: công tắc trọng tài, phòng thi đấu (mô phỏng tài khoản đội), popup xác nhận / mật khẩu / thông báo đối thủ, màn OBS sau khi tách component |
+
+---
+
 ## 2026-12-02 (khuya) – Màn hình OBS gọn hơn, xem lại cấm/chọn từng ván
 
 | Hạng mục | Kết quả |

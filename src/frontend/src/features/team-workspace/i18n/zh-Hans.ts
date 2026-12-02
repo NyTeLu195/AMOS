@@ -23,6 +23,9 @@ export const zhHans: TeamWorkspaceMessages = {
       hint: '请再次输入战队账号密码以确认。',
     },
     notices: {
+      popupTitle: '对手更新',
+      pendingBar: '有 {{n}} 条对手更新需要确认收到。',
+      open: '查看',
       sideTitle: '{{team}} 已变更第 {{game}} 局的阵营',
       sideKeptTitle: '{{team}} 第 {{game}} 局维持原阵营',
       sideDetail: '{{team}} 使用{{side}} – 贵队使用{{ownSide}}。',
@@ -34,6 +37,9 @@ export const zhHans: TeamWorkspaceMessages = {
       opponent: '对手',
     },
     room: {
+      lineups: '首发阵容',
+      substitutedHint: '高亮的选手为相比上一局换上场的选手。',
+      noSubstitution: '与上一局相比无换人。',
       youAre: '本队：{{team}}',
       waitingStart: '比赛房间已打开，等待裁判开始比赛。',
       readyNext: '第 {{number}} 局已就绪，等待裁判开始。',
@@ -46,6 +52,9 @@ export const zhHans: TeamWorkspaceMessages = {
       opponentLineup: '对手阵容 · {{team}}',
     },
     confirmation: {
+      openForm: '打开确认表单',
+      viewDetails: '查看详情',
+      formHint: '在表单中选择阵营（如有权选择）和阵容，然后点击确认。',
       title: '确认 · 第 {{number}} 局',
       subtitle: '选择阵营（如有选择权）和下一局的换人，然后只需确认一次。',
       timeLeft: '剩余时间',
@@ -93,6 +102,7 @@ export const zhHans: TeamWorkspaceMessages = {
       opponent: '对手（{{team}}）：',
     },
     override: {
+      openProposal: '查看提议',
       title: '裁判修改提议 · 第 {{number}} 局',
       subtitle: '涉及 {{team}}',
       mustRespond: '裁判提议修改 {{team}} 的阵营或阵容。本队必须在时限内接受或拒绝。',

@@ -159,6 +159,9 @@ export const id: MatchesMessages = {
       actualHint: 'Hasil pertandingan sebelum penalti/penyesuaian.',
       winner: 'Pemenang',
       forceStarted: 'Dimulai paksa',
+      assisted: 'Dimasukkan oleh wasit',
+      sideChooser: 'Pemilih sisi',
+      yourTeam: 'Tim Anda',
       currentGame: 'Game {{number}}',
     },
     lineup: {

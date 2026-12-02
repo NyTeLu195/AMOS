@@ -2,6 +2,12 @@ import type { NotificationsMessages } from './en';
 
 export const vi: NotificationsMessages = {
   notificationCenter: {
+    panel: {
+      title: 'Thông báo',
+      pending: '{{n}} cần xác nhận đã xem',
+      onlyMatch: 'Chỉ trận này',
+      empty: 'Không có thông báo.',
+    },
     bellLabelUnread: 'Thông báo ({{count}} chưa đọc)',
     viewAll: 'Xem tất cả',
     acknowledge: 'Xác nhận đã nhận',

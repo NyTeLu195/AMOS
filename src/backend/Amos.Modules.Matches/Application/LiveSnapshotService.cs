@@ -135,6 +135,8 @@ public sealed class LiveSnapshotService(
                 draftSequence = settings.DraftSequence,
             },
             match.ForceStarted,
+            // Panels the referee shows on the team workspace (display only).
+            teamView = new { showGlobalBanPick = !match.TeamViewHideGlobalBanPick, showGames = !match.TeamViewHideGames },
             games = gameViews,
             currentGameId = current?.Id,
             currentAttemptId = currentAttempt?.Id,

@@ -160,6 +160,9 @@ export const en = {
       actualHint: 'Played result before penalties/adjustments.',
       winner: 'Winner',
       forceStarted: 'Force started',
+      assisted: 'Entered by referee',
+      sideChooser: 'Chooses side',
+      yourTeam: 'Your team',
       currentGame: 'Game {{number}}',
     },
     lineup: {

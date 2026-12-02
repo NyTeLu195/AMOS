@@ -148,125 +148,6 @@
   color: var(--color-text-muted);
 }
 
-/* ------------------------------------------------------------------ Header (teams + score) */
-.obs-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: stretch;
-}
-
-.obs-team {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-top: 4px solid var(--color-border-strong);
-  min-width: 0;
-}
-
-.obs-team--b {
-  flex-direction: row-reverse;
-  text-align: right;
-}
-
-.obs-team__badges {
-  gap: 6px;
-}
-
-.obs-team--b .row {
-  justify-content: flex-end;
-}
-
-.obs-team--blue {
-  border-top-color: var(--obs-blue);
-}
-
-.obs-team--red {
-  border-top-color: var(--obs-red);
-}
-
-.obs-team__info {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.obs-team__name {
-  font-size: 26px;
-  font-weight: 800;
-  line-height: 1.1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.obs-score {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(40px, 4vw, 60px);
-  font-weight: 900;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.obs-score__part {
-  display: inline-flex;
-  align-items: center;
-}
-
-.obs-score__sep {
-  margin: 0 0.25em;
-  color: var(--color-text-subtle);
-  font-weight: 700;
-}
-
-.obs-score__value {
-  min-width: 0.8em;
-  text-align: center;
-}
-
-
-.obs-header__center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 220px;
-  text-align: center;
-}
-
-.obs-header__code {
-  font-family: var(--font-mono, monospace);
-  font-size: 14px;
-  color: var(--color-text-subtle);
-}
-
-/* "Best of 3 · Game 2" on one line under the score. */
-.obs-header__meta {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-text-muted);
-}
-
-.obs-header__meta strong {
-  color: var(--color-text);
-  font-weight: 800;
-}
-
-.obs-header__badges {
-  justify-content: center;
-  gap: 4px;
-  margin-top: 2px;
-}
-
 /* ------------------------------------------------------------------ Confirmation */
 /* Slim bar: the timer stays visible without pushing the hero lists down. */
 .obs-confirm {
@@ -290,57 +171,7 @@
   min-width: 140px;
 }
 
-/* ------------------------------------------------------------------ Lineups + feed */
-.obs-lineups {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-.obs-lineup {
-  border: 1px solid var(--color-border);
-  border-top: 4px solid var(--color-border-strong);
-  border-radius: var(--radius-lg);
-  padding: var(--space-3) var(--space-4);
-  min-width: 0;
-}
-
-.obs-lineup--blue {
-  border-top-color: var(--match-blue, #1d5fd6);
-}
-
-.obs-lineup--red {
-  border-top-color: var(--match-red, #c9303e);
-}
-
-.obs-lineup__team {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.obs-lineup__name {
-  font-size: var(--fs-2xl);
-  font-weight: 800;
-  overflow-wrap: anywhere;
-}
-
-.obs .lineup td {
-  padding: 8px 6px;
-}
-
-.obs .lineup__pos {
-  width: 52px;
-  font-size: var(--fs-md);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-}
-
-.obs .lineup__player {
-  font-size: 17px;
-}
-
+/* ------------------------------------------------------------------ Lineups (shared cards: matches.css .live-*) */
 .obs--presentation .lineup__player {
   font-size: 18px;
   font-weight: 600;
@@ -361,15 +192,6 @@
   padding-block: var(--space-2);
 }
 
-/* ------------------------------------------------------------------ Notifications */
-.obs-ntf__list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: calc(100vh - 220px);
-  overflow: auto;
-}
-
 /* ------------------------------------------------------------------ Lists */
 .obs-list__teams {
   display: flex;
@@ -383,35 +205,3 @@
   font-variant-numeric: tabular-nums;
   padding: 0 4px;
 }
-
-@media (max-width: 900px) {
-  .obs-header {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .obs-team--b {
-    flex-direction: row;
-    text-align: left;
-  }
-
-  .obs-lineups {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* ------------------------------------------------------------------ Narrow desktop fixes (main column < ~900px) */
-.obs-team {
-  flex-wrap: wrap;
-}
-
-.obs-team__info {
-  min-width: 120px;
-}
-
-.obs-team__name {
-  font-size: clamp(18px, 1.6vw, 26px);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-

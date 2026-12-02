@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Card, useToast } from '@/components/ui';
+import { Alert, Badge, Button, Modal, useToast } from '@/components/ui';
 import {
   Countdown,
   LineupView,
@@ -24,19 +24,35 @@ export interface OverridePanelProps {
   canAct: boolean;
   /** player id → name (snapshot lineups + own roster). The opponent's roster is not visible to a Team account. */
   playerNames: Record<Guid, string>;
+  /** Another popup of the room is open: do not open the proposal over it. */
+  suspended?: boolean;
+  /** Reports whether one of the override popups is open (the room shows one popup at a time). */
+  onPopupChange?: (open: boolean) => void;
 }
 
 /**
  * Referee Override Case 2 (§27.2): after a team confirmed, the Referee proposes a change; the opposing team must
  * Accept or Reject (password when `settings.overridePasswordConfirmation`). The target team only sees the status.
+ * On the page a compact status bar; the proposal (before / after) and the answer buttons are a popup, opened by
+ * itself once for the team that must answer.
  */
-export function OverridePanel({ snapshot, teamId, receivedAt, canAct, playerNames }: OverridePanelProps) {
+export function OverridePanel({ snapshot, teamId, receivedAt, canAct, playerNames, suspended, onPopupChange }: OverridePanelProps) {
   const pending = snapshot.pendingOverrides.filter((o) => o.canRespond || o.targetTeamId === teamId || o.opponentTeamId === teamId);
   if (pending.length === 0) return null;
   return (
     <>
       {pending.map((o) => (
-        <OverrideCard key={o.id} snapshot={snapshot} override={o} teamId={teamId} receivedAt={receivedAt} canAct={canAct} names={playerNames} />
+        <OverrideCard
+          key={o.id}
+          snapshot={snapshot}
+          override={o}
+          teamId={teamId}
+          receivedAt={receivedAt}
+          canAct={canAct}
+          names={playerNames}
+          suspended={suspended}
+          onPopupChange={onPopupChange}
+        />
       ))}
     </>
   );
@@ -49,6 +65,8 @@ function OverrideCard({
   receivedAt,
   canAct,
   names,
+  suspended,
+  onPopupChange,
 }: {
   snapshot: LiveSnapshot;
   override: PendingOverrideView;
@@ -56,15 +74,32 @@ function OverrideCard({
   receivedAt: number;
   canAct: boolean;
   names: Record<Guid, string>;
+  suspended?: boolean;
+  onPopupChange?: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
   const errorText = useErrorText();
   const match = snapshot.match;
   const [dialog, setDialog] = useState<'accept' | 'reject' | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const autoOpened = useRef(false);
+  const answered = useRef(false);
   const requirePassword = snapshot.settings?.overridePasswordConfirmation ?? true;
   const game = snapshot.games.find((g) => g.id === o.gameId);
   const target = teamName(match, o.targetTeamId);
+  const mustRespond = o.canRespond && canAct;
+
+  useEffect(() => {
+    onPopupChange?.(detailsOpen || dialog !== null);
+  }, [detailsOpen, dialog, onPopupChange]);
+  useEffect(() => () => onPopupChange?.(false), [onPopupChange]);
+  // The opposing team must answer: open the proposal by itself once.
+  useEffect(() => {
+    if (!mustRespond || suspended || autoOpened.current) return;
+    autoOpened.current = true;
+    setDetailsOpen(true);
+  }, [mustRespond, suspended]);
 
   const accept = useMatchCommand(match.id, (body: { password: string | null; note: string | null }) => matchesApi.acceptOverride(o.id, body));
   const reject = useMatchCommand(match.id, (body: { password: string | null; note: string | null }) => matchesApi.rejectOverride(o.id, body));
@@ -76,57 +111,81 @@ function OverrideCard({
   const replacements = Object.fromEntries(
     Object.entries(lineupSubstitutions(o.previous.lineup, o.proposed.lineup)).map(([inId, outId]) => [inId, names[outId] ?? '?']),
   );
-  const mustRespond = o.canRespond && canAct;
+  const title = t('teamWorkspace.override.title', { number: game?.gameNumber ?? '?' });
+
+  const respond = (kind: 'accept' | 'reject') => {
+    setDetailsOpen(false);
+    setDialog(kind);
+  };
 
   return (
-    <Card
-      title={t('teamWorkspace.override.title', { number: game?.gameNumber ?? '?' })}
-      subtitle={t('teamWorkspace.override.subtitle', { team: target })}
-      actions={<Badge tone="warning">{t('matches.overrideStatus.Pending')}</Badge>}
-    >
-      <div className="stack">
-        {mustRespond ? (
-          <Alert tone="warning">{t('teamWorkspace.override.mustRespond', { team: target })}</Alert>
-        ) : o.targetTeamId === teamId ? (
-          <Alert tone="info">{t('teamWorkspace.override.targetInfo', { team: teamName(match, o.opponentTeamId) })}</Alert>
-        ) : null}
-        <div className="row" style={{ flexWrap: 'wrap', gap: 12 }}>
-          <Countdown timer={o.timer} receivedAt={receivedAt} label={t('teamWorkspace.override.timeLeft')} showBar />
-        </div>
-        <dl className="kv">
-          <dt>{t('teamWorkspace.override.reason')}</dt>
-          <dd>{o.reason}</dd>
-        </dl>
-        <div className="grid-2 tw-override-compare">
-          <div className="stack-sm">
-            <h3 className="tw-section-title">{t('teamWorkspace.override.previous')}</h3>
-            <div className="row">
-              <span className="muted">{t('teamWorkspace.override.sideOf', { team: target })}</span>
-              <SideBadge side={prevSide} long />
-            </div>
-            <LineupView lineup={o.previous.lineup} playerNames={names} />
-          </div>
-          <div className="stack-sm">
-            <h3 className="tw-section-title">{t('teamWorkspace.override.proposed')}</h3>
-            <div className="row">
-              <span className="muted">{t('teamWorkspace.override.sideOf', { team: target })}</span>
-              <SideBadge side={nextSide} long />
-              {sideChanged && <Badge tone="warning">{t('teamWorkspace.override.changed')}</Badge>}
-            </div>
-            <LineupView lineup={o.proposed.lineup} playerNames={names} highlightPlayerIds={changedIds} replacements={replacements} />
-          </div>
-        </div>
-        {mustRespond && (
-          <div className="row" style={{ justifyContent: 'flex-end' }}>
-            <Button variant="danger" icon="x" onClick={() => setDialog('reject')}>
-              {t('teamWorkspace.override.reject')}
-            </Button>
-            <Button variant="primary" icon="check" onClick={() => setDialog('accept')}>
-              {t('teamWorkspace.override.accept')}
-            </Button>
-          </div>
-        )}
+    <section className={'tw-confirm-bar' + (mustRespond ? ' tw-confirm-bar--open' : '')}>
+      <div className="tw-confirm-bar__head">
+        <span className="tw-confirm-bar__title">{title}</span>
+        <Badge tone="warning">{t('matches.overrideStatus.Pending')}</Badge>
+        <span className="subtle">{t('teamWorkspace.override.subtitle', { team: target })}</span>
       </div>
+      <div className="tw-confirm-bar__body">
+        <div className="tw-confirm-bar__state">
+          <Countdown timer={o.timer} receivedAt={receivedAt} size="lg" label={t('teamWorkspace.override.timeLeft')} showBar />
+        </div>
+        <Button variant={mustRespond ? 'primary' : undefined} onClick={() => setDetailsOpen(true)} className="tw-confirm-bar__open">
+          {t('teamWorkspace.override.openProposal')}
+        </Button>
+      </div>
+
+      <Modal
+        open={detailsOpen}
+        size="lg"
+        title={title}
+        onClose={() => setDetailsOpen(false)}
+        footer={
+          mustRespond ? (
+            <>
+              <Button variant="danger" icon="x" onClick={() => respond('reject')}>
+                {t('teamWorkspace.override.reject')}
+              </Button>
+              <Button variant="primary" icon="check" onClick={() => respond('accept')}>
+                {t('teamWorkspace.override.accept')}
+              </Button>
+            </>
+          ) : (
+            <Button onClick={() => setDetailsOpen(false)}>{t('common.close')}</Button>
+          )
+        }
+      >
+        <div className="stack">
+          {mustRespond ? (
+            <Alert tone="warning">{t('teamWorkspace.override.mustRespond', { team: target })}</Alert>
+          ) : o.targetTeamId === teamId ? (
+            <Alert tone="info">{t('teamWorkspace.override.targetInfo', { team: teamName(match, o.opponentTeamId) })}</Alert>
+          ) : null}
+          <Countdown timer={o.timer} receivedAt={receivedAt} label={t('teamWorkspace.override.timeLeft')} showBar />
+          <dl className="kv">
+            <dt>{t('teamWorkspace.override.reason')}</dt>
+            <dd>{o.reason}</dd>
+          </dl>
+          <div className="grid-2 tw-override-compare">
+            <div className="stack-sm">
+              <h3 className="tw-section-title">{t('teamWorkspace.override.previous')}</h3>
+              <div className="row">
+                <span className="muted">{t('teamWorkspace.override.sideOf', { team: target })}</span>
+                <SideBadge side={prevSide} long />
+              </div>
+              <LineupView lineup={o.previous.lineup} playerNames={names} />
+            </div>
+            <div className="stack-sm">
+              <h3 className="tw-section-title">{t('teamWorkspace.override.proposed')}</h3>
+              <div className="row">
+                <span className="muted">{t('teamWorkspace.override.sideOf', { team: target })}</span>
+                <SideBadge side={nextSide} long />
+                {sideChanged && <Badge tone="warning">{t('teamWorkspace.override.changed')}</Badge>}
+              </div>
+              <LineupView lineup={o.proposed.lineup} playerNames={names} highlightPlayerIds={changedIds} replacements={replacements} />
+            </div>
+          </div>
+        </div>
+      </Modal>
 
       <PasswordDialog
         open={dialog !== null}
@@ -136,19 +195,25 @@ function OverrideCard({
         tone={dialog === 'reject' ? 'danger' : 'primary'}
         requirePassword={requirePassword}
         withNote
-        onClose={() => setDialog(null)}
+        onClose={() => {
+          setDialog(null);
+          // Cancelled: back to the proposal while an answer is still expected.
+          if (mustRespond && !answered.current) setDetailsOpen(true);
+        }}
         onFailed={(e) => toast.error(errorText(e))}
         onSubmit={async (password, note) => {
           const body = { password: requirePassword ? password : null, note: note || null };
           if (dialog === 'reject') {
             await reject.mutateAsync(body);
+            answered.current = true;
             toast.info(t('teamWorkspace.override.rejected'));
           } else {
             await accept.mutateAsync(body);
+            answered.current = true;
             toast.success(t('teamWorkspace.override.accepted'));
           }
         }}
       />
-    </Card>
+    </section>
   );
 }

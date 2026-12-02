@@ -19,3 +19,4 @@ export { playCriticalBeep, useSoundEnabled } from './sound';
 export * from './types';
 export { NotificationItem } from './NotificationItem';
 export { NotificationText, SideChip, SubstitutionLine } from './NotificationText';
+export { MatchNotificationsPanel, type MatchNotificationsPanelProps } from './MatchNotificationsPanel';

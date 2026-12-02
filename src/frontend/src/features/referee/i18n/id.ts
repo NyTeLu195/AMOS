@@ -298,6 +298,13 @@ export const id: RefereeMessages = {
       cancelledAttempts_one: '{{count}} percobaan dibatalkan (remake)',
       cancelledAttempts_other: '{{count}} percobaan dibatalkan (remake)',
     },
+    teamView: {
+      title: 'Layar tim',
+      subtitle: 'Tampilkan/sembunyikan panel di layar kedua tim (hanya tampilan, aturan tidak berubah).',
+      globalBanPick: 'Tampilkan Global Ban/Pick',
+      games: 'Tampilkan tabel game',
+      saved: 'Layar tim diperbarui',
+    },
     quick: {
       title: 'Tindakan cepat',
       incident: 'Insiden',

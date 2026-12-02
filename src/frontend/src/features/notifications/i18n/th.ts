@@ -2,6 +2,12 @@ import type { NotificationsMessages } from './en';
 
 export const th: NotificationsMessages = {
   notificationCenter: {
+    panel: {
+      title: 'การแจ้งเตือน',
+      pending: 'รอรับทราบ {{n}} รายการ',
+      onlyMatch: 'เฉพาะแมตช์นี้',
+      empty: 'ไม่มีการแจ้งเตือน',
+    },
     bellLabelUnread: 'การแจ้งเตือน (ยังไม่อ่าน {{count}})',
     viewAll: 'ดูทั้งหมด',
     acknowledge: 'รับทราบ',

@@ -298,6 +298,13 @@ export const vi: RefereeMessages = {
       cancelledAttempts_one: '{{count}} lần thi đấu bị hủy (đấu lại)',
       cancelledAttempts_other: '{{count}} lần thi đấu bị hủy (đấu lại)',
     },
+    teamView: {
+      title: 'Giao diện đội tuyển',
+      subtitle: 'Ẩn/hiện các khung trên màn hình của cả hai đội (chỉ hiển thị, luật không đổi).',
+      globalBanPick: 'Hiện Global Ban/Pick',
+      games: 'Hiện bảng Các ván',
+      saved: 'Đã cập nhật giao diện đội tuyển',
+    },
     quick: {
       title: 'Thao tác nhanh',
       incident: 'Sự cố',

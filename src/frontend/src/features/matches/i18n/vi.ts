@@ -159,6 +159,9 @@ export const vi: MatchesMessages = {
       actualHint: 'Kết quả thi đấu trước khi áp dụng án phạt/điều chỉnh.',
       winner: 'Đội thắng',
       forceStarted: 'Bắt đầu cưỡng chế',
+      assisted: 'Do trọng tài nhập',
+      sideChooser: 'Được chọn phe',
+      yourTeam: 'Đội của bạn',
       currentGame: 'Ván {{number}}',
     },
     lineup: {

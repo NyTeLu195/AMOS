@@ -2,6 +2,12 @@ import type { NotificationsMessages } from './en';
 
 export const id: NotificationsMessages = {
   notificationCenter: {
+    panel: {
+      title: 'Notifikasi',
+      pending: '{{n}} perlu dikonfirmasi',
+      onlyMatch: 'Hanya pertandingan ini',
+      empty: 'Tidak ada notifikasi.',
+    },
     bellLabelUnread: 'Notifikasi ({{count}} belum dibaca)',
     viewAll: 'Lihat semua',
     acknowledge: 'Konfirmasi',

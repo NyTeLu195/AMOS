@@ -298,6 +298,13 @@ export const th: RefereeMessages = {
       cancelledAttempts_one: 'การแข่งขันที่ถูกยกเลิก {{count}} ครั้ง (Remake)',
       cancelledAttempts_other: 'การแข่งขันที่ถูกยกเลิก {{count}} ครั้ง (Remake)',
     },
+    teamView: {
+      title: 'หน้าจอทีม',
+      subtitle: 'แสดง/ซ่อนส่วนต่าง ๆ บนหน้าจอของทั้งสองทีม (แสดงผลเท่านั้น กติกาไม่เปลี่ยน)',
+      globalBanPick: 'แสดง Global Ban/Pick',
+      games: 'แสดงตารางเกม',
+      saved: 'อัปเดตหน้าจอทีมแล้ว',
+    },
     quick: {
       title: 'การดำเนินการด่วน',
       incident: 'เหตุการณ์',

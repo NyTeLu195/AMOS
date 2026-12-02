@@ -302,6 +302,13 @@ export const en = {
       cancelledAttempts_one: '{{count}} cancelled attempt (remake)',
       cancelledAttempts_other: '{{count}} cancelled attempts (remakes)',
     },
+    teamView: {
+      title: 'Team screen',
+      subtitle: 'Show or hide panels on both teams’ screens (display only, rules unchanged).',
+      globalBanPick: 'Show Global Ban/Pick',
+      games: 'Show the games table',
+      saved: 'Team screen updated',
+    },
     quick: {
       title: 'Quick actions',
       incident: 'Incident',

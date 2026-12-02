@@ -23,6 +23,7 @@ import type {
   ScreenshotUploadResponse,
   SetDraftSlotRequest,
   SideDecisionRequest,
+  TeamViewRequest,
   StartMatchRequest,
   TeamConfirmRequest,
   TeamConnection,
@@ -97,6 +98,8 @@ export const matchesApi = {
   nextGame: (id: Guid, options?: CommandOptions) => api.post<AttemptIdResponse>(`/api/matches/${enc(id)}/next-game`, {}, options),
   /** POST /api/matches/{id}/end — PendingFinalization → Completed (closes the room, revokes team sessions). */
   end: (id: Guid, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/end`, {}, options),
+  /** PUT /api/matches/{id}/team-view — referee shows / hides Global Ban/Pick and the games table on the team workspace. */
+  setTeamView: (id: Guid, body: TeamViewRequest, options?: CommandOptions) => api.put(`/api/matches/${enc(id)}/team-view`, body, options),
   /** POST /api/matches/{id}/screenshots — result screenshot (image ≤ 10 MB) → private path for EndGameRequest. */
   uploadScreenshot: (id: Guid, file: File | Blob) => api.upload<ScreenshotUploadResponse>(`/api/matches/${enc(id)}/screenshots`, file),
 

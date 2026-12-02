@@ -159,6 +159,9 @@ export const zhHans: MatchesMessages = {
       actualHint: '处罚/调整前的实际对局结果。',
       winner: '胜方',
       forceStarted: '强制开始',
+      assisted: '由裁判录入',
+      sideChooser: '阵营选择方',
+      yourTeam: '你的队伍',
       currentGame: '第 {{number}} 局',
     },
     lineup: {

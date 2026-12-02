@@ -3,6 +3,12 @@ import type { DeepStrings } from '@/i18n/types';
 /** English source for the `notificationCenter` namespace (+ module error codes under `errors`). Other locales are typed against it. */
 export const en = {
   notificationCenter: {
+    panel: {
+      title: 'Notifications',
+      pending: '{{n}} to acknowledge',
+      onlyMatch: 'This match only',
+      empty: 'No notifications.',
+    },
     bellLabelUnread: 'Notifications ({{count}} unread)',
     viewAll: 'View all',
     acknowledge: 'Acknowledge',

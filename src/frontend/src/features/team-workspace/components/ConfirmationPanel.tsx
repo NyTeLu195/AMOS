@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Card, ErrorAlert, Select, useToast } from '@/components/ui';
+import { Alert, Badge, Button, ErrorAlert, Modal, Select, useToast } from '@/components/ui';
 import {
   Countdown,
   LineupView,
@@ -49,14 +49,21 @@ export interface ConfirmationPanelProps {
   /** Roster names merged into the snapshot names (players not in any lineup yet). */
   rosterNames?: Record<Guid, string>;
   rosterError?: unknown;
+  /** Another popup of the room is open (override, opponent notices): do not open the form over it. */
+  suspended?: boolean;
+  /** Reports whether one of this panel's popups is open (the room shows one popup at a time). */
+  onPopupChange?: (open: boolean) => void;
 }
 
+type Step = 'closed' | 'form' | 'password';
+
 /**
- * Confirmation Window for the Team (§24–§26): optional side choice, substitutions editor (continuing players keep
- * their position, bench/returning players any position, limits), private Save selection (repeatable), ONE Confirm
- * button with password re-authentication, then read-only "Confirmed"; server-driven countdown; Expired / Closed.
+ * Confirmation Window for the Team (§24–§26). On the page: a compact status bar (timer, own / opponent state, button).
+ * The form is a popup — opened by itself once when the window opens — with the optional side choice, the
+ * substitutions editor (continuing players keep their position, bench/returning players any position, limits), private
+ * Save selection (repeatable) and ONE Confirm button, followed by the password popup; then read-only "Confirmed".
  */
-export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster, rosterNames, rosterError }: ConfirmationPanelProps) {
+export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster, rosterNames, rosterError, suspended, onPopupChange }: ConfirmationPanelProps) {
   const { t } = useTranslation();
   const labels = useMatchLabels();
   const toast = useToast();
@@ -95,7 +102,25 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
     }
   }, [serverKey]);
 
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  // ---------------------------------------------------------------- popups
+  const [step, setStep] = useState<Step>('closed');
+  const confirmedRef = useRef(false);
+  const autoOpened = useRef<string | null>(null);
+  const canEditNow = !!cw && cw.status === 'Open' && match.status === 'InProgress' && own?.status === 'Pending' && canAct && !countdown.isElapsed;
+  useEffect(() => {
+    onPopupChange?.(step !== 'closed');
+  }, [step, onPopupChange]);
+  // Open the form by itself once per window while the team still has to confirm.
+  useEffect(() => {
+    if (!cw || !canEditNow || suspended || autoOpened.current === cw.id) return;
+    autoOpened.current = cw.id;
+    setStep((s) => (s === 'closed' ? 'form' : s));
+  }, [cw?.id, canEditNow, suspended]);
+  // Confirmed from another device / by the referee, or the window closed: the editable form goes away.
+  useEffect(() => {
+    if (step === 'form' && !canEditNow && own?.status === 'Pending') setStep('closed');
+  }, [canEditNow, step, own?.status]);
+
   const save = useMatchCommand(match.id, (body: { windowId: Guid; side: DraftSide | null; lineup: ReturnType<typeof toEntries> }) =>
     matchesApi.saveSelection(body.windowId, { side: body.side, lineup: body.lineup }),
   );
@@ -159,229 +184,264 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
 
   const statusBadge = (status: typeof own.status) => <Badge tone={TEAM_CONFIRMATION_TONE[status]}>{labels.teamConfirmationStatus(status)}</Badge>;
 
-  let header: ReactNode;
-  if (isOpen) {
-    header = (
-      <div className="tw-confirm__timer">
-        <Countdown timer={cw.timer} receivedAt={receivedAt} size="lg" label={t('teamWorkspace.confirmation.timeLeft')} showBar />
-      </div>
+  const opponentState = opponent && (
+    <span className="tw-confirm-bar__item">
+      <span className="muted">{t('teamWorkspace.confirmation.opponent', { team: teamName(match, opponentId) })}</span>
+      {statusBadge(opponent.status)}
+      {opponent.status === 'Confirmed' && opponent.confirmedSide && <SideBadge side={opponent.confirmedSide} long />}
+    </span>
+  );
+
+  let stateLine: ReactNode;
+  if (isOpen && !confirmed) {
+    stateLine = <Countdown timer={cw.timer} receivedAt={receivedAt} size="lg" label={t('teamWorkspace.confirmation.timeLeft')} showBar />;
+  } else if (confirmed) {
+    stateLine = (
+      <span className="tw-confirm-bar__done">
+        ✓ {t('teamWorkspace.confirmation.confirmedTitle')}
+        {own.confirmedAt ? ` · ${fmt.dateTime(own.confirmedAt)}` : ''}
+        {own.refereeAssisted ? ` · ${t('teamWorkspace.confirmation.assisted')}` : ''}
+      </span>
     );
   } else {
-    header = (
-      <Alert tone={timedOut ? 'danger' : 'info'}>
+    stateLine = (
+      <span className={`tw-confirm-bar__closed${timedOut ? ' tw-confirm-bar__closed--danger' : ''}`}>
         {timedOut ? t('teamWorkspace.confirmation.expired') : t('teamWorkspace.confirmation.closed')}
         {cw.closeReason ? ` · ${labels.closeReason(cw.closeReason)}` : ''}
-      </Alert>
+      </span>
     );
   }
 
-  return (
-    <Card
-      title={t('teamWorkspace.confirmation.title', { number: game.gameNumber })}
-      subtitle={t('teamWorkspace.confirmation.subtitle')}
-      actions={
-        <>
-          {statusBadge(own.status)}
-          <Badge tone={cw.status === 'Open' ? 'info' : 'neutral'}>{labels.windowStatus(cw.status)}</Badge>
-        </>
-      }
-    >
-      <div className="stack">
-        {header}
-
-        {confirmed && (
-          <div className="tw-confirmed" role="status">
-            <span className="tw-confirmed__icon" aria-hidden="true">
-              ✓
-            </span>
-            <div>
-              <div className="tw-confirmed__title">{t('teamWorkspace.confirmation.confirmedTitle')}</div>
-              <div className="muted">
-                {t('teamWorkspace.confirmation.confirmedAt', { time: fmt.dateTime(own.confirmedAt) })}
-                {own.refereeAssisted ? ` · ${t('teamWorkspace.confirmation.assisted')}` : ''}
-              </div>
+  /** Popup body: side, lineup, limits, alerts. */
+  const form = (
+    <div className="stack">
+      <p className="subtle" style={{ margin: 0 }}>
+        {t('teamWorkspace.confirmation.subtitle')}
+      </p>
+      {confirmed && (
+        <div className="tw-confirmed" role="status">
+          <span className="tw-confirmed__icon" aria-hidden="true">
+            ✓
+          </span>
+          <div>
+            <div className="tw-confirmed__title">{t('teamWorkspace.confirmation.confirmedTitle')}</div>
+            <div className="muted">
+              {t('teamWorkspace.confirmation.confirmedAt', { time: fmt.dateTime(own.confirmedAt) })}
+              {own.refereeAssisted ? ` · ${t('teamWorkspace.confirmation.assisted')}` : ''}
             </div>
           </div>
+        </div>
+      )}
+      {timedOut && <Alert tone="warning">{t('teamWorkspace.confirmation.timedOutHint')}</Alert>}
+      {isOpen && !confirmed && (
+        <div className="tw-confirm__timer">
+          <Countdown timer={cw.timer} receivedAt={receivedAt} size="lg" label={t('teamWorkspace.confirmation.timeLeft')} showBar />
+        </div>
+      )}
+
+      {/* ---------------------------------------------------------- Side */}
+      <section className="stack-sm">
+        <h3 className="tw-section-title">{t('teamWorkspace.confirmation.side')}</h3>
+        {confirmed ? (
+          <div className="row">
+            <SideBadge side={own.confirmedSide ?? currentSide} long />
+            {!own.confirmedSide && <span className="subtle">{t('teamWorkspace.confirmation.sideUnchanged')}</span>}
+          </div>
+        ) : own.canChooseSide ? (
+          <>
+            <div className="tw-side-choice" role="radiogroup" aria-label={t('teamWorkspace.confirmation.side')}>
+              {(['Blue', 'Red'] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={side === value}
+                  disabled={!editable}
+                  className={`tw-side-choice__option tw-side-choice__option--${value.toLowerCase()}${side === value ? ' is-selected' : ''}`}
+                  onClick={() => {
+                    setSide(value);
+                    setDirty(true);
+                  }}
+                >
+                  {labels.side(value)}
+                  {currentSide === value && <span className="tw-side-choice__current">{t('teamWorkspace.confirmation.currentSide')}</span>}
+                </button>
+              ))}
+            </div>
+            <div className="subtle">{t('teamWorkspace.confirmation.sideChooserHint')}</div>
+          </>
+        ) : (
+          <div className="row">
+            <SideBadge side={currentSide} long />
+            <span className="subtle">
+              {game.sideChooserTeamId && game.sideChooserTeamId !== teamId
+                ? t('teamWorkspace.confirmation.opponentChoosesSide', { team: teamName(match, game.sideChooserTeamId) })
+                : t('teamWorkspace.confirmation.noSideChoice')}
+            </span>
+          </div>
         )}
+      </section>
 
-        {timedOut && <Alert tone="warning">{t('teamWorkspace.confirmation.timedOutHint')}</Alert>}
-
-        {/* ---------------------------------------------------------- Side */}
-        <section className="stack-sm">
-          <h3 className="tw-section-title">{t('teamWorkspace.confirmation.side')}</h3>
-          {confirmed ? (
-            <div className="row">
-              <SideBadge side={own.confirmedSide ?? currentSide} long />
-              {!own.confirmedSide && <span className="subtle">{t('teamWorkspace.confirmation.sideUnchanged')}</span>}
-            </div>
-          ) : own.canChooseSide ? (
-            <>
-              <div className="tw-side-choice" role="radiogroup" aria-label={t('teamWorkspace.confirmation.side')}>
-                {(['Blue', 'Red'] as const).map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={side === value}
-                    disabled={!editable}
-                    className={`tw-side-choice__option tw-side-choice__option--${value.toLowerCase()}${side === value ? ' is-selected' : ''}`}
-                    onClick={() => {
-                      setSide(value);
-                      setDirty(true);
-                    }}
-                  >
-                    {labels.side(value)}
-                    {currentSide === value && <span className="tw-side-choice__current">{t('teamWorkspace.confirmation.currentSide')}</span>}
-                  </button>
-                ))}
-              </div>
-              <div className="subtle">{t('teamWorkspace.confirmation.sideChooserHint')}</div>
-            </>
-          ) : (
-            <div className="row">
-              <SideBadge side={currentSide} long />
-              <span className="subtle">
-                {game.sideChooserTeamId && game.sideChooserTeamId !== teamId
-                  ? t('teamWorkspace.confirmation.opponentChoosesSide', { team: teamName(match, game.sideChooserTeamId) })
-                  : t('teamWorkspace.confirmation.noSideChoice')}
-              </span>
-            </div>
+      {/* ---------------------------------------------------------- Lineup / substitutions */}
+      <section className="stack-sm">
+        <div className="row-between">
+          <h3 className="tw-section-title">{t('teamWorkspace.confirmation.lineup')}</h3>
+          {editable && (
+            <Button size="sm" variant="ghost" icon="refresh" onClick={resetToCurrent}>
+              {t('teamWorkspace.confirmation.resetToCurrent')}
+            </Button>
           )}
-        </section>
-
-        {/* ---------------------------------------------------------- Lineup / substitutions */}
-        <section className="stack-sm">
-          <div className="row-between">
-            <h3 className="tw-section-title">{t('teamWorkspace.confirmation.lineup')}</h3>
-            {editable && (
-              <Button size="sm" variant="ghost" icon="refresh" onClick={resetToCurrent}>
-                {t('teamWorkspace.confirmation.resetToCurrent')}
-              </Button>
-            )}
-          </div>
-          {confirmed ? (
-            <LineupView lineup={own.confirmedLineup ?? inherited} playerNames={names} longPositions />
-          ) : (
-            <>
-              <table className="tw-lineup-editor">
-                <thead>
-                  <tr>
-                    <th>{t('matches.lineup.position')}</th>
-                    <th>{t('teamWorkspace.confirmation.currentPlayer')}</th>
-                    <th>{t('teamWorkspace.confirmation.nextPlayer')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {PLAYER_POSITIONS.map((position) => {
-                    const current = inherited.find((l) => l.position === position)?.playerId ?? null;
-                    const selected = draft[position];
-                    const changed = selected !== current;
-                    const options = optionsForPosition(position, inherited, players);
-                    return (
-                      <tr key={position} className={changed ? 'tw-lineup-editor__row--changed' : undefined}>
-                        <td className="tw-lineup-editor__pos">{labels.position(position)}</td>
-                        <td>{current ? (names[current] ?? '?') : '—'}</td>
-                        <td>
-                          <Select
-                            aria-label={labels.position(position)}
-                            value={selected ?? ''}
-                            disabled={!editable}
-                            onChange={(e) => setPlayer(position, e.target.value)}
-                            options={[
-                              { value: '', label: t('teamWorkspace.confirmation.choosePlayer') },
-                              ...options.map((p) => ({
-                                value: p.playerId,
-                                label: [
-                                  p.name,
-                                  p.playerId === current ? t('teamWorkspace.confirmation.continuing') : null,
-                                  p.suspended
-                                    ? t('teamWorkspace.confirmation.suspended')
-                                    : p.eligible === false
-                                      ? t('teamWorkspace.confirmation.ineligible')
-                                      : p.inRoster === false
-                                        ? t('teamWorkspace.confirmation.notInRoster')
-                                        : null,
-                                ]
-                                  .filter(Boolean)
-                                  .join(' · '),
-                                disabled: !!p.suspended || p.eligible === false || p.inRoster === false,
-                              })),
-                            ]}
-                          />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              <div className="subtle">{t('teamWorkspace.confirmation.swapRule')}</div>
-              {rosterError ? <ErrorAlert error={rosterError} /> : null}
-            </>
-          )}
-        </section>
-
-        {/* ---------------------------------------------------------- Limits */}
-        {!confirmed && (
-          <div className="tw-subs">
-            <span>
-              {t('teamWorkspace.confirmation.subsThisGame', { n: subs })}
-              {perGame !== null && ` / ${perGame}`}
-            </span>
-            <span>
-              {t('teamWorkspace.confirmation.subsMatch', { n: countedBefore + subs })}
-              {perMatch !== null ? ` / ${perMatch}` : ` · ${t('teamWorkspace.confirmation.unlimited')}`}
-            </span>
-          </div>
+        </div>
+        {confirmed ? (
+          <LineupView lineup={own.confirmedLineup ?? inherited} playerNames={names} />
+        ) : (
+          <>
+            <table className="tw-lineup-editor">
+              <thead>
+                <tr>
+                  <th>{t('matches.lineup.position')}</th>
+                  <th>{t('teamWorkspace.confirmation.currentPlayer')}</th>
+                  <th>{t('teamWorkspace.confirmation.nextPlayer')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PLAYER_POSITIONS.map((position) => {
+                  const current = inherited.find((l) => l.position === position)?.playerId ?? null;
+                  const selected = draft[position];
+                  const changed = selected !== current;
+                  const options = optionsForPosition(position, inherited, players);
+                  return (
+                    <tr key={position} className={changed ? 'tw-lineup-editor__row--changed' : undefined}>
+                      <td className="tw-lineup-editor__pos">{labels.position(position)}</td>
+                      <td>{current ? (names[current] ?? '?') : '—'}</td>
+                      <td>
+                        <Select
+                          aria-label={labels.position(position)}
+                          value={selected ?? ''}
+                          disabled={!editable}
+                          onChange={(e) => setPlayer(position, e.target.value)}
+                          options={[
+                            { value: '', label: t('teamWorkspace.confirmation.choosePlayer') },
+                            ...options.map((p) => ({
+                              value: p.playerId,
+                              label: [
+                                p.name,
+                                p.playerId === current ? t('teamWorkspace.confirmation.continuing') : null,
+                                p.suspended
+                                  ? t('teamWorkspace.confirmation.suspended')
+                                  : p.eligible === false
+                                    ? t('teamWorkspace.confirmation.ineligible')
+                                    : p.inRoster === false
+                                      ? t('teamWorkspace.confirmation.notInRoster')
+                                      : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · '),
+                              disabled: !!p.suspended || p.eligible === false || p.inRoster === false,
+                            })),
+                          ]}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <div className="subtle">{t('teamWorkspace.confirmation.swapRule')}</div>
+            {rosterError ? <ErrorAlert error={rosterError} /> : null}
+          </>
         )}
-        {!confirmed && (overGame || overMatch) && (
-          <Alert tone="danger">{overGame ? t('errors.SUBSTITUTION_LIMIT_PER_GAME') : t('errors.SUBSTITUTION_LIMIT_PER_MATCH')}</Alert>
-        )}
-        {!confirmed && editable && problemText && <Alert tone="warning">{problemText}</Alert>}
+      </section>
 
-        {/* ---------------------------------------------------------- Actions */}
-        {editable && (
-          <div className="tw-confirm__actions">
-            <div className="subtle">
-              {dirty ? t('teamWorkspace.confirmation.unsaved') : own.pendingLineup || own.pendingSide ? t('teamWorkspace.confirmation.savedPrivately') : null}
-            </div>
-            <div className="row">
-              <Button icon="file" loading={save.isPending} onClick={onSave}>
-                {t('teamWorkspace.confirmation.saveSelection')}
-              </Button>
-              <Button
-                variant="primary"
-                icon="lock"
-                disabled={!!problem || overGame || overMatch}
-                onClick={() => setConfirmOpen(true)}
-                className="tw-confirm__button"
-              >
-                {t('teamWorkspace.confirmation.confirm')}
-              </Button>
-            </div>
-          </div>
-        )}
-        {isOpen && !canAct && !confirmed && <Alert tone="info">{t('ui.states.readOnly')}</Alert>}
+      {/* ---------------------------------------------------------- Limits */}
+      {!confirmed && (
+        <div className="tw-subs">
+          <span>
+            {t('teamWorkspace.confirmation.subsThisGame', { n: subs })}
+            {perGame !== null && ` / ${perGame}`}
+          </span>
+          <span>
+            {t('teamWorkspace.confirmation.subsMatch', { n: countedBefore + subs })}
+            {perMatch !== null ? ` / ${perMatch}` : ` · ${t('teamWorkspace.confirmation.unlimited')}`}
+          </span>
+        </div>
+      )}
+      {!confirmed && (overGame || overMatch) && (
+        <Alert tone="danger">{overGame ? t('errors.SUBSTITUTION_LIMIT_PER_GAME') : t('errors.SUBSTITUTION_LIMIT_PER_MATCH')}</Alert>
+      )}
+      {!confirmed && editable && problemText && <Alert tone="warning">{problemText}</Alert>}
+      {isOpen && !canAct && !confirmed && <Alert tone="info">{t('ui.states.readOnly')}</Alert>}
+      {opponentState && <div className="tw-opponent-status">{opponentState}</div>}
+    </div>
+  );
 
-        {/* ---------------------------------------------------------- Opponent status (public) */}
-        {opponent && (
-          <div className="tw-opponent-status">
-            <span className="muted">{t('teamWorkspace.confirmation.opponent', { team: teamName(match, opponentId) })}</span>
-            {statusBadge(opponent.status)}
-            {opponent.status === 'Confirmed' && opponent.confirmedSide && <SideBadge side={opponent.confirmedSide} long />}
-          </div>
-        )}
+  const footer = editable ? (
+    <div className="tw-confirm__actions">
+      <div className="subtle">
+        {dirty ? t('teamWorkspace.confirmation.unsaved') : own.pendingLineup || own.pendingSide ? t('teamWorkspace.confirmation.savedPrivately') : null}
       </div>
+      <div className="row">
+        <Button icon="file" loading={save.isPending} onClick={onSave}>
+          {t('teamWorkspace.confirmation.saveSelection')}
+        </Button>
+        <Button
+          variant="primary"
+          icon="lock"
+          disabled={!!problem || overGame || overMatch}
+          onClick={() => {
+            confirmedRef.current = false;
+            setStep('password');
+          }}
+          className="tw-confirm__button"
+        >
+          {t('teamWorkspace.confirmation.confirm')}
+        </Button>
+      </div>
+    </div>
+  ) : (
+    <Button onClick={() => setStep('closed')}>{t('common.close')}</Button>
+  );
+
+  return (
+    <section className={`tw-confirm-bar${editable ? ' tw-confirm-bar--open' : ''}${confirmed ? ' tw-confirm-bar--done' : ''}`}>
+      <div className="tw-confirm-bar__head">
+        <span className="tw-confirm-bar__title">{t('teamWorkspace.confirmation.title', { number: game.gameNumber })}</span>
+        {statusBadge(own.status)}
+        <Badge tone={cw.status === 'Open' ? 'info' : 'neutral'}>{labels.windowStatus(cw.status)}</Badge>
+      </div>
+      <div className="tw-confirm-bar__body">
+        <div className="tw-confirm-bar__state">{stateLine}</div>
+        <span className="tw-confirm-bar__item">
+          <span className="muted">{t('teamWorkspace.confirmation.side')}:</span>
+          {/* Unsaved / saved choice only while editable; otherwise the side that applies. */}
+          <SideBadge side={confirmed ? (own.confirmedSide ?? currentSide) : editable ? (side ?? currentSide) : currentSide} long />
+        </span>
+        {opponentState}
+        <Button variant={editable ? 'primary' : undefined} icon={editable ? 'edit' : undefined} onClick={() => setStep('form')} className="tw-confirm-bar__open">
+          {editable ? t('teamWorkspace.confirmation.openForm') : t('teamWorkspace.confirmation.viewDetails')}
+        </Button>
+      </div>
+      {editable && (
+        <div className="subtle">
+          {dirty ? t('teamWorkspace.confirmation.unsaved') : own.pendingLineup || own.pendingSide ? t('teamWorkspace.confirmation.savedPrivately') : t('teamWorkspace.confirmation.formHint')}
+        </div>
+      )}
+
+      <Modal open={step === 'form'} size="lg" title={t('teamWorkspace.confirmation.title', { number: game.gameNumber })} onClose={() => setStep('closed')} footer={footer}>
+        {form}
+      </Modal>
 
       <PasswordDialog
-        open={confirmOpen}
+        open={step === 'password'}
         title={t('teamWorkspace.confirmation.confirmTitle', { number: game.gameNumber })}
         message={t('teamWorkspace.confirmation.confirmMessage')}
         confirmLabel={t('teamWorkspace.confirmation.confirm')}
         requirePassword={requirePassword}
-        onClose={() => setConfirmOpen(false)}
+        onClose={() => setStep(confirmedRef.current ? 'closed' : 'form')}
         onFailed={(e) => toast.error(errorText(e))}
         onSubmit={async (password) => {
           await confirm.mutateAsync({ windowId: cw.id, password: requirePassword ? password : null, side: sideToSend, lineup: entries });
+          confirmedRef.current = true;
           setDirty(false);
           toast.success(t('teamWorkspace.confirmation.confirmedToast'));
         }}
@@ -406,6 +466,6 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
           <Alert tone="warning">{t('teamWorkspace.confirmation.finalWarning')}</Alert>
         </div>
       </PasswordDialog>
-    </Card>
+    </section>
   );
 }

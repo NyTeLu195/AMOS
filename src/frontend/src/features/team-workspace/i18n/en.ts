@@ -24,6 +24,9 @@ export const en = {
       hint: 'Re-enter the team account password to confirm.',
     },
     notices: {
+      popupTitle: 'Opponent updates',
+      pendingBar: '{{n}} opponent update(s) to acknowledge.',
+      open: 'View',
       sideTitle: '{{team}} changed side for game {{game}}',
       sideKeptTitle: '{{team}} kept its side for game {{game}}',
       sideDetail: '{{team}}: {{side}} – your team: {{ownSide}}.',
@@ -35,6 +38,9 @@ export const en = {
       opponent: 'Opponent',
     },
     room: {
+      lineups: 'Starting lineups',
+      substitutedHint: 'Highlighted players were substituted in compared with the previous game.',
+      noSubstitution: 'No substitutions since the previous game.',
       youAre: 'You: {{team}}',
       waitingStart: 'Match room is open. Waiting for the referee to start the match.',
       readyNext: 'Game {{number}} is ready. Waiting for the referee to start it.',
@@ -47,6 +53,9 @@ export const en = {
       opponentLineup: 'Opponent lineup · {{team}}',
     },
     confirmation: {
+      openForm: 'Open confirmation form',
+      viewDetails: 'View details',
+      formHint: 'Choose the side (if entitled) and the lineup in the form, then press Confirm.',
       title: 'Confirmation · Game {{number}}',
       subtitle: 'Choose the side (if allowed) and substitutions for the next game, then confirm once.',
       timeLeft: 'Time left',
@@ -94,6 +103,7 @@ export const en = {
       opponent: 'Opponent ({{team}}):',
     },
     override: {
+      openProposal: 'View proposal',
       title: 'Referee change proposal · Game {{number}}',
       subtitle: 'Concerns {{team}}',
       mustRespond: 'The referee proposes a change to the side or lineup of {{team}}. Your team must accept or reject before the time runs out.',

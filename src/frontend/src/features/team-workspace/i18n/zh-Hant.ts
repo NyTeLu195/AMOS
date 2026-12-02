@@ -23,6 +23,9 @@ export const zhHant: TeamWorkspaceMessages = {
       hint: '請再次輸入隊伍帳號密碼以確認。',
     },
     notices: {
+      popupTitle: '對手更新',
+      pendingBar: '有 {{n}} 則對手更新需要確認收到。',
+      open: '查看',
       sideTitle: '{{team}} 已變更第 {{game}} 局的陣營',
       sideKeptTitle: '{{team}} 第 {{game}} 局維持原陣營',
       sideDetail: '{{team}} 使用{{side}} – 貴隊使用{{ownSide}}。',
@@ -34,6 +37,9 @@ export const zhHant: TeamWorkspaceMessages = {
       opponent: '對手',
     },
     room: {
+      lineups: '先發陣容',
+      substitutedHint: '醒目標示的選手為相較上一局換上場的選手。',
+      noSubstitution: '與上一局相比無換人。',
       youAre: '貴隊：{{team}}',
       waitingStart: '比賽房間已開啟，等待裁判開始比賽。',
       readyNext: '第 {{number}} 局已就緒，等待裁判開始。',
@@ -46,6 +52,9 @@ export const zhHant: TeamWorkspaceMessages = {
       opponentLineup: '對手出賽名單 · {{team}}',
     },
     confirmation: {
+      openForm: '開啟確認表單',
+      viewDetails: '查看詳情',
+      formHint: '在表單中選擇陣營（如有權選擇）和陣容，然後點擊確認。',
       title: '確認 · 第 {{number}} 局',
       subtitle: '選擇陣營（如有權選擇）與下一局的換人，然後只需確認一次。',
       timeLeft: '剩餘時間',
@@ -93,6 +102,7 @@ export const zhHant: TeamWorkspaceMessages = {
       opponent: '對手（{{team}}）：',
     },
     override: {
+      openProposal: '查看提議',
       title: '裁判變更提議 · 第 {{number}} 局',
       subtitle: '涉及 {{team}}',
       mustRespond: '裁判提議變更 {{team}} 的陣營或出賽名單。貴隊必須在時限內接受或拒絕。',

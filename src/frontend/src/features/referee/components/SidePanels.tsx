@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Card, ErrorState, Icon } from '@/components/ui';
+import { Alert, Badge, Button, Card, Checkbox, ErrorState, Icon } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { CreateChangeRequestDialog } from '@/features/approvals';
 import { CreateIncidentDialog, CreatePenaltyDialog, RecordViolationDialog } from '@/features/discipline';
 import { useFormat } from '@/i18n/helpers';
 import { Permissions } from '@/lib/auth/permissions';
 import { useAcknowledgements, useNotificationText, type AcknowledgementStatusDto, type RecipientState } from '@/features/notifications';
-import type { Guid } from '@/features/matches';
+import { matchesApi, type Guid, type LiveSnapshot, type TeamViewRequest } from '@/features/matches';
+import { useRefereeCommand } from '../hooks';
 
 type QuickDialog = 'incident' | 'violation' | 'penalty' | 'changeRequest' | 'directEdit' | null;
 
@@ -52,6 +53,37 @@ export function QuickActions({ matchId, gameId, attemptId }: { matchId: Guid; ga
         attemptId={attemptId ?? undefined}
         mode={dialog === 'directEdit' ? 'direct' : 'request'}
       />
+    </Card>
+  );
+}
+
+/**
+ * Team screen panels (both teams): the referee shows / hides Global Ban/Pick and the games table. Display only — the
+ * rules and the data are unchanged; OBS and referees always see both.
+ */
+export function TeamViewPanel({ snapshot }: { snapshot: LiveSnapshot }) {
+  const { t } = useTranslation();
+  const { hasPermission } = useAuth();
+  const matchId = snapshot.match.id;
+  const view: TeamViewRequest = snapshot.teamView ?? { showGlobalBanPick: true, showGames: true };
+  const save = useRefereeCommand(matchId, (body: TeamViewRequest) => matchesApi.setTeamView(matchId, body), 'referee.teamView.saved');
+  const disabled = save.isPending || !hasPermission(Permissions.MatchesOperate);
+  return (
+    <Card title={t('referee.teamView.title')} subtitle={t('referee.teamView.subtitle')}>
+      <div className="stack-sm">
+        <Checkbox
+          label={t('referee.teamView.globalBanPick')}
+          checked={view.showGlobalBanPick}
+          disabled={disabled}
+          onChange={(e) => void save.run({ ...view, showGlobalBanPick: e.target.checked })}
+        />
+        <Checkbox
+          label={t('referee.teamView.games')}
+          checked={view.showGames}
+          disabled={disabled}
+          onChange={(e) => void save.run({ ...view, showGames: e.target.checked })}
+        />
+      </div>
     </Card>
   );
 }

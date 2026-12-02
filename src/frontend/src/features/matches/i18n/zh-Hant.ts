@@ -159,6 +159,9 @@ export const zhHant: MatchesMessages = {
       actualHint: '懲罰／調整前的實際對局結果。',
       winner: '勝方',
       forceStarted: '強制開始',
+      assisted: '由裁判輸入',
+      sideChooser: '陣營選擇方',
+      yourTeam: '你的隊伍',
       currentGame: '第 {{number}} 局',
     },
     lineup: {

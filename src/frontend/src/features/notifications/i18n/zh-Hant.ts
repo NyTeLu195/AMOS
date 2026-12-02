@@ -2,6 +2,12 @@ import type { NotificationsMessages } from './en';
 
 export const zhHant: NotificationsMessages = {
   notificationCenter: {
+    panel: {
+      title: '通知',
+      pending: '{{n}} 則待確認',
+      onlyMatch: '僅限本場比賽',
+      empty: '沒有通知。',
+    },
     bellLabelUnread: '通知（{{count}} 則未讀）',
     viewAll: '查看全部',
     acknowledge: '確認收到',

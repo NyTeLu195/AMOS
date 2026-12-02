@@ -145,3 +145,42 @@
 .ntf-sub__pos {
   font-weight: 600;
 }
+
+/* ------------------------------------------------------------------ Live workspace panel (OBS, teams) */
+.ntf-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.ntf-panel__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.ntf-panel__title .checkbox {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+
+.ntf-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: calc(100vh - 220px);
+  overflow: auto;
+}

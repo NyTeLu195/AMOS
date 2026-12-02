@@ -92,6 +92,10 @@ public sealed class MatchesController(
     [RequirePermission(Permissions.MatchesOperate)]
     public async Task<IActionResult> End(Guid id, CancellationToken ct) { await operations.EndMatchAsync(id, ct); return NoContent(); }
 
+    [HttpPut("{id:guid}/team-view")]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public async Task<IActionResult> TeamView(Guid id, [FromBody] TeamViewRequest r, CancellationToken ct) { await operations.SetTeamViewAsync(id, r, ct); return NoContent(); }
+
     [HttpGet("{id:guid}/overrides")]
     public Task<IReadOnlyList<OverrideDto>> Overrides(Guid id, CancellationToken ct) => overrides.ListAsync(id, ct);
 

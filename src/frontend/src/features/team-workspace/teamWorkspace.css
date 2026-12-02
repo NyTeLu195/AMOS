@@ -16,25 +16,163 @@
   text-align: center;
 }
 
-.tw-room__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.tw-grid {
+/* ------------------------------------------------------------------ Room layout (same standard as OBS, ADR-044) */
+.tw-layout {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  grid-template-columns: minmax(0, 1fr) 360px;
   gap: var(--space-4);
   align-items: start;
 }
 
-@media (max-width: 1100px) {
-  .tw-grid {
+@media (max-width: 1200px) {
+  .tw-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.tw-layout__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.tw-layout__side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tw-layout__status {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.tw-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.tw-panel--flush {
+  padding: var(--space-4) 0 0;
+}
+
+.tw-panel--flush > .tw-panel__title {
+  padding: 0 var(--space-4);
+}
+
+.tw-panel__title {
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+/* Status bar of a popup form (confirmation, referee override): the form itself opens in a popup. */
+.tw-confirm-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.tw-confirm-bar--open {
+  border: 2px solid var(--color-info);
+}
+
+.tw-confirm-bar--done {
+  border-color: var(--color-success);
+}
+
+.tw-confirm-bar__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.tw-confirm-bar__title {
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  margin-right: var(--space-2);
+}
+
+.tw-confirm-bar__body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.tw-confirm-bar__state {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.tw-confirm-bar__state .countdown__value {
+  font-size: 30px;
+}
+
+.tw-confirm-bar__state .countdown__bar {
+  max-width: 260px;
+}
+
+.tw-confirm-bar__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.tw-confirm-bar__open {
+  margin-left: auto;
+  min-width: 180px;
+}
+
+.tw-confirm-bar__done {
+  font-weight: 700;
+  color: var(--color-success);
+}
+
+.tw-confirm-bar__closed {
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.tw-confirm-bar__closed--danger {
+  color: var(--color-danger);
+}
+
+/* Opponent changes still to acknowledge (popup closed): reopen bar. */
+.tw-notice-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--color-warning);
+  border-radius: var(--radius-lg);
+  background: var(--color-warning-soft);
+}
+
+.tw-notice-bar__text {
+  flex: 1 1 auto;
+  font-weight: 600;
 }
 
 .tw-section-title {
