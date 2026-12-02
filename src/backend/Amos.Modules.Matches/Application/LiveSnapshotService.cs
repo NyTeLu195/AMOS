@@ -131,7 +131,7 @@ public sealed class LiveSnapshotService(
             {
                 settings.BestOf, settings.GlobalBanPickEnabled, draftValidationMode = settings.DraftValidationMode.ToString(),
                 settings.ConfirmationTimeLimitSeconds, settings.MaxSubstitutionsPerGame, settings.MaxSubstitutionsPerMatch, settings.UnlimitedSubstitutions,
-                settings.OverridePasswordConfirmation, decidingGame = settings.DecidingGame, gameStatistics = settings.GameStatistics,
+                settings.OverridePasswordConfirmation, settings.TeamConfirmationPassword, decidingGame = settings.DecidingGame, gameStatistics = settings.GameStatistics,
                 draftSequence = settings.DraftSequence,
             },
             match.ForceStarted,

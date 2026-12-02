@@ -1,5 +1,15 @@
 # PROGRESS
 
+## 2026-12-02 (tối) – Tắt mật khẩu khi đội xác nhận
+
+| Hạng mục | Kết quả |
+|---|---|
+| Nguyên nhân | Cấu hình "Xác nhận điều chỉnh bằng mật khẩu" chỉ áp dụng cho việc đội chấp nhận điều chỉnh (override); xác nhận bên sân/đội hình giữa các ván luôn đòi mật khẩu (§25.1), không có cấu hình |
+| Sửa | Cấu hình mới **Xác nhận của đội bằng mật khẩu** (mặc định bật), áp dụng cho trận chuẩn bị sau khi đổi (ADR-043) |
+| Kiểm thử | Unit `MatchSettingsTests` (4 ca, gồm snapshot cũ vẫn bắt mật khẩu); E2E `smoke_team_confirmation_password.py` PASS; `smoke_match_flow.py` PASS (mặc định vẫn bắt mật khẩu) |
+
+---
+
 ## 2026-12-02 (tối) – Bổ sung / sửa thống kê sau khi kết thúc ván
 
 | Hạng mục | Kết quả |

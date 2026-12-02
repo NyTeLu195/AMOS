@@ -109,6 +109,8 @@ Cần 4 người/máy: Trọng tài (`ref1…`), Đội PHX, Đội TGR (đã đ
 1. Trọng tài Kết thúc Game 1: chọn đội thắng, thời lượng, (thống kê nếu bắt buộc).
 2. Cửa sổ xác nhận mở: đội thua chọn bên; mỗi đội chọn đội hình (có thể thay người), nhập **mật khẩu** để xác nhận.
 3. Thử xác nhận với mật khẩu sai.
+   (Nếu mùa/giai đoạn tắt **Xác nhận của đội bằng mật khẩu**, hộp xác nhận không hỏi mật khẩu – chỉ áp dụng cho trận chuẩn bị
+   sau khi đổi cấu hình. "Xác nhận điều chỉnh bằng mật khẩu" là cấu hình khác, dành cho Override ở UAT-14.)
 - Mong đợi: đồng hồ đếm ngược hiển thị như nhau ở mọi máy; đội kia không thấy lựa chọn chưa xác nhận của đối thủ; mật khẩu
   sai bị từ chối; khi cả hai xác nhận, Game 2 sẵn sàng với bên/đội hình mới.
 

@@ -79,6 +79,10 @@ public static class StatisticFields
 /// Fully resolved configuration (§10). Snapshotted into the match at Prepare Match; later changes to
 /// Season/Stage configuration never affect a prepared match.
 /// </summary>
+/// <param name="TeamConfirmationPassword">
+/// Teams re-enter their account password to Confirm side / lineup between games (§25.1, default true). Optional
+/// parameter so snapshots and defaults stored before the setting existed keep requiring the password.
+/// </param>
 public sealed record MatchSettings(
     int BestOf,
     int ConfirmationTimeLimitSeconds,
@@ -94,7 +98,8 @@ public sealed record MatchSettings(
     int? MaxSubstitutionsPerGame,
     int? MaxSubstitutionsPerMatch,
     IReadOnlyDictionary<string, StatisticRequirement> GameStatistics,
-    RankingSettings Ranking)
+    RankingSettings Ranking,
+    bool TeamConfirmationPassword = true)
 {
     public bool UnlimitedSubstitutions => MaxSubstitutionsPerGame is null && MaxSubstitutionsPerMatch is null;
 
@@ -132,7 +137,8 @@ public sealed record MatchSettings(
         MaxSubstitutionsPerGame: null,
         MaxSubstitutionsPerMatch: null,
         GameStatistics: StatisticFields.All.ToDictionary(f => f, f => StatisticRequirement.Optional),
-        Ranking: new RankingSettings(RankingPointsMode.PerMatchWin, 1, 0, [], TieBreakerCriteria.Default));
+        Ranking: new RankingSettings(RankingPointsMode.PerMatchWin, 1, 0, [], TieBreakerCriteria.Default),
+        TeamConfirmationPassword: true);
 
 
     public void Validate()
@@ -168,6 +174,7 @@ public sealed record SettingsOverride
     public int? ConfirmationTimeLimitSeconds { get; init; }
     public int? OverrideConfirmationTimeLimitSeconds { get; init; }
     public bool? OverridePasswordConfirmation { get; init; }
+    public bool? TeamConfirmationPassword { get; init; }
     public bool? GlobalBanPickEnabled { get; init; }
     public DraftValidationMode? DraftValidationMode { get; init; }
     public IReadOnlyList<DraftStep>? DraftSequence { get; init; }
@@ -198,6 +205,7 @@ public sealed record SettingsOverride
             ConfirmationTimeLimitSeconds = ConfirmationTimeLimitSeconds ?? b.ConfirmationTimeLimitSeconds,
             OverrideConfirmationTimeLimitSeconds = OverrideConfirmationTimeLimitSeconds ?? b.OverrideConfirmationTimeLimitSeconds,
             OverridePasswordConfirmation = OverridePasswordConfirmation ?? b.OverridePasswordConfirmation,
+            TeamConfirmationPassword = TeamConfirmationPassword ?? b.TeamConfirmationPassword,
             GlobalBanPickEnabled = GlobalBanPickEnabled ?? b.GlobalBanPickEnabled,
             DraftValidationMode = DraftValidationMode ?? b.DraftValidationMode,
             DraftSequence = DraftSequence ?? b.DraftSequence,

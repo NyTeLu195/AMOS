@@ -92,6 +92,8 @@ export interface MatchSettings {
   confirmationTimeLimitSeconds: number;
   overrideConfirmationTimeLimitSeconds: number;
   overridePasswordConfirmation: boolean;
+  /** Teams re-enter their password to Confirm side / lineup between games (§25.1). */
+  teamConfirmationPassword: boolean;
   globalBanPickEnabled: boolean;
   draftValidationMode: DraftValidationMode;
   draftSequence: DraftStep[];
@@ -116,6 +118,7 @@ export interface SettingsOverride {
   confirmationTimeLimitSeconds?: number | null;
   overrideConfirmationTimeLimitSeconds?: number | null;
   overridePasswordConfirmation?: boolean | null;
+  teamConfirmationPassword?: boolean | null;
   globalBanPickEnabled?: boolean | null;
   draftValidationMode?: DraftValidationMode | null;
   draftSequence?: DraftStep[] | null;
@@ -151,6 +154,7 @@ export const TECHNICAL_DEFAULT: MatchSettings = {
   confirmationTimeLimitSeconds: 120,
   overrideConfirmationTimeLimitSeconds: 60,
   overridePasswordConfirmation: true,
+  teamConfirmationPassword: true,
   globalBanPickEnabled: false,
   draftValidationMode: 'Strict',
   draftSequence: STANDARD_SEQUENCE,

@@ -13,7 +13,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Amos.Modules.Matches.Application;
 
 public sealed record TeamSelectionRequest(DraftSide? Side, IReadOnlyList<LineupEntry> Lineup);
-public sealed record TeamConfirmRequest(string Password, DraftSide? Side, IReadOnlyList<LineupEntry> Lineup);
+/// <summary>Password: required when settings.TeamConfirmationPassword (default), otherwise ignored.</summary>
+public sealed record TeamConfirmRequest(string? Password, DraftSide? Side, IReadOnlyList<LineupEntry> Lineup);
 public sealed record RefereeAssistRequest(Guid TeamId, DraftSide? Side, IReadOnlyList<LineupEntry> Lineup, string Reason);
 
 /// <summary>
@@ -46,13 +47,13 @@ public sealed class ConfirmationService(
     }
 
     /// <summary>
-    /// Confirm flow (§25.1): password → session/device (validated by the auth pipeline) → permission → deadline →
-    /// side → lineup → substitution limits → save → apply → lock → realtime.
+    /// Confirm flow (§25.1): password (unless turned off in the match settings) → session/device (validated by the
+    /// auth pipeline) → permission → deadline → side → lineup → substitution limits → save → apply → lock → realtime.
     /// </summary>
     public async Task ConfirmAsync(Guid windowId, TeamConfirmRequest r, CancellationToken ct)
     {
-        await reauth.VerifyCurrentUserPasswordAsync(r.Password, ct);
         var (window, match, game) = await LoadAsync(windowId, ct);
+        if (MatchAccess.Settings(match).TeamConfirmationPassword) await reauth.VerifyCurrentUserPasswordAsync(r.Password ?? string.Empty, ct);
         var teamId = await access.RequireParticipatingTeamAsync(match, ct);
         await EnsureOpenAsync(window, match, ct);
         var tc = await db.Set<TeamConfirmation>().FirstAsync(t => t.WindowId == windowId && t.TeamId == teamId, ct);

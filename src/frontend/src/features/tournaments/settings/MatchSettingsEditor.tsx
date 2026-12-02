@@ -186,6 +186,16 @@ export function MatchSettingsEditor({ value, effective, onChange, readOnly, mode
           />,
         )}
         {row(
+          'teamConfirmationPassword',
+          onOff(base.teamConfirmationPassword),
+          <BoolSelect
+            label={t('tournaments.settings.fields.teamConfirmationPassword')}
+            value={merged.teamConfirmationPassword}
+            disabled={disabled}
+            onChange={(v) => patch({ teamConfirmationPassword: v })}
+          />,
+        )}
+        {row(
           'overridePasswordConfirmation',
           onOff(base.overridePasswordConfirmation),
           <BoolSelect
@@ -362,6 +372,7 @@ export function MatchSettingsSummary({ settings, heroNames }: { settings: MatchS
     ['bestOf', t('tournaments.settings.values.bestOf', { value: settings.bestOf })],
     ['confirmationTimeLimitSeconds', seconds(settings.confirmationTimeLimitSeconds)],
     ['overrideConfirmationTimeLimitSeconds', seconds(settings.overrideConfirmationTimeLimitSeconds)],
+    ['teamConfirmationPassword', onOff(settings.teamConfirmationPassword)],
     ['overridePasswordConfirmation', onOff(settings.overridePasswordConfirmation)],
     ['globalBanPickEnabled', onOff(settings.globalBanPickEnabled)],
     ['draftValidationMode', t(`tournaments.settings.enums.validationMode.${settings.draftValidationMode}`)],

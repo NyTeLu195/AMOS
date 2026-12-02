@@ -98,7 +98,9 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
   const save = useMatchCommand(match.id, (body: { windowId: Guid; side: DraftSide | null; lineup: ReturnType<typeof toEntries> }) =>
     matchesApi.saveSelection(body.windowId, { side: body.side, lineup: body.lineup }),
   );
-  const confirm = useMatchCommand(match.id, (body: { windowId: Guid; password: string; side: DraftSide | null; lineup: ReturnType<typeof toEntries> }) =>
+  // §25.1 password re-authentication, unless the match settings turn it off (default on).
+  const requirePassword = snapshot.settings?.teamConfirmationPassword ?? true;
+  const confirm = useMatchCommand(match.id, (body: { windowId: Guid; password: string | null; side: DraftSide | null; lineup: ReturnType<typeof toEntries> }) =>
     matchesApi.confirm(body.windowId, { password: body.password, side: body.side, lineup: body.lineup }),
   );
 
@@ -374,10 +376,11 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
         title={t('teamWorkspace.confirmation.confirmTitle', { number: game.gameNumber })}
         message={t('teamWorkspace.confirmation.confirmMessage')}
         confirmLabel={t('teamWorkspace.confirmation.confirm')}
+        requirePassword={requirePassword}
         onClose={() => setConfirmOpen(false)}
         onFailed={(e) => toast.error(errorText(e))}
         onSubmit={async (password) => {
-          await confirm.mutateAsync({ windowId: cw.id, password, side: sideToSend, lineup: entries });
+          await confirm.mutateAsync({ windowId: cw.id, password: requirePassword ? password : null, side: sideToSend, lineup: entries });
           setDirty(false);
           toast.success(t('teamWorkspace.confirmation.confirmedToast'));
         }}

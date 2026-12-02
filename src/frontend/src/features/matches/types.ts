@@ -163,6 +163,8 @@ export interface MatchSettings {
   confirmationTimeLimitSeconds: number;
   overrideConfirmationTimeLimitSeconds: number;
   overridePasswordConfirmation: boolean;
+  /** Teams re-enter their password to Confirm side / lineup (default true). */
+  teamConfirmationPassword: boolean;
   globalBanPickEnabled: boolean;
   draftValidationMode: DraftValidationMode;
   draftSequence: DraftStep[];
@@ -185,6 +187,7 @@ export interface SettingsOverride {
   confirmationTimeLimitSeconds?: number | null;
   overrideConfirmationTimeLimitSeconds?: number | null;
   overridePasswordConfirmation?: boolean | null;
+  teamConfirmationPassword?: boolean | null;
   globalBanPickEnabled?: boolean | null;
   draftValidationMode?: DraftValidationMode | null;
   draftSequence?: DraftStep[] | null;
@@ -381,7 +384,8 @@ export interface TeamSelectionRequest {
 }
 
 export interface TeamConfirmRequest {
-  password: string;
+  /** Required when settings.teamConfirmationPassword (default); null otherwise. */
+  password: string | null;
   side: DraftSide | null;
   lineup: LineupEntry[];
 }
@@ -526,6 +530,8 @@ export interface LiveSettings {
   maxSubstitutionsPerMatch: number | null;
   unlimitedSubstitutions: boolean;
   overridePasswordConfirmation: boolean;
+  /** Teams re-enter their password to Confirm side / lineup (default true). */
+  teamConfirmationPassword: boolean;
   decidingGame: DecidingGameSettings;
   gameStatistics: GameStatisticsSettings;
   draftSequence: DraftStep[];
