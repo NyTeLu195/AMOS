@@ -53,6 +53,7 @@
  *    <GameResultsTable games match gameStatistics? playerNames?/>  (attempt statistics from the snapshot; staff:
  *        screenshot + notes)
  *    <ConnectionPanel connections match loading? error? onRetry?/>
+ *    <DataFreshnessBanner freshness={snapshot.dataFreshness} prominent?/>  (§41.3 stale replica warning on Cloud)
  *
  * Typical live screen:
  *    const { snapshot, receivedAt, error, refetch } = useLiveMatch(matchId);
@@ -78,5 +79,6 @@ export { LineupView, type LineupViewProps } from './components/LineupView';
 export { DraftBoard, type DraftBoardProps } from './components/DraftBoard';
 export { GlobalBanPickPanel, type GlobalBanPickPanelProps } from './components/GlobalBanPickPanel';
 export { Countdown, type CountdownProps } from './components/Countdown';
+export { DataFreshnessBanner, type DataFreshnessBannerProps } from './components/DataFreshness';
 export { GameResultsTable, type GameResultsTableProps } from './components/GameResultsTable';
 export { ConnectionPanel, type ConnectionPanelProps } from './components/ConnectionPanel';

@@ -56,5 +56,6 @@ Hub methods: `JoinMatch(matchId)` → granted group kinds (`referee` / `obs` / `
 | `match.completed` | match room | `winnerTeamId, teamAScore, teamBScore` | End Match (followed by `session.forceLogout` for both Team accounts) |
 | `match.connectionChanged` | referees | `teamId, sessionId, joined` | Team joined the room |
 | `match.snapshotInvalidated` | match room | `reason` | Any other change: reload the snapshot |
+| `sync.applied` | match OBS + referees, `operations` | `matchId` | Cloud only: replicated changes of a match operated by a Local Server arrived (reload the snapshot; check `dataFreshness`) |
 
 Competition module events are documented in `docs/architecture/competition-engine.md`.

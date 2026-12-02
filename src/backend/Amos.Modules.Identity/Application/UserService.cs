@@ -143,8 +143,14 @@ public sealed class UserService(
 public sealed record RolePermissionsDto(string Role, IReadOnlyList<string> Permissions);
 
 /// <summary>Role → permission map stored in the database (editable by Admin), cached for one minute.</summary>
-public sealed class PermissionService(IServiceScopeFactory scopeFactory, IMemoryCache cache) : IPermissionResolver
+public sealed class PermissionService(IServiceScopeFactory scopeFactory, IMemoryCache cache) : IPermissionResolver, IReplicatedChangeObserver
 {
+    /// <summary>Role permissions changed on the other server (Local / Cloud) take effect immediately here.</summary>
+    public void OnReplicatedChanges(IReadOnlySet<string> entityTypes)
+    {
+        if (entityTypes.Contains(nameof(RolePermission))) InvalidateCache();
+    }
+
     private const string CacheKey = "role-permissions";
 
     public async Task<IReadOnlySet<string>> GetPermissionsAsync(IReadOnlyCollection<string> roles, CancellationToken ct)

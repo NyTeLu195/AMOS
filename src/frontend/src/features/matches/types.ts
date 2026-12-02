@@ -672,9 +672,23 @@ export interface PendingOverrideView {
   canRespond: boolean;
 }
 
+/**
+ * §41.3: on Cloud, data of a tournament operated by a venue Local Server is a replica. `stale` = the venue server has
+ * not synchronized for longer than `staleAfterSeconds`, so what is shown is not realtime.
+ */
+export interface DataFreshness {
+  source: 'Cloud';
+  nodeName: string | null;
+  lastSyncedAt: IsoDateTime | null;
+  stale: boolean;
+  staleAfterSeconds: number;
+}
+
 /** Authoritative, role-filtered live snapshot. Refetch on load, after reconnect and after every match event. */
 export interface LiveSnapshot {
   serverTime: IsoDateTime;
+  /** null = data is authoritative on this server (Local Server, Standalone, or a Cloud tournament not checked out). */
+  dataFreshness: DataFreshness | null;
   viewer: LiveViewer;
   match: MatchSummaryDto;
   /** null before Prepare Match (no configuration snapshot yet). */
@@ -721,6 +735,8 @@ export const MatchEvents = {
   Completed: 'match.completed',
   ConnectionChanged: 'match.connectionChanged',
   SnapshotInvalidated: 'match.snapshotInvalidated',
+  /** Cloud: replicated changes of this match arrived from a venue Local Server (Sync module). */
+  SyncApplied: 'sync.applied',
 } as const;
 export type MatchEventName = (typeof MatchEvents)[keyof typeof MatchEvents];
 export const MATCH_EVENT_NAMES: readonly MatchEventName[] = Object.values(MatchEvents);
@@ -798,6 +814,7 @@ export interface MatchEventPayloads {
   'match.completed': { matchId: Guid; winnerTeamId: Guid | null; teamAScore: number; teamBScore: number };
   'match.connectionChanged': { matchId: Guid; teamId: Guid | null; sessionId: Guid; joined: boolean };
   'match.snapshotInvalidated': { matchId: Guid; reason?: string };
+  'sync.applied': { matchId: Guid };
 }
 
 // ------------------------------------------------------------------ Heroes (subset of HeroDto, Amos.Modules.Heroes)

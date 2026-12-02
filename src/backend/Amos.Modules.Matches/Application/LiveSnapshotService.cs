@@ -21,7 +21,8 @@ public sealed class LiveSnapshotService(
     ScheduleService schedule,
     ITournamentDirectory tournaments,
     ICurrentUser currentUser,
-    IClock clock)
+    IClock clock,
+    IDataFreshnessProvider freshness)
 {
     public async Task<object> GetAsync(Guid matchId, CancellationToken ct)
     {
@@ -110,9 +111,13 @@ public sealed class LiveSnapshotService(
         var overrides = await db.Set<OverrideRequest>().AsNoTracking().Where(o => o.MatchId == matchId && o.Status == OverrideStatus.Pending).ToListAsync(ct);
         var substitutions = await db.Set<SubstitutionRecord>().AsNoTracking().Where(s => s.MatchId == matchId).ToListAsync(ct);
 
+        // §41.3: on Cloud, data of a tournament operated by a Local Server is a replica – viewers get its freshness.
+        var dataFreshness = await freshness.ForTournamentAsync(match.TournamentId, ct);
+
         return new
         {
             serverTime = now,
+            dataFreshness,
             viewer = new { role = viewer.Role.ToString(), viewer.TeamId },
             match = summary,
             settings = settings is null ? null : new

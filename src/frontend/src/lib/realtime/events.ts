@@ -15,6 +15,7 @@ export interface RealtimeEnvelope<TData = unknown> {
 export const RealtimeEvents = {
   sessionForceLogout: 'session.forceLogout',
   sessionRevoked: 'session.revoked',
+  syncApplied: 'sync.applied',
 } as const;
 
 export interface ForceLogoutPayload {
@@ -27,6 +28,8 @@ export interface RealtimeEventMap {
   'session.forceLogout': ForceLogoutPayload;
   'session.revoked': { sessionId: string; reasonKey?: string };
   'realtime.matchAccessRevoked': { userId: string };
+  /** Cloud: replicated changes of a match arrived from a venue Local Server (match OBS/referee groups + operations). */
+  'sync.applied': { matchId: string };
 }
 
 export type KnownRealtimeEvent = keyof RealtimeEventMap;

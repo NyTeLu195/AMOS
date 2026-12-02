@@ -48,7 +48,9 @@ The e2e scripts create their own uniquely named data; run them against a develop
 | Several OBS accounts acknowledge | Per-account rows; single-account ack automated in `smoke_advanced.py` | Partial |
 | Force logout of all devices | `smoke_match_flow.py` (End Match → team token rejected) | Pass |
 | Force logout of an offline device | Session revoked in DB → rejected on next request/reconnect | Logic |
-| Internet loss during a match | Local-only architecture (no Cloud dependency) | By design |
-| Reconnect after network loss | Frontend resync on reconnect + snapshot endpoint | Manual check |
+| Internet loss during a match | LAN operations continue, changes queued, Remote OBS shows Stale Data, no false data on Cloud | E2E `smoke_cloud_sync.py` |
+| Reconnect after network loss | Client: resync on reconnect + snapshot endpoint (manual check). Server: queue drained in order, Cloud identical to Local, Stale cleared | E2E `smoke_cloud_sync.py` + manual |
 | Local Server restart | Timers/state in DB; interrupted hero sync marked failed | Logic |
-| Duplicate synchronization / out-of-order event / Cloud–Local write conflict | Cloud sync not implemented (design only) | Open |
+| Duplicate synchronization / out-of-order event / Cloud–Local write conflict | Replayed batch ignored (inbox position), older version never overwrites newer, forged origin / wrong key rejected; checked-out tournament read-only on Cloud, Local limited to its leases, write after lease revocation recorded as `LeaseNotHeld` conflict; concurrent master-data edit → conflict, Admin resolution propagated | E2E `smoke_cloud_sync.py` + unit `Amos.Modules.Sync.Tests` |
+| Session revocation / notification acknowledgement between Local and Cloud (§41.3) | Force logout on Local (while offline) revokes the user's Cloud session after reconnect; Remote OBS acknowledgement on Cloud visible to the referee on Local | E2E `smoke_cloud_sync.py` |
+| Local Server provisioning, check-out / check-in (§41.1, §41.2) | Snapshot from Cloud (accounts usable on LAN, 130 heroes + images), check-out, live match on Local, check-in only after full push | E2E `smoke_cloud_sync.py` |

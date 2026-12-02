@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge, EmptyState, ErrorState, LoadingState } from '@/components/ui';
 import {
   Countdown,
+  DataFreshnessBanner,
   DraftBoard,
   GameResultsTable,
   GameStatusBadge,
@@ -186,6 +187,7 @@ function ObsBoard({ snapshot, receivedAt, changes }: { snapshot: LiveSnapshot; r
 
   return (
     <div className="obs-board">
+      <DataFreshnessBanner freshness={snapshot.dataFreshness} prominent />
       {/* ------------------------------------------------------------ Header */}
       <section className="obs-header">
         {team(match.teamAId, 'a')}

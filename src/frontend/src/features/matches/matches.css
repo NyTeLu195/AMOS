@@ -669,3 +669,24 @@ button.draft-slot:hover {
     font-size: var(--fs-lg);
   }
 }
+
+/* ------------------------------------------------------------------ Data freshness (§41.3, Cloud replica) */
+.data-freshness--ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-neutral-soft);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.data-freshness--stale .alert {
+  border-width: 2px;
+}
+
+.data-freshness--prominent .alert {
+  font-size: var(--fs-lg);
+}

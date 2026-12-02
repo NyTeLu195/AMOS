@@ -164,9 +164,14 @@ public sealed class HeroSyncProcessor(
 
         var presentIds = listing.Items.Where(i => i.ExternalId is not null).Select(i => i.ExternalId!).Distinct().ToList();
         var now = clock.UtcNow;
-        await db.Set<HeroSourceReference>()
-            .Where(r => r.SourceId == source.Id && presentIds.Contains(r.ExternalId))
-            .ExecuteUpdateAsync(s => s.SetProperty(r => r.LastSeenAt, now).SetProperty(r => r.LastSeenRunId, run.Id), ct);
+        // Tracked update (captured for Cloud synchronization).
+        foreach (var reference in await db.Set<HeroSourceReference>()
+                     .Where(r => r.SourceId == source.Id && presentIds.Contains(r.ExternalId)).ToListAsync(ct))
+        {
+            reference.LastSeenAt = now;
+            reference.LastSeenRunId = run.Id;
+        }
+        await db.SaveChangesAsync(ct);
     }
 
     // ------------------------------------------------------------------ classes
@@ -308,10 +313,12 @@ public sealed class HeroSyncProcessor(
             if (isNew || changes.Any(c => c.Field == "classes"))
                 ApplyClasses(entity, record.ClassTypeIds, context.Classes);
 
-            if (decision.Kind == HeroMatchKind.Relink)
-                await db.Set<HeroSourceReference>()
-                    .Where(r => r.SourceId == context.Source.Id && r.ExternalId == decision.OldExternalId)
-                    .ExecuteDeleteAsync(token);
+            if (decision.Kind == HeroMatchKind.Relink &&
+                await db.Set<HeroSourceReference>().FirstOrDefaultAsync(r => r.SourceId == context.Source.Id && r.ExternalId == decision.OldExternalId, token) is { } oldLink)
+            {
+                db.Remove(oldLink);
+                await db.SaveChangesAsync(token);
+            }
             var link = decision.Kind == HeroMatchKind.Existing
                 ? await db.Set<HeroSourceReference>().FirstAsync(r => r.SourceId == context.Source.Id && r.ExternalId == record.ExternalId, token)
                 : db.Set<HeroSourceReference>().Add(new HeroSourceReference

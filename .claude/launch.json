@@ -9,6 +9,18 @@
       "port": 5080
     },
     {
+      "name": "backend-cloud",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/backend/Amos.Host", "--no-launch-profile", "--urls", "http://localhost:5080"],
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Sync__Role": "Cloud",
+        "Sync__NodeId": "00000000-0000-0000-0000-00000000c10d",
+        "Sync__StaleAfterSeconds": "8"
+      },
+      "port": 5080
+    },
+    {
       "name": "frontend",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--prefix", "src/frontend"],

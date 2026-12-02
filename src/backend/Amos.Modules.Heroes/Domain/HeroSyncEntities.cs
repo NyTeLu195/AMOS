@@ -49,6 +49,7 @@ public sealed class HeroSourceReference
 public enum HeroSyncRunStatus { Running, Succeeded, PartiallySucceeded, Failed }
 
 /// <summary>One synchronization execution (§5.7). Only one Running run per source (filtered unique index).</summary>
+[Amos.BuildingBlocks.Persistence.NotSynchronized]
 public sealed class HeroSyncRun : Entity
 {
     private HeroSyncRun() { }
@@ -88,6 +89,7 @@ public enum HeroSyncItemResult { Created, Updated, Unchanged, Failed, Warning, M
 /// A change, error or warning recorded by a run (§5.8). Unchanged heroes are only counted, not stored.
 /// Class-level rows use ExternalId "class:{sourceTypeId}".
 /// </summary>
+[Amos.BuildingBlocks.Persistence.NotSynchronized]
 public sealed class HeroSyncRunItem : Entity
 {
     private HeroSyncRunItem() { }

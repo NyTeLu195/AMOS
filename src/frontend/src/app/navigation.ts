@@ -22,6 +22,7 @@ export type NavKey =
   | 'roles'
   | 'sessions'
   | 'devices'
+  | 'dataSync'
   | 'auditLog'
   | 'notifications'
   | 'profile';
@@ -43,7 +44,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: '/admin',
     icon: 'home',
     section: 'workspace',
-    requirement: { anyOf: [P.UsersManage, P.RolesManage, P.SessionsView, P.DevicesManage, P.AuditView, P.TournamentsManage] },
+    requirement: { anyOf: [P.UsersManage, P.RolesManage, P.SessionsView, P.DevicesManage, P.AuditView, P.TournamentsManage, P.DataSyncManage] },
   },
   { key: 'refereeWorkspace', path: '/referee', icon: 'whistle', section: 'workspace', requirement: { anyOf: [P.MatchesOperate] } },
   { key: 'teamWorkspace', path: '/team', icon: 'flag', section: 'workspace', requirement: { anyOf: [P.TeamParticipate] } },
@@ -82,6 +83,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'roles', path: '/admin/roles', icon: 'shield', section: 'administration', requirement: { anyOf: [P.RolesManage] } },
   { key: 'sessions', path: '/admin/sessions', icon: 'key', section: 'administration', requirement: { anyOf: [P.SessionsView] } },
   { key: 'devices', path: '/admin/devices', icon: 'monitor', section: 'administration', requirement: { anyOf: [P.DevicesView] } },
+  { key: 'dataSync', path: '/admin/sync', icon: 'cloud', section: 'administration', requirement: { anyOf: [P.DataSyncManage] } },
   { key: 'auditLog', path: '/admin/audit', icon: 'file', section: 'administration', requirement: { anyOf: [P.AuditView] } },
 
   { key: 'notifications', path: '/notifications', icon: 'bell', section: 'account' },

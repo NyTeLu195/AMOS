@@ -289,6 +289,7 @@ public sealed class OverrideRequest : AggregateRoot
     public string? ResponseNote { get; set; }
 }
 
+[Amos.BuildingBlocks.Persistence.NotSynchronized]
 public sealed class MatchRoomPresence
 {
     public Guid MatchId { get; set; }

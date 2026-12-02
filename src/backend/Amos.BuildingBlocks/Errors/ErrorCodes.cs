@@ -14,4 +14,9 @@ public static class ErrorCodes
     public const string NotFound = "NOT_FOUND";
     public const string Internal = "INTERNAL_ERROR";
     public const string RateLimited = "RATE_LIMITED";
+
+    /// <summary>Cloud: the tournament is checked out to a Local Server; its data is read-only here (§41.2).</summary>
+    public const string SyncTournamentReadOnly = "SYNC_TOURNAMENT_READ_ONLY";
+    /// <summary>Local Server: the tournament is not checked out to this server; check it out from Cloud first.</summary>
+    public const string SyncLeaseRequired = "SYNC_LEASE_REQUIRED";
 }

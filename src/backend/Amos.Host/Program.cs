@@ -32,7 +32,7 @@ var connectionString = builder.Configuration.GetConnectionString("Amos")
                        ?? throw new InvalidOperationException("ConnectionStrings:Amos is not configured");
 builder.Services.AddSingleton(new ModelAssemblies(modules.Select(m => m.Assembly)));
 var allowPendingModelChanges = builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Database:AllowPendingModelChanges");
-builder.Services.AddDbContext<AmosDbContext>(o => o.ConfigureWarnings(w =>
+builder.Services.AddDbContext<AmosDbContext>((sp, o) => o.AddInterceptors(sp.GetServices<Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor>()).ConfigureWarnings(w =>
 {
     // Development only, while modules are still being added: never enabled outside Development.
     if (allowPendingModelChanges) w.Log(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning);
@@ -235,6 +235,11 @@ internal static class DatabaseStartup
             await db.Database.MigrateAsync();
         }
 
+        if (Amos.Modules.Sync.SyncModule.SkipsSeeding(app.Configuration))
+        {
+            logger.LogInformation("Local Server: reference data is provisioned from the Cloud snapshot (seeders skipped)");
+            return;
+        }
         foreach (var seeder in sp.GetServices<IDataSeeder>().OrderBy(s => s.Order))
             await seeder.SeedAsync(CancellationToken.None);
     }

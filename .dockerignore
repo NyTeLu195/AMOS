@@ -1,0 +1,17 @@
+# Build context = repository root (deploy/docker-compose.local.yml). Never send secrets, local data or build output.
+.git
+.vs
+.claude
+**/.local
+**/data
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/TestResults
+**/coverage
+**/__pycache__
+**/*.user
+deploy/.env
+tests
+docs

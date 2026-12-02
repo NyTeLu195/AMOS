@@ -210,8 +210,10 @@ public sealed class HeroService(
                                ?? throw new NotFoundException(HeroErrors.AssetNotFound);
             var previous = await owned.AsNoTracking().FirstOrDefaultAsync(a => a.IsCurrent, token);
             if (previous?.Id == latestSynced.Id) return;
-            await owned.Where(a => a.IsCurrent).ExecuteUpdateAsync(s => s.SetProperty(a => a.IsCurrent, false), token);
-            await owned.Where(a => a.Id == latestSynced.Id).ExecuteUpdateAsync(s => s.SetProperty(a => a.IsCurrent, true), token);
+            // Tracked updates (not ExecuteUpdate) so the change is captured for Cloud synchronization.
+            foreach (var current in await owned.Where(a => a.IsCurrent).ToListAsync(token)) current.IsCurrent = false;
+            await db.SaveChangesAsync(token);
+            (await owned.FirstAsync(a => a.Id == latestSynced.Id, token)).IsCurrent = true;
             db.Touch(hero);
             audit.Log(AuditActions.HeroModification, nameof(Hero), heroId,
                 new { Field = type.ToString(), AssetId = previous?.Id, previous?.ValueSource },

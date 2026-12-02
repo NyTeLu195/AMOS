@@ -89,6 +89,7 @@ public sealed class DevicePolicy
 public enum ConnectionStatus { Offline, Online }
 
 /// <summary>An independent login session (§38). Revocation is enforced on every request.</summary>
+[Amos.BuildingBlocks.Persistence.NotSynchronized]
 public sealed class Session : IVersioned
 {
     public Guid Id { get; set; } = Guid.NewGuid();

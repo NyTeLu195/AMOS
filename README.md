@@ -44,6 +44,7 @@ assign referees, schedule matches.
 dotnet test tests/Amos.Modules.Heroes.Tests
 dotnet test tests/Amos.Modules.Matches.Tests
 dotnet test tests/Amos.Modules.Competition.Tests
+dotnet test tests/Amos.Modules.Sync.Tests
 python -I tests/e2e/smoke_match_flow.py --admin-user admin --admin-password <pw>
 python -I tests/e2e/smoke_advanced.py --admin-user admin --admin-password <pw>
 python -I tests/e2e/smoke_concurrency.py --admin-user admin --admin-password <pw>
@@ -59,5 +60,25 @@ Copy-Item deploy/.env.example deploy/.env   # fill in the secrets
 docker compose -f deploy/docker-compose.local.yml --env-file deploy/.env up -d --build
 ```
 
-See `docs/architecture/local-first-architecture.md` for the offline (LAN) operation model and the Cloud
-synchronization design.
+Serves the SPA, API and SignalR on `http://<server>:${HTTP_PORT}` through Nginx. After the first start: log in as the
+bootstrap Admin and run Hero Sync (needs Internet once). Run the e2e scripts against it with `--base http://localhost:<port>`
+(raise `RATE_LIMIT_LOGIN_PER_MINUTE` for test runs: every test login comes from one IP).
+
+See `docs/architecture/local-first-architecture.md` for the offline (LAN) operation model and Cloud
+synchronization (roles, check-out / check-in, conflicts, operations checklist).
+
+## Cloud synchronization (development)
+
+`Sync:Role` selects `Standalone` (default), `Cloud` or `Local`. To try it on one machine:
+
+1. Start the Cloud: launch configuration `backend-cloud` in `.claude/launch.json` (database `AMOS_Dev`, port 5080).
+2. As Admin on Cloud: Synchronization Management → Register Local Server → keep the node id and key (shown once).
+3. Start a Local Server on an empty database (e.g. `AMOS_Local`, port 5081) with environment variables
+   `Sync__Role=Local`, `Sync__NodeId`, `Sync__NodeKey`, `Sync__CloudUrl` and its own `Storage__Root`.
+   It downloads the Cloud snapshot; log in with a Cloud account and check out a tournament.
+
+End-to-end test (Local must point `Sync__CloudUrl` at the test's switchable proxy, default `http://127.0.0.1:5090`):
+
+```powershell
+python -I tests/e2e/smoke_cloud_sync.py --admin-user admin --admin-password <pw> --node-id <id> --node-key <key>
+```

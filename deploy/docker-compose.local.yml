@@ -33,8 +33,18 @@ services:
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY (base64, 64 bytes)}
       Database__AutoMigrate: "${AUTO_MIGRATE:-true}"
       Bootstrap__AdminUserName: ${BOOTSTRAP_ADMIN_USER:-admin}
-      Bootstrap__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:?set BOOTSTRAP_ADMIN_PASSWORD}
+      # Standalone/Cloud only: a Local Server receives its accounts from the Cloud snapshot.
+      Bootstrap__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       Swagger__Enabled: "${SWAGGER_ENABLED:-false}"
+      # Login / re-authentication attempts per minute per client IP (raise when many devices share one IP).
+      RateLimiting__LoginPerMinute: "${RATE_LIMIT_LOGIN_PER_MINUTE:-10}"
+      RateLimiting__ReauthenticationPerMinute: "${RATE_LIMIT_REAUTH_PER_MINUTE:-10}"
+      # Cloud synchronization (docs/architecture/local-first-architecture.md)
+      Sync__Role: "${SYNC_ROLE:-Standalone}"
+      Sync__NodeId: "${SYNC_NODE_ID:-00000000-0000-0000-0000-000000000000}"
+      Sync__CloudUrl: "${SYNC_CLOUD_URL:-}"
+      Sync__NodeKey: "${SYNC_NODE_KEY:-}"
+      Sync__StaleAfterSeconds: "${SYNC_STALE_AFTER_SECONDS:-20}"
     volumes:
       - amosdata:/data
     depends_on:

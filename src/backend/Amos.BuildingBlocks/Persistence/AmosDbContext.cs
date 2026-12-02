@@ -24,6 +24,15 @@ public class AmosDbContext(DbContextOptions<AmosDbContext> options, ModelAssembl
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
+    /// <summary>Shadow alternate key of identity-keyed replicated rows (identity values differ between servers).</summary>
+    public const string SyncIdProperty = "SyncId";
+
+    /// <summary>
+    /// Set while applying changes received from another server: CreatedAt/UpdatedAt keep the values of the origin
+    /// instead of being stamped with the local clock.
+    /// </summary>
+    public bool PreserveAuditTimestamps { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AmosDbContext).Assembly);
@@ -34,6 +43,18 @@ public class AmosDbContext(DbContextOptions<AmosDbContext> options, ModelAssembl
         {
             if (typeof(IVersioned).IsAssignableFrom(entityType.ClrType))
                 modelBuilder.Entity(entityType.ClrType).Property(nameof(IVersioned.RowVersion)).IsRowVersion();
+
+            // Identity-keyed replicated rows get a client-generated GUID used as replication key (§41.2).
+            var key = entityType.FindPrimaryKey();
+            if (!entityType.IsOwned() && key is { Properties.Count: 1 } && key.Properties[0].ClrType == typeof(long) &&
+                key.Properties[0].ValueGenerated == Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.OnAdd &&
+                !Attribute.IsDefined(entityType.ClrType, typeof(NotSynchronizedAttribute)))
+            {
+                var sync = modelBuilder.Entity(entityType.ClrType).Property<Guid>(SyncIdProperty)
+                    .HasValueGenerator<Microsoft.EntityFrameworkCore.ValueGeneration.SequentialGuidValueGenerator>();
+                if (Database.IsSqlServer()) sync.HasDefaultValueSql("NEWID()");
+                modelBuilder.Entity(entityType.ClrType).HasIndex(SyncIdProperty).IsUnique();
+            }
 
             foreach (var property in entityType.GetProperties())
             {
@@ -57,7 +78,7 @@ public class AmosDbContext(DbContextOptions<AmosDbContext> options, ModelAssembl
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         var now = clock.UtcNow;
-        foreach (var entry in ChangeTracker.Entries<IAuditable>())
+        foreach (var entry in PreserveAuditTimestamps ? [] : ChangeTracker.Entries<IAuditable>())
         {
             if (entry.State == EntityState.Added)
             {

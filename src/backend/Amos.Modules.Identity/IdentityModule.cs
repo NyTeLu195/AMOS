@@ -1,3 +1,4 @@
+using Amos.BuildingBlocks.Persistence;
 using Amos.BuildingBlocks.Modules;
 using Amos.Modules.Identity.Application;
 using Amos.Modules.Identity.Domain;
@@ -20,10 +21,12 @@ public sealed class IdentityModule : IModule
         services.AddSingleton<ISessionValidator, CachedSessionValidator>();
         services.AddSingleton<PermissionService>();
         services.AddSingleton<IPermissionResolver>(sp => sp.GetRequiredService<PermissionService>());
+        services.AddSingleton<IReplicatedChangeObserver>(sp => sp.GetRequiredService<PermissionService>());
         services.AddScoped<AuthService>();
         services.AddScoped<IPasswordReauthenticator>(sp => sp.GetRequiredService<AuthService>());
         services.AddScoped<SessionService>();
         services.AddScoped<ISessionRevoker>(sp => sp.GetRequiredService<SessionService>());
+        services.AddScoped<IRemoteSessionRevocationHandler>(sp => sp.GetRequiredService<SessionService>());
         services.AddScoped<DeviceService>();
         services.AddScoped<UserService>();
         services.AddScoped<IUserDirectory>(sp => sp.GetRequiredService<UserService>());

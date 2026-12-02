@@ -1,5 +1,48 @@
 # PROGRESS
 
+## 2026-12-02 (sáng, sau Cloud Sync) – Docker Local Server: đã build và chạy thật
+
+| Hạng mục | Kết quả |
+|---|---|
+| `docker compose build` (backend .NET 10, web Nginx + SPA) | Thành công |
+| Bảo mật image | Thêm `.dockerignore` (trước đó build context sẽ gửi cả `.local/` – khóa JWT dev, mật khẩu – và `bin/obj`, `node_modules`, `data/`); kiểm tra image không chứa `.local`/khóa; backend chạy user không phải root |
+| Khởi động stack (SQL Server 2022, Redis, backend, Nginx) | Migration tự chạy, tạo Admin bootstrap, `/health` = Healthy qua Nginx |
+| Hero Sync trong container | 130 tướng, 266 ảnh lưu trên volume, 0 lỗi; ảnh phục vụ qua Nginx |
+| 5 bộ E2E qua Nginx (`http://localhost:8088`) | PASS cả 5 |
+| SPA + SignalR qua Nginx | Đăng nhập được, trạng thái "Đã kết nối", WebSocket nâng cấp `101` qua Nginx |
+| Thay đổi cấu hình | Giới hạn đăng nhập/phút cấu hình được trong compose (`RATE_LIMIT_LOGIN_PER_MINUTE`, mặc định 10 – nhiều thiết bị sau một IP NAT có thể cần tăng); Nginx `client_max_body_size` 110m (đồng bộ Cloud) |
+
+Stack test vẫn đang chạy (project `amos`, cổng 8088, file `deploy/.env` không commit, mật khẩu Admin trong `.local/docker-credentials.md`).
+Dừng: `docker compose -p amos -f deploy/docker-compose.local.yml --env-file deploy/.env down` (thêm `-v` để xóa dữ liệu).
+Chưa kiểm: chạy vai trò Cloud/Local bằng Docker (đã kiểm bằng 2 tiến trình .NET), HTTPS (chưa có domain/chứng chỉ).
+
+---
+
+## 2026-12-02 (sáng) – Phase 06: Cloud Synchronization
+
+Chủ dự án yêu cầu "Triển khai Cloud Sync". OQ-SYNC-01..03 được quyết định **tạm** theo khuyến nghị đã ghi (chờ review),
+chi tiết ADR-030 … ADR-037. Thiết kế + vận hành: `docs/architecture/local-first-architecture.md`.
+
+| Hạng mục | Kết quả |
+|---|---|
+| Module `Amos.Modules.Sync` | Change capture (Outbox có thứ tự = thứ tự commit), Inbox idempotent, phiên bản theo dòng, quyền ghi theo giải (check-out / check-in / thu hồi), xung đột + giải quyết, snapshot cấp dữ liệu cho Local Server, truyền tệp (SHA-256), Stale Data cho Remote OBS, đồng bộ thu hồi phiên và xác nhận thông báo |
+| Migration `AddCloudSync` | Chỉ thêm: schema `sync` (8 bảng) + cột `SyncId` cho AuditLogs, DraftViolations, Substitutions. Đã áp dụng cho `AMOS_Dev`; database test mới `AMOS_Local` |
+| Unit test | `Amos.Modules.Sync.Tests` 35/35; toàn bộ 250/250 (Heroes 95, Matches 43, Competition 77, Sync 35) |
+| E2E 2 máy chủ thật `smoke_cloud_sync.py` | 43/43 kiểm tra PASS (chạy 3 lần) – mất Internet giữa trận, Stale Data, kết nối lại, trùng lặp/giả mạo, xung đột, thu hồi lease khi offline… |
+| 5 bộ E2E cũ chạy trên Cloud (capture bật) | PASS; Local nhận đủ dữ liệu – 8 bảng đối chiếu khớp tuyệt đối, 0 xung đột |
+| Giao diện | Trang Synchronization Management + banner Stale Data + 6 ngôn ngữ (xem mục dưới) |
+
+Lỗi tìm thấy và đã sửa trong lúc kiểm thử: audit đăng nhập chặn snapshot đầu tiên; cache quyền 1 phút không thấy quyền
+vừa đồng bộ (thêm `IReplicatedChangeObserver`); đăng nhập ở hai máy tạo xung đột `User.LastLoginAt` (mốc hoạt động
+lấy giá trị mới nhất). Các xung đột thử nghiệm cũ do lỗi này đã được giải quyết qua API.
+
+Giới hạn còn lại (ghi trong tài liệu): Local Server phải khởi tạo trên database trống; dòng bị xóa trên Cloud không bị
+xóa khi tải lại snapshot; hai máy phải cùng phiên bản ứng dụng; Outbox của Cloud chưa dọn định kỳ; khóa node là quyền
+nhân bản toàn phần (security-review #13, chờ quyết định có giới hạn node chỉ gửi dữ liệu giải đấu hay không);
+nhà cung cấp Cloud / domain / HTTPS chưa chọn.
+
+---
+
 ## 2026-12-02 (đêm) – Triển khai tự động Phase 01 → 06
 
 Chủ dự án ủy quyền: "tự quyết định, bám theo requirement; build hoàn chỉnh tất cả các phase; sáng sẽ review".
@@ -15,7 +58,7 @@ Mọi quyết định tự đưa ra được ghi tại `docs/architecture/archit
 | 03 Live Match Operations | Prepare (snapshot cấu hình + đội), Match Room (auto-join, presence, connection status), Start/Force Start, Draft Editor (Sequential/Free, Strict/Warning Only, mapping tuyển thủ), Global Ban/Pick, Ultimate Battle/Hidden Draft + timer, End Game + thống kê, Side Selection, Substitution, Confirmation Window + Timer (server), End Match + Force Logout tự động, Team/OBS/Referee workspace, Notification + Acknowledge | **Hoàn thành, đã kiểm thử** |
 | 04 Exception & Discipline | Referee Override (Assist + Accept/Reject), Approval Workflow (7 loại + PenaltyEdit, direct edit có lý do), Remake (3 loại), Incident, Violation, Penalty (15 loại, request/approve/revoke, tác động kết quả, Disqualification 4 chính sách), Result Correction, Evidence riêng tư | **Hoàn thành, đã kiểm thử** |
 | 05 Competition Engine | Standings, Ranking Points (3 chế độ), Tie-breakers + Mini Standings, Manual Ranking (Calculated/Manual/Official), Publish, Qualification, Point Adjustment, Group draw, Round Robin, Swiss, Single/Double Elimination + progression | **Hoàn thành, đã kiểm thử** (UI Standings/Competition Engine đã có; thao tác apply/publish trên UI mới kiểm qua API) |
-| 06 Hybrid Deployment | Docker Compose Local Server (SQL Server, Redis, backend, Nginx + SPA, WebSocket), tài liệu vận hành offline, thiết kế Cloud Sync | **Một phần**: Local Server sẵn sàng (Dockerfile/compose **chưa build thử** vì Docker daemon không chạy trên máy); **Cloud Synchronization chỉ có thiết kế, chưa triển khai** (OQ-SYNC-01..03) |
+| 06 Hybrid Deployment | Docker Compose Local Server (SQL Server, Redis, backend, Nginx + SPA, WebSocket), tài liệu vận hành offline, Cloud Sync | **Hoàn thành, đã kiểm thử** (sáng 2026-12-02): Cloud Sync kiểm với 2 máy chủ thật; Docker đã build và chạy, E2E pass qua Nginx. Còn: chọn hạ tầng Cloud/HTTPS (OQ-SYNC-01) |
 
 ### Bằng chứng build/test (2026-12-02)
 
@@ -49,8 +92,8 @@ Swagger: `/swagger` (Development). Mã lỗi: `docs/api/error-codes.md` (208 mã
 
 ### Vấn đề còn tồn tại / việc còn lại
 
-1. **Cloud Synchronization (Phase 06)** chưa triển khai – cần quyết định OQ-SYNC-01..03.
-2. **Docker**: Dockerfile/compose chưa được build thử (Docker Desktop không chạy).
+1. ~~Cloud Synchronization chưa triển khai~~ → đã triển khai sáng 2026-12-02 (xem mục đầu); OQ-SYNC-01..03 quyết định tạm, chờ review.
+2. ~~Docker chưa build thử~~ → đã build, chạy và kiểm thử sáng 2026-12-02.
 3. Rà soát bảo mật #9b: trạng thái Acknowledge của OBS chưa giới hạn theo giải được phân công (chỉ là metadata).
 4. Revoke xử phạt trên trận **đã Completed** có thể để trận Completed với tỷ số chưa đủ ván thắng (hệ thống không tự
    mở lại trận đã kết thúc – cần Referee Lead xử lý qua Change Request). Đã hiển thị cảnh báo tác động.

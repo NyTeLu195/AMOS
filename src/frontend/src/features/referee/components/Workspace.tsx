@@ -23,6 +23,7 @@ import {
   useCurrentMatch,
   useHeroCatalog,
   useLiveMatch,
+  DataFreshnessBanner,
   useMatchLabels,
   useMatchRosters,
   type Guid,
@@ -134,6 +135,7 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
 
   return (
     <div className="ref-workspace">
+      <DataFreshnessBanner freshness={snapshot.dataFreshness} />
       <div className="ref-header">
         <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>

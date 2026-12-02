@@ -19,6 +19,10 @@ export const ErrorCodes = {
   NotFound: 'NOT_FOUND',
   Internal: 'INTERNAL_ERROR',
   RateLimited: 'RATE_LIMITED',
+  /** Cloud: the tournament is checked out to a venue Local Server (read-only here). */
+  SyncTournamentReadOnly: 'SYNC_TOURNAMENT_READ_ONLY',
+  /** Local Server: the tournament is not checked out to this server. */
+  SyncLeaseRequired: 'SYNC_LEASE_REQUIRED',
 } as const;
 
 /** Identity module codes (Amos.Modules.Identity/Application/IdentityContracts.cs). */

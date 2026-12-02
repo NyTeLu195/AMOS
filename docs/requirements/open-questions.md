@@ -131,26 +131,26 @@ Tham chiếu: `docs/architecture/local-first-architecture.md`.
 
 ### OQ-SYNC-01 – Hạ tầng Cloud Server
 
-**Trạng thái:** Open
+**Trạng thái:** Đã quyết định tạm (chờ review)
 
 Cần xác định nơi triển khai Cloud (nhà cung cấp, domain, HTTPS certificate) và cách Local Server xác thực với Cloud (node credential).
 
 **Khuyến nghị:** Cloud chạy cùng image Docker với Local; mỗi Local Server có `NodeId` + client certificate hoặc API key riêng do Admin cấp.
 
-**Quyết định:** _(chờ)_
+**Quyết định (tạm, 2026-12-02 – chờ chủ dự án review):** Theo khuyến nghị, dùng khóa API: Cloud và Local cùng image, vai trò chọn bằng `Sync:Role`; Admin Cloud đăng ký Local Server, nhận `NodeId` + khóa (hiển thị một lần, Cloud chỉ lưu hash). Nhà cung cấp Cloud / domain / chứng chỉ HTTPS vẫn **chưa chọn** – không ảnh hưởng mã nguồn. Xem ADR-030.
 
 ### OQ-SYNC-02 – Chuyển giao quyền ghi (write lease) trước/sau giải
 
-**Trạng thái:** Open
+**Trạng thái:** Đã quyết định tạm (chờ review)
 
 **Khuyến nghị:** Admin chủ động "Check-out" giải đấu xuống Local trước sự kiện (Cloud chuyển sang chỉ đọc cho dữ liệu của giải) và "Check-in" sau khi hàng đợi đồng bộ rỗng.
 
-**Quyết định:** _(chờ)_
+**Quyết định (tạm, 2026-12-02 – chờ chủ dự án review):** Triển khai theo khuyến nghị, thêm: Admin Cloud thu hồi được lease khi Local Server mất hẳn (thay đổi Local gửi sau đó thành xung đột). Xem ADR-031.
 
 ### OQ-SYNC-03 – Xử lý xung đột
 
-**Trạng thái:** Open
+**Trạng thái:** Đã quyết định tạm (chờ review)
 
 **Khuyến nghị:** Không tự ghi đè; lưu bản ghi xung đột và để Admin chọn phiên bản giữ lại, có Audit Log.
 
-**Quyết định:** _(chờ)_
+**Quyết định (tạm, 2026-12-02 – chờ chủ dự án review):** Triển khai theo khuyến nghị; hai ngoại lệ tự hợp nhất có kiểm soát: trạng thái nhận/đọc/xác nhận thông báo, và mốc hoạt động (lần đăng nhập cuối). Xem ADR-032.

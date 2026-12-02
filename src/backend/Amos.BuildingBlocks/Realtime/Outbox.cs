@@ -9,6 +9,7 @@ namespace Amos.BuildingBlocks.Realtime;
 /// Transactional outbox row (ADR-004). Realtime events are stored in the same transaction as the
 /// business change and dispatched to SignalR only after commit.
 /// </summary>
+[Amos.BuildingBlocks.Persistence.NotSynchronized]
 public sealed class OutboxMessage
 {
     public long Id { get; private set; }

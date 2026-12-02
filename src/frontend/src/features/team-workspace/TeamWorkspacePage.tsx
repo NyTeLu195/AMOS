@@ -7,6 +7,7 @@ import {
   matchKeys,
   useCurrentMatch,
   useLiveMatch,
+  DataFreshnessBanner,
   useMatchRosters,
   type MatchEventPayloads,
 } from '@/features/matches';
@@ -120,6 +121,7 @@ export default function TeamWorkspacePage() {
           </Button>
         }
       />
+      <DataFreshnessBanner freshness={snapshot?.dataFreshness} />
       {live.isLoading || !snapshot ? (
         live.error ? (
           <ErrorState error={live.error} onRetry={() => void live.refetch()} />

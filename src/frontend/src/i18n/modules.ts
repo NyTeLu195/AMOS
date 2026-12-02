@@ -12,6 +12,7 @@ import { bundle as scheduleBundle } from '@/features/schedule/i18n';
 import { bundle as teamWorkspaceBundle } from '@/features/team-workspace/i18n';
 import { bundle as obsBundle } from '@/features/obs/i18n';
 import { bundle as competitionBundle } from '@/features/competition/i18n';
+import { bundle as syncBundle } from '@/features/sync/i18n';
 import type { LocaleBundle } from './types';
 
 export const moduleBundles: LocaleBundle[] = [
@@ -28,4 +29,5 @@ export const moduleBundles: LocaleBundle[] = [
   teamWorkspaceBundle,
   obsBundle,
   competitionBundle,
+  syncBundle,
 ];

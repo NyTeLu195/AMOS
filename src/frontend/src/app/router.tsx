@@ -29,6 +29,7 @@ const PAGES: Record<NavKey, LazyExoticComponent<ComponentType>> = {
   roles: lazy(() => import('@/features/admin/roles/RolesPage')),
   sessions: lazy(() => import('@/features/admin/sessions/SessionsPage')),
   devices: lazy(() => import('@/features/admin/devices/DevicesPage')),
+  dataSync: lazy(() => import('@/features/sync/SyncPage')),
   auditLog: lazy(() => import('@/features/audit/AuditLogPage')),
   notifications: lazy(() => import('@/features/notifications/NotificationsPage')),
   profile: lazy(() => import('@/features/profile/ProfilePage')),

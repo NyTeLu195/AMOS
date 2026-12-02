@@ -62,7 +62,20 @@ export function useFormat() {
     const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'medium' });
     const time = new Intl.DateTimeFormat(locale, { timeStyle: 'medium' });
     const number = new Intl.NumberFormat(locale);
+    const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
     return {
+      /** "3 minutes ago" / "in 10 seconds" relative to `nowMs` (pass serverNow() for server timestamps). */
+      relative: (iso: string | null | undefined, nowMs: number) => {
+        if (!iso) return t('common.never');
+        const d = parseServerDate(iso);
+        if (Number.isNaN(d.getTime())) return iso;
+        const seconds = Math.round((d.getTime() - nowMs) / 1000);
+        const abs = Math.abs(seconds);
+        if (abs < 60) return relative.format(seconds, 'second');
+        if (abs < 3600) return relative.format(Math.round(seconds / 60), 'minute');
+        if (abs < 86400) return relative.format(Math.round(seconds / 3600), 'hour');
+        return relative.format(Math.round(seconds / 86400), 'day');
+      },
       dateTime: (iso: string | null | undefined) => {
         if (!iso) return t('common.never');
         const d = parseServerDate(iso);

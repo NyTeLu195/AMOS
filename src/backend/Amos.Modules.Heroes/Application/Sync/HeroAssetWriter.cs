@@ -17,7 +17,10 @@ internal static class HeroAssetWriter
     {
         var owned = Owned(db, heroId, heroClassId, type);
         // Clear the flag first so the filtered unique index (one current asset per owner/type) is never violated.
-        await owned.Where(a => a.IsCurrent).ExecuteUpdateAsync(s => s.SetProperty(a => a.IsCurrent, false), ct);
+        // Tracked update (captured for Cloud synchronization), saved before the new current asset is flagged.
+        var currentAssets = await owned.Where(a => a.IsCurrent).ToListAsync(ct);
+        foreach (var current in currentAssets) current.IsCurrent = false;
+        if (currentAssets.Count > 0) await db.SaveChangesAsync(ct);
 
         var existing = await owned.FirstOrDefaultAsync(a => a.ContentHash == stored.ContentHash, ct);
         if (existing is not null)

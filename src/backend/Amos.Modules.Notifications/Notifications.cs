@@ -171,9 +171,11 @@ public sealed class NotificationService(AmosDbContext db, IRealtimePublisher rea
     {
         var userId = currentUser.RequireUserId();
         var now = clock.UtcNow;
-        await db.Set<NotificationRecipient>()
-            .Where(r => r.RecipientUserId == userId && ids.Contains(r.NotificationId) && r.DeliveredAt == null)
-            .ExecuteUpdateAsync(u => u.SetProperty(r => r.DeliveredAt, now), ct);
+        // Tracked update: delivery state is synchronized between Local Server and Cloud (§41.3).
+        var rows = await db.Set<NotificationRecipient>()
+            .Where(r => r.RecipientUserId == userId && ids.Contains(r.NotificationId) && r.DeliveredAt == null).ToListAsync(ct);
+        foreach (var r in rows) r.DeliveredAt = now;
+        if (rows.Count > 0) await db.SaveChangesAsync(ct);
     }
 
     public async Task MarkReadAsync(Guid id, CancellationToken ct)

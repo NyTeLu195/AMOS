@@ -47,7 +47,8 @@ public sealed class SessionService(
     IRealtimePublisher realtime,
     IAuditLogger audit,
     ICurrentUser currentUser,
-    IClock clock) : ISessionRevoker
+    IClock clock,
+    ISessionRevocationPropagation propagation) : ISessionRevoker, IRemoteSessionRevocationHandler
 {
     public async Task<PagedResult<SessionDto>> ListAsync(Guid? userId, bool activeOnly, PageQuery page, CancellationToken ct)
     {
@@ -90,8 +91,18 @@ public sealed class SessionService(
     /// and devices currently offline (they are rejected on their next request/reconnect).
     /// Commits within the caller's transaction when there is one.
     /// </summary>
-    public Task<int> RevokeAllForUsersAsync(IReadOnlyCollection<Guid> userIds, string reason, CancellationToken ct, string reasonKey = "session.revoked") =>
-        RevokeWhereAsync(s => userIds.Contains(s.UserId), reason, reasonKey, ct);
+    public async Task<int> RevokeAllForUsersAsync(IReadOnlyCollection<Guid> userIds, string reason, CancellationToken ct, string reasonKey = "session.revoked")
+    {
+        // §41.3: the other server (Local ↔ Cloud) revokes its own sessions of these users when this is synchronized.
+        propagation.Record(userIds, reasonKey, clock.UtcNow);
+        var count = await RevokeWhereAsync(s => userIds.Contains(s.UserId), reason, reasonKey, ct);
+        if (count == 0) await db.SaveChangesAsync(ct);
+        return count;
+    }
+
+    /// <summary>Revocation received from the other server through synchronization (not propagated again).</summary>
+    public Task<int> RevokeAsync(Guid userId, DateTime revokedBefore, string reasonKey, CancellationToken ct) =>
+        RevokeWhereAsync(s => s.UserId == userId && s.LoginAt <= revokedBefore, "Synchronized revocation", reasonKey, ct);
 
     /// <summary>
     /// Set-based revocation: never conflicts with concurrent connection-status updates on the same rows

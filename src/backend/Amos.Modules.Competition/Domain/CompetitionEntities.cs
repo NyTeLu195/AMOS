@@ -196,6 +196,7 @@ public enum CompetitionSignalKind { MatchCompleted, OfficialResultChanged }
 /// Queued by <c>IMatchResultObserver</c> inside the End Match transaction and processed afterwards by a
 /// background worker, so standings / bracket automation can never block or fail Match Operations (§7.4).
 /// </summary>
+[Amos.BuildingBlocks.Persistence.NotSynchronized]
 public sealed class CompetitionSignal
 {
     public long Id { get; set; }

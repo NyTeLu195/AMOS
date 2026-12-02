@@ -83,6 +83,11 @@ namespace Amos.Host.Persistence.Migrations
                     b.Property<Guid?>("SessionId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("SyncId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
                     b.Property<DateTime>("Timestamp")
                         .HasColumnType("datetime2(3)");
 
@@ -92,6 +97,9 @@ namespace Amos.Host.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("MatchId");
+
+                    b.HasIndex("SyncId")
+                        .IsUnique();
 
                     b.HasIndex("Timestamp");
 
@@ -2005,12 +2013,20 @@ namespace Amos.Host.Persistence.Migrations
                     b.Property<bool>("Resolved")
                         .HasColumnType("bit");
 
+                    b.Property<Guid>("SyncId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
                     b.Property<Guid?>("TeamId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AttemptId");
+
+                    b.HasIndex("SyncId")
+                        .IsUnique();
 
                     b.ToTable("DraftViolations", "match");
                 });
@@ -2569,6 +2585,11 @@ namespace Amos.Host.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<Guid>("SyncId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
                     b.Property<Guid>("TeamId")
                         .HasColumnType("uniqueidentifier");
 
@@ -2577,6 +2598,9 @@ namespace Amos.Host.Persistence.Migrations
                     b.HasIndex("AttemptId");
 
                     b.HasIndex("GameId");
+
+                    b.HasIndex("SyncId")
+                        .IsUnique();
 
                     b.HasIndex("MatchId", "TeamId");
 
@@ -2765,6 +2789,345 @@ namespace Amos.Host.Persistence.Migrations
                     b.HasIndex("RecipientUserId", "ReadAt");
 
                     b.ToTable("NotificationRecipients", "notif");
+                });
+
+            modelBuilder.Entity("Amos.Modules.Sync.Domain.SessionRevocationNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReasonKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("RevokedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SessionRevocationNotices", "sync");
+                });
+
+            modelBuilder.Entity("Amos.Modules.Sync.Domain.SyncConflict", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CurrentOriginNodeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long?>("CurrentOriginSequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CurrentPayload")
+                        .HasMaxLength(-1)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("DetectedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("EntityKey")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("IncomingOccurredAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("IncomingOperation")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("IncomingOriginNodeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("IncomingOriginSequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("IncomingPayload")
+                        .HasMaxLength(-1)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("MatchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ResolutionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ResolvedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("SourceNodeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid?>("TournamentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntityType", "EntityKey");
+
+                    b.HasIndex("Status", "DetectedAt");
+
+                    b.ToTable("Conflicts", "sync");
+                });
+
+            modelBuilder.Entity("Amos.Modules.Sync.Domain.SyncCounter", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<long>("Value")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Counters", "sync");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Value = 0L
+                        });
+                });
+
+            modelBuilder.Entity("Amos.Modules.Sync.Domain.SyncEntityVersion", b =>
+                {
+                    b.Property<string>("EntityType")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("EntityKey")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<Guid>("OriginNodeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("OriginSequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("EntityType", "EntityKey");
+
+                    b.ToTable("EntityVersions", "sync");
+                });
+
+            modelBuilder.Entity("Amos.Modules.Sync.Domain.SyncLease", b =>
+                {
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AcquiredAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("AcquiredByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("OwnerNodeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("TournamentName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("TournamentId");
+
+                    b.HasIndex("OwnerNodeId");
+
+                    b.ToTable("Leases", "sync");
+                });
+
+            modelBuilder.Entity("Amos.Modules.Sync.Domain.SyncLocalState", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<long>("CloudCursor")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("CloudReportedConflicts")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ConsecutiveFailures")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastContactAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("LastErrorAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("LastPullAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("LastPushAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<long>("LastPushedSequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("SnapshotCompletedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("LocalState", "sync", t =>
+                        {
+                            t.HasCheckConstraint("CK_LocalState_Single", "[Id] = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Amos.Modules.Sync.Domain.SyncNode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("KeyHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<long>("LastAppliedSequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("LastPushAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("LastSeenAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("ReportedPendingCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReportedVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Nodes", "sync");
+                });
+
+            modelBuilder.Entity("Amos.Modules.Sync.Domain.SyncOutboxItem", b =>
+                {
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("BaseOriginNodeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long?>("BaseSequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("EntityKey")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("MatchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("OriginNodeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("OriginSequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Payload")
+                        .HasMaxLength(-1)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("TournamentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Sequence");
+
+                    b.HasIndex("OriginNodeId", "OriginSequence");
+
+                    b.ToTable("Outbox", "sync");
                 });
 
             modelBuilder.Entity("Amos.Modules.Tournaments.Domain.Group", b =>

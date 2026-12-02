@@ -111,6 +111,7 @@ const LIST_EVENTS: readonly MatchEventName[] = [
   MatchEvents.PendingFinalization,
   MatchEvents.Completed,
   MatchEvents.SnapshotInvalidated,
+  MatchEvents.SyncApplied,
 ];
 
 // ------------------------------------------------------------------ Schedule hooks
@@ -146,6 +147,9 @@ export function useMatch(id: Guid | null | undefined) {
 }
 
 // ------------------------------------------------------------------ Live match
+
+/** Poll interval of the live snapshot while it is a replica of a venue Local Server (dataFreshness non-null). */
+const REPLICA_POLL_MS = 5000;
 
 export interface UseLiveMatchOptions {
   enabled?: boolean;
@@ -190,6 +194,8 @@ export function useLiveMatch(matchId: Guid | null | undefined, options: UseLiveM
     enabled: active,
     staleTime: 0,
     retry: retryUnlessDenied,
+    // §41.3: replicated data (Cloud) can become stale without any event → poll while a freshness block is present.
+    refetchInterval: (q) => (q.state.data?.dataFreshness ? REPLICA_POLL_MS : false),
   });
 
   const [lastEventSequence, setLastEventSequence] = useState(0);
