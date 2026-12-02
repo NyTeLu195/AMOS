@@ -92,9 +92,9 @@ export const en = {
         matchResultEdited: 'Match {{matchCode}}: the match result was edited.',
       },
       sides: {
-        chosen: 'Game {{gameNumber}}: {{teamName}} chose {{side}} (unchanged) · Blue: {{blueTeamName}} – Red: {{redTeamName}}.',
-        changed: 'Game {{gameNumber}}: {{teamName}} switched to {{side}} · Blue: {{blueTeamName}} – Red: {{redTeamName}}.',
-        refereeChanged: 'Game {{gameNumber}}: sides changed by a referee adjustment · Blue: {{blueTeamName}} – Red: {{redTeamName}}.',
+        chosen: 'Game {{gameNumber}}: {{teamName}} chose {{side}}.',
+        changed: 'Game {{gameNumber}}: {{teamName}} chose {{side}}.',
+        refereeChanged: 'Game {{gameNumber}}: {{blueTeamName}} moved to Blue (referee adjustment).',
       },
       lineup: {
         substituted: 'Game {{gameNumber}}: {{teamName}} substitution · {{details}}.',

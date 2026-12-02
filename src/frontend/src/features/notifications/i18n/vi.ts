@@ -90,9 +90,9 @@ export const vi: NotificationsMessages = {
         matchResultEdited: 'Trận {{matchCode}}: kết quả trận đã được chỉnh sửa.',
       },
       sides: {
-        chosen: 'Ván {{gameNumber}}: {{teamName}} chọn bên {{side}} (giữ nguyên) · Xanh: {{blueTeamName}} – Đỏ: {{redTeamName}}.',
-        changed: 'Ván {{gameNumber}}: {{teamName}} chọn đổi sang bên {{side}} · Xanh: {{blueTeamName}} – Đỏ: {{redTeamName}}.',
-        refereeChanged: 'Ván {{gameNumber}}: bên sân đổi theo điều chỉnh của trọng tài · Xanh: {{blueTeamName}} – Đỏ: {{redTeamName}}.',
+        chosen: 'Ván {{gameNumber}}: {{teamName}} chọn bên {{side}}.',
+        changed: 'Ván {{gameNumber}}: {{teamName}} chọn bên {{side}}.',
+        refereeChanged: 'Ván {{gameNumber}}: {{blueTeamName}} sang bên Xanh (trọng tài điều chỉnh).',
       },
       lineup: {
         substituted: 'Ván {{gameNumber}}: {{teamName}} thay người · {{details}}.',

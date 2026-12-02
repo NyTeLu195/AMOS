@@ -167,8 +167,8 @@ Trưởng trọng tài duyệt; thử xử thua ván/xử thua trận/Walkover.
 
 **UAT-20b – Màn hình OBS gọn (ADR-044)**
 1. Chơi một trận BO3 có đổi bên sân, giữ nguyên bên sân và thay người giữa các ván.
-- Mong đợi: khung Thông báo của OBS chỉ có: bắt đầu trận, "Ván N: X chọn bên Đỏ (giữ nguyên) · Xanh: … – Đỏ: …" / "X chọn đổi
-  sang bên Xanh …" (cần xác nhận), "Ván N: X thay người · Rừng: B vào thay A" (cần xác nhận), kết thúc trận kèm tỉ số. Không
+- Mong đợi: khung Thông báo của OBS chỉ có: bắt đầu trận, "Ván N: X chọn bên Đỏ" (giữ nguyên bên: không cần xác nhận; đổi
+  bên: cần xác nhận), "Ván N: X thay người · Rừng: B vào thay A" (cần xác nhận), kết thúc trận kèm tỉ số. Không
   còn thông báo bắt đầu/kết thúc ván, đồng hồ, override…; không còn khung "Thay đổi gần đây".
 2. Khung **Cấm/Chọn trực tiếp** mặc định thu gọn; bấm Mở rộng/Thu gọn, tải lại trang vẫn giữ lựa chọn.
 3. Khung **Global Ban/Pick** hiển thị ảnh tướng lớn; bấm các nút chất tướng (Đấu sĩ, Trợ thủ…) → mỗi danh sách chỉ còn tướng

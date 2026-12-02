@@ -90,9 +90,9 @@ export const id: NotificationsMessages = {
         matchResultEdited: 'Pertandingan {{matchCode}}: hasil pertandingan telah diubah.',
       },
       sides: {
-        chosen: 'Game {{gameNumber}}: {{teamName}} memilih sisi {{side}} (tetap) · Biru: {{blueTeamName}} – Merah: {{redTeamName}}.',
-        changed: 'Game {{gameNumber}}: {{teamName}} pindah ke sisi {{side}} · Biru: {{blueTeamName}} – Merah: {{redTeamName}}.',
-        refereeChanged: 'Game {{gameNumber}}: sisi diubah oleh penyesuaian wasit · Biru: {{blueTeamName}} – Merah: {{redTeamName}}.',
+        chosen: 'Game {{gameNumber}}: {{teamName}} memilih {{side}}.',
+        changed: 'Game {{gameNumber}}: {{teamName}} memilih {{side}}.',
+        refereeChanged: 'Game {{gameNumber}}: {{blueTeamName}} pindah ke Biru (penyesuaian wasit).',
       },
       lineup: {
         substituted: 'Game {{gameNumber}}: pergantian pemain {{teamName}} · {{details}}.',

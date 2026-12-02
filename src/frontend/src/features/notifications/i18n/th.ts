@@ -90,9 +90,9 @@ export const th: NotificationsMessages = {
         matchResultEdited: 'แมตช์ {{matchCode}}: มีการแก้ไขผลแมตช์',
       },
       sides: {
-        chosen: 'เกมที่ {{gameNumber}}: {{teamName}} เลือกฝั่ง{{side}} (ฝั่งเดิม) · น้ำเงิน: {{blueTeamName}} – แดง: {{redTeamName}}',
-        changed: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนไปฝั่ง{{side}} · น้ำเงิน: {{blueTeamName}} – แดง: {{redTeamName}}',
-        refereeChanged: 'เกมที่ {{gameNumber}}: เปลี่ยนฝั่งตามการปรับของกรรมการ · น้ำเงิน: {{blueTeamName}} – แดง: {{redTeamName}}',
+        chosen: 'เกมที่ {{gameNumber}}: {{teamName}} เลือกฝั่ง{{side}}',
+        changed: 'เกมที่ {{gameNumber}}: {{teamName}} เลือกฝั่ง{{side}}',
+        refereeChanged: 'เกมที่ {{gameNumber}}: {{blueTeamName}} ย้ายไปฝั่งน้ำเงิน (กรรมการปรับ)',
       },
       lineup: {
         substituted: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนตัว · {{details}}',

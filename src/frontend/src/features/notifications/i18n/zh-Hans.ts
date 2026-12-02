@@ -90,9 +90,9 @@ export const zhHans: NotificationsMessages = {
         matchResultEdited: '比赛 {{matchCode}}：比赛结果已修改。',
       },
       sides: {
-        chosen: '第 {{gameNumber}} 局：{{teamName}} 选择{{side}}方（不变）· 蓝方：{{blueTeamName}} – 红方：{{redTeamName}}。',
-        changed: '第 {{gameNumber}} 局：{{teamName}} 改选{{side}}方 · 蓝方：{{blueTeamName}} – 红方：{{redTeamName}}。',
-        refereeChanged: '第 {{gameNumber}} 局：裁判调整后阵营变更 · 蓝方：{{blueTeamName}} – 红方：{{redTeamName}}。',
+        chosen: '第 {{gameNumber}} 局：{{teamName}} 选择{{side}}方。',
+        changed: '第 {{gameNumber}} 局：{{teamName}} 选择{{side}}方。',
+        refereeChanged: '第 {{gameNumber}} 局：{{blueTeamName}} 改为蓝方（裁判调整）。',
       },
       lineup: {
         substituted: '第 {{gameNumber}} 局：{{teamName}} 换人 · {{details}}。',
