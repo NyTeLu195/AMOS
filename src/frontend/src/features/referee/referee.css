@@ -677,3 +677,60 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Strategy-room app window: state + remote unlock / hide (ADR-047). */
+.ref-room__window {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ref-room__spacer {
+  flex: 1;
+}
+
+.ref-rooms__policy {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.ref-rooms__policy-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ref-rooms__policy-title {
+  font-weight: 700;
+}
+
+.ref-rooms__policy-toggle .subtle {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+}
+
+.ref-rooms__chevron {
+  color: var(--color-text-muted);
+}
+
+.ref-rooms__policy-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.ref-rooms__policy-body > p {
+  margin: 0;
+  font-size: var(--fs-sm);
+}

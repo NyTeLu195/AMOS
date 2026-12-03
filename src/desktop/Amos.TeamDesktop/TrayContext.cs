@@ -75,6 +75,7 @@ internal sealed class TrayContext : ApplicationContext
             if (team is not null && team != _team) _tray.ShowBalloonTip(4000, "AMOS", $"Máy đã đăng nhập: {team}", ToolTipIcon.Info);
             _team = team;
         };
+        form.Nudge += text => _tray.ShowBalloonTip(6000, "AMOS – đội cần thao tác", text, ToolTipIcon.Warning);
         form.EmergencyRequested += async () =>
         {
             if (await RequirePinAsync("Mở khóa máy trong 2 phút (đội vẫn còn việc cần xác nhận).")) _main.ReleaseFor(EmergencyRelease);

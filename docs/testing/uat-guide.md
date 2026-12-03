@@ -221,9 +221,18 @@ chép `AmosTeamDesktop.exe` sang máy thử (cần WebView2 Runtime – có sẵ
   "Đang chờ trọng tài chỉ định đội".
 3. Bàn trọng tài (trận đã có 2 đội) → thẻ **Máy phòng chiến thuật** → chọn đội A cho "Phòng chiến thuật 1".
 - Mong đợi: trong vài giây app tự đăng nhập tài khoản đội A, không hỏi mật khẩu; chấm xanh "Trực tuyến"; thẻ Kết nối của đội liệt kê máy.
-4. Thu nhỏ app, mở Chrome/YouTube. Trọng tài mở cửa sổ xác nhận cho ván.
-- Mong đợi: app bật toàn màn hình, nằm trên Chrome, có dải đỏ "Đội cần … trước khi tiếp tục dùng máy"; Alt+Tab, phím Windows không thoát được; màn hình phụ bị che.
-  Đội xác nhận xong → app trả lại Chrome như trước. Tương tự khi có điều chỉnh cần chấp nhận hoặc thông báo cần xác nhận đã đọc.
+4. Bàn trọng tài → thẻ Máy phòng chiến thuật → mở **Nhắc và khóa máy**: bật "Bắt buộc xác nhận mới dùng tiếp máy", khóa sau 30 giây, Lưu.
+   Bấm X để ẩn app xuống khay, mở Chrome/YouTube. Trọng tài mở cửa sổ xác nhận cho ván.
+- Mong đợi: app tự hiện lại phía trước (cửa sổ thường) với dải vàng "Đội cần xác nhận đội hình / bên sân · còn … · máy sẽ khóa sau …";
+  đội vẫn thu nhỏ được (nút trên taskbar nháy, bong bóng ở khay nhắc mỗi 30 giây). Bàn trọng tài hiện "Đang nhắc đội".
+  Hết 30 giây → app bật toàn màn hình, nằm trên Chrome, dải đỏ "Đội cần … trước khi tiếp tục dùng máy"; Alt+Tab, phím Windows
+  không thoát được; màn hình phụ bị che; bàn trọng tài hiện "Đang khóa máy". Đội xác nhận xong → app về khay như trước.
+  Tương tự khi có điều chỉnh cần chấp nhận hoặc thông báo cần xác nhận đã đọc.
+4b. Trong lúc máy đang khóa, trọng tài bấm **Mở khóa** ở bàn trọng tài.
+- Mong đợi: trong 1–3 giây máy thoát toàn màn hình, vẫn còn dải vàng nhắc, không khóa lại cho việc này. Bấm **Ẩn cửa sổ** → app ẩn xuống khay.
+  Có việc mới (ván sau) thì app lại hiện lên và khóa sau 30 giây.
+4c. Tắt "Bắt buộc xác nhận" rồi mở cửa sổ xác nhận.
+- Mong đợi: app chỉ hiện lên và nhắc, không bao giờ khóa. Cấu hình ở Thiết bị → "Nhắc và khóa máy phòng chiến thuật" là cùng một cài đặt.
 5. Trong lúc bị khóa, bấm Ctrl+Shift+F12 → nhập PIN.
 - Mong đợi: sai PIN không mở; đúng PIN mở khóa 2 phút rồi khóa lại nếu đội vẫn chưa xác nhận.
 6. Khay hệ thống → Cài đặt / Thoát.

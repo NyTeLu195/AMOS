@@ -21,8 +21,12 @@ export const authApi = {
   },
   logout: () => api.post('/api/auth/logout'),
   /** Strategy-room machine (ADR-047): current assignment, authenticated by the machine credential. */
-  deviceAssignment: (credential: { deviceId: string; deviceSecret: string }) =>
-    api.get<DeviceAssignmentResult>('/api/auth/device-assignment', undefined, { auth: false, headers: credentialHeaders(credential) }),
+  /** Strategy-room machine: assignment, reminder / lock policy and desk command; `window` = state of the app window. */
+  deviceAssignment: (credential: { deviceId: string; deviceSecret: string }, window?: string | null) =>
+    api.get<DeviceAssignmentResult>('/api/auth/device-assignment', window ? { window } : undefined, {
+      auth: false,
+      headers: credentialHeaders(credential),
+    }),
   /** Strategy-room machine: signs in as the assigned team account, without a password. */
   deviceLogin: (credential: { deviceId: string; deviceSecret: string }) =>
     api.post<AuthResult>('/api/auth/device-login', {}, { auth: false, headers: credentialHeaders(credential) }),

@@ -1,0 +1,5 @@
+/* Reminder / lock policy form of the strategy-room apps (Admin → Devices, referee desk). */
+.desktop-policy__hint {
+  margin: -4px 0 0;
+  font-size: var(--fs-xs);
+}

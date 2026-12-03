@@ -1,3 +1,4 @@
+using Amos.Modules.Identity.Application;
 using Amos.BuildingBlocks.Files;
 using Amos.BuildingBlocks.Modules;
 using Amos.BuildingBlocks.Security;
@@ -108,6 +109,25 @@ public sealed class MatchesController(
         await rooms.AssignAsync(id, deviceId, r, ct);
         return NoContent();
     }
+
+    /// <summary>Remote command to a strategy-room app: <c>release</c> (unlock) or <c>hide</c> (unlock and hide the window).</summary>
+    [HttpPost("{id:guid}/strategy-rooms/{deviceId:guid}/command")]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public async Task<IActionResult> StrategyRoomCommand(Guid id, Guid deviceId, [FromBody] StrategyRoomCommandRequest r, [FromServices] StrategyRoomService rooms, CancellationToken ct)
+    {
+        await rooms.SendCommandAsync(id, deviceId, r, ct);
+        return NoContent();
+    }
+
+    /// <summary>Reminder / lock policy of every strategy-room app (same setting as Admin → Devices).</summary>
+    [HttpGet("{id:guid}/strategy-rooms/policy")]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public Task<DesktopPolicyDto> StrategyRoomPolicy(Guid id, [FromServices] StrategyRoomService rooms, CancellationToken ct) => rooms.GetPolicyAsync(id, ct);
+
+    [HttpPut("{id:guid}/strategy-rooms/policy")]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public Task<DesktopPolicyDto> SetStrategyRoomPolicy(Guid id, [FromBody] SetDesktopPolicyRequest r, [FromServices] StrategyRoomService rooms, CancellationToken ct) =>
+        rooms.SetPolicyAsync(id, r, ct);
 
     [HttpGet("{id:guid}/overrides")]
     public Task<IReadOnlyList<OverrideDto>> Overrides(Guid id, CancellationToken ct) => overrides.ListAsync(id, ct);

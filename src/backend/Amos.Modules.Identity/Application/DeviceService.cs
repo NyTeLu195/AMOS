@@ -1,6 +1,7 @@
 using Amos.BuildingBlocks.Auditing;
 using Amos.BuildingBlocks.Errors;
 using Amos.BuildingBlocks.Persistence;
+using Amos.BuildingBlocks.Realtime;
 using Amos.BuildingBlocks.Security;
 using Amos.BuildingBlocks.Time;
 using Amos.Modules.Identity.Domain;
@@ -23,9 +24,13 @@ public sealed record DevicePolicyDto(string Role, bool RequireRegisteredDevice);
 
 public sealed record DeviceStatusResult(bool Valid, string? Status, string? Name, string? Code);
 
-/// <summary>What a strategy-room machine should do now (ADR-047); polled by the desktop page.</summary>
+/// <summary>
+/// What a strategy-room machine should do now (ADR-047); polled by the desktop page. Also carries the reminder / lock
+/// policy and the last referee desk command (unlock / hide) for the app.
+/// </summary>
 public sealed record DeviceAssignmentResult(bool Valid, string? Status, string? Name, string? Code, string? Room,
-    bool Assigned, Guid? UserId, string? DisplayName, DateTime? AssignedAt, bool PinConfigured);
+    bool Assigned, Guid? UserId, string? DisplayName, DateTime? AssignedAt, bool PinConfigured,
+    bool EnforceLock = true, int LockAfterSeconds = DesktopSettings.DefaultLockAfterSeconds, DesktopCommandDto? Command = null);
 
 public sealed record DesktopPinStatus(bool Configured, DateTime? UpdatedAt, Guid? UpdatedBy);
 
@@ -35,7 +40,8 @@ public sealed class DeviceService(
     IAuditLogger audit,
     ICurrentUser currentUser,
     IClock clock,
-    DesktopPresence presence) : IStrategyRoomDevices
+    DesktopPresence presence,
+    IRealtimePublisher realtime) : IStrategyRoomDevices
 {
     private static readonly Microsoft.AspNetCore.Identity.PasswordHasher<DesktopSettings> PinHasher = new();
 
@@ -139,18 +145,68 @@ public sealed class DeviceService(
             : null;
     }
 
-    public async Task<DeviceAssignmentResult> GetAssignmentAsync(Guid? deviceId, string? secret, CancellationToken ct)
+    /// <param name="window">Window state reported by the app (<see cref="DesktopWindowStates"/>), shown on the referee desk.</param>
+    public async Task<DeviceAssignmentResult> GetAssignmentAsync(Guid? deviceId, string? secret, string? window, CancellationToken ct)
     {
         var device = await FindByCredentialAsync(deviceId, secret, ct);
-        var pin = await PinConfiguredAsync(ct);
-        if (device is null) return new DeviceAssignmentResult(false, null, null, null, null, false, null, null, null, pin);
+        var settings = await db.Set<DesktopSettings>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == DesktopSettings.SingletonId, ct);
+        var pin = !string.IsNullOrEmpty(settings?.PinHash);
+        var enforce = settings?.EnforceLock ?? true;
+        var lockAfter = settings?.LockAfterSeconds ?? DesktopSettings.DefaultLockAfterSeconds;
+        if (device is null) return new DeviceAssignmentResult(false, null, null, null, null, false, null, null, null, pin, enforce, lockAfter);
+        var now = clock.UtcNow;
         var active = device.Status == DeviceStatus.Active;
-        if (active && device.DeviceType == DeviceType.TeamDesktop) presence.Seen(device.Id, clock.UtcNow);
+        var desktop = active && device.DeviceType == DeviceType.TeamDesktop;
+        if (desktop) presence.Seen(device.Id, now, window);
         User? user = null;
         if (active && device.AssignedUserId is { } uid) user = await db.Set<User>().AsNoTracking().FirstOrDefaultAsync(u => u.Id == uid, ct);
         var assigned = user is not null && user.Status == UserStatus.Active;
         return new DeviceAssignmentResult(active, device.Status.ToString(), device.Name, device.Code, device.AssignedRoom,
-            assigned, assigned ? user!.Id : null, assigned ? user!.DisplayName : null, assigned ? device.AssignedAt : null, pin);
+            assigned, assigned ? user!.Id : null, assigned ? user!.DisplayName : null, assigned ? device.AssignedAt : null, pin,
+            enforce, lockAfter, desktop ? presence.PendingCommand(device.Id, now) : null);
+    }
+
+    public async Task<DesktopPolicyDto> GetPolicyAsync(CancellationToken ct)
+    {
+        var s = await db.Set<DesktopSettings>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == DesktopSettings.SingletonId, ct);
+        return new DesktopPolicyDto(s?.EnforceLock ?? true, s?.LockAfterSeconds ?? DesktopSettings.DefaultLockAfterSeconds, s?.PolicyUpdatedAt, s?.PolicyUpdatedBy);
+    }
+
+    public async Task<DesktopPolicyDto> SetPolicyAsync(SetDesktopPolicyRequest request, CancellationToken ct)
+    {
+        if (request.LockAfterSeconds is < 0 or > DesktopSettings.MaxLockAfterSeconds)
+            throw new ValidationException(IdentityErrors.DesktopLockDelayInvalid, new Dictionary<string, object?> { ["max"] = DesktopSettings.MaxLockAfterSeconds });
+        var s = await db.Set<DesktopSettings>().FirstOrDefaultAsync(x => x.Id == DesktopSettings.SingletonId, ct);
+        if (s is null) db.Set<DesktopSettings>().Add(s = new DesktopSettings());
+        var old = new { s.EnforceLock, s.LockAfterSeconds };
+        if (old.EnforceLock != request.EnforceLock || old.LockAfterSeconds != request.LockAfterSeconds)
+        {
+            s.EnforceLock = request.EnforceLock;
+            s.LockAfterSeconds = request.LockAfterSeconds;
+            s.PolicyUpdatedAt = clock.UtcNow;
+            s.PolicyUpdatedBy = currentUser.UserId;
+            audit.Log(AuditActions.ConfigurationChanged, nameof(DesktopSettings), DesktopSettings.SingletonId.ToString(),
+                old, new { s.EnforceLock, s.LockAfterSeconds });
+            await db.SaveChangesAsync(ct);
+        }
+        return new DesktopPolicyDto(s.EnforceLock, s.LockAfterSeconds, s.PolicyUpdatedAt, s.PolicyUpdatedBy);
+    }
+
+    public async Task SendCommandAsync(Guid deviceId, string action, CancellationToken ct)
+    {
+        if (!DesktopCommands.All.Contains(action)) throw new ValidationException(IdentityErrors.DesktopCommandInvalid);
+        var device = await GetAsync(deviceId, ct);
+        if (device.DeviceType != DeviceType.TeamDesktop || device.Status != DeviceStatus.Active)
+            throw new BusinessRuleException(IdentityErrors.DeviceNotStrategyRoom);
+        var now = clock.UtcNow;
+        var command = presence.Issue(device.Id, action, now);
+        // Instant delivery to the team signed in on the machine; the assignment poll covers the rest (no team yet, offline).
+        var sessionIds = await db.Set<Session>().AsNoTracking()
+            .Where(s => s.DeviceId == device.Id && s.RevokedAt == null && s.ExpiresAt > now)
+            .Select(s => s.Id).ToListAsync(ct);
+        realtime.Publish(RealtimeEvents.DesktopCommand, new { commandId = command.Id, action },
+            sessionIds.Select(RealtimeGroups.Session).ToArray());
+        audit.Log(AuditActions.DeviceCommand, nameof(Device), device.Id, newValue: new { action });
     }
 
     public async Task<DesktopPinStatus> GetPinStatusAsync(CancellationToken ct)
@@ -211,7 +267,7 @@ public sealed class DeviceService(
             var seen = presence.LastSeen(d.Id);
             var last = seen is { } s && (d.LastConnectedAt is null || s > d.LastConnectedAt) ? s : d.LastConnectedAt;
             return new StrategyRoomDevice(d.Id, d.Code, d.Name, d.AssignedRoom, d.Status.ToString(), d.AssignedUserId,
-                d.AssignedMatchId, d.AssignedAt, online.Contains(d.Id), presence.IsOpen(d.Id, now), last);
+                d.AssignedMatchId, d.AssignedAt, online.Contains(d.Id), presence.IsOpen(d.Id, now), last, presence.WindowState(d.Id, now));
         }).ToList();
     }
 
@@ -261,9 +317,6 @@ public sealed class DeviceService(
         d.AssignedAt = null;
         d.AssignedBy = null;
     }
-
-    private async Task<bool> PinConfiguredAsync(CancellationToken ct) =>
-        await db.Set<DesktopSettings>().AsNoTracking().AnyAsync(x => x.Id == DesktopSettings.SingletonId && x.PinHash != null, ct);
 
     public async Task<IReadOnlyList<DevicePolicyDto>> GetPoliciesAsync(CancellationToken ct) =>
         await db.Set<DevicePolicy>().AsNoTracking().OrderBy(p => p.Role)

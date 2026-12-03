@@ -1,4 +1,5 @@
 import { api } from '@/lib/api/client';
+import type { DesktopCommandAction, DesktopPolicy, SetDesktopPolicyRequest } from '@/lib/api/types';
 import type {
   StrategyRoomDto,
   AttemptIdResponse,
@@ -106,6 +107,13 @@ export const matchesApi = {
   /** PUT /api/matches/{id}/strategy-rooms/{deviceId} — teamId null leaves the machine waiting. */
   assignStrategyRoom: (id: Guid, deviceId: Guid, teamId: Guid | null) =>
     api.put(`/api/matches/${enc(id)}/strategy-rooms/${enc(deviceId)}`, { teamId }),
+  /** POST /api/matches/{id}/strategy-rooms/{deviceId}/command — unlock (`release`) or unlock and hide (`hide`) the app window. */
+  strategyRoomCommand: (id: Guid, deviceId: Guid, action: DesktopCommandAction) =>
+    api.post(`/api/matches/${enc(id)}/strategy-rooms/${enc(deviceId)}/command`, { action }),
+  /** GET /api/matches/{id}/strategy-rooms/policy — reminder / lock policy of every strategy-room app. */
+  strategyRoomPolicy: (id: Guid) => api.get<DesktopPolicy>(`/api/matches/${enc(id)}/strategy-rooms/policy`),
+  setStrategyRoomPolicy: (id: Guid, body: SetDesktopPolicyRequest) =>
+    api.put<DesktopPolicy>(`/api/matches/${enc(id)}/strategy-rooms/policy`, body),
   /** POST /api/matches/{id}/screenshots — result screenshot (image ≤ 10 MB) → private path for EndGameRequest. */
   uploadScreenshot: (id: Guid, file: File | Blob) => api.upload<ScreenshotUploadResponse>(`/api/matches/${enc(id)}/screenshots`, file),
 

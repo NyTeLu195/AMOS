@@ -6,9 +6,11 @@ using Microsoft.Web.WebView2.WinForms;
 namespace Amos.TeamDesktop;
 
 /// <summary>
-/// The team workspace of the AMOS server in WebView2 (page <c>/desktop</c>). Normal window while nothing is pending;
-/// full screen, on top of every window, with the escape keys blocked while the page reports that the team must act
-/// (confirmation, override answer, mandatory notice). Closing the window only hides it (the app keeps running in the tray).
+/// The team workspace of the AMOS server in WebView2 (page <c>/desktop</c>). When the page reports that the team must act
+/// (confirmation, override answer, mandatory notice) the window comes up with a reminder banner; the team can still
+/// minimize or hide it. With the server policy "enforce", once the reminder period is over the machine locks: full screen,
+/// on top of every window, escape keys blocked, until the team is done (or the referee desk / PIN releases it). Closing
+/// the window only hides it (the app keeps running in the tray).
 /// </summary>
 internal sealed class MainForm : Form
 {
@@ -21,29 +23,49 @@ internal sealed class MainForm : Form
     private static readonly Color PageBackground = Color.FromArgb(244, 246, 251);
 
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = PageBackground };
-    private readonly Panel _banner = new() { Dock = DockStyle.Top, Height = 44, Visible = false, BackColor = Color.FromArgb(198, 47, 59) };
+    private static readonly Color LockColor = Color.FromArgb(198, 47, 59);
+    private static readonly Color RemindColor = Color.FromArgb(245, 180, 0);
+    /// <summary>While reminding with the window minimized / hidden: taskbar flash + tray balloon this often.</summary>
+    private static readonly TimeSpan NudgeEvery = TimeSpan.FromSeconds(30);
+
+    private readonly Panel _banner = new() { Dock = DockStyle.Top, Height = 44, Visible = false, BackColor = LockColor };
     private readonly Label _bannerText = new()
     {
         Dock = DockStyle.Fill, ForeColor = Color.White, TextAlign = ContentAlignment.MiddleCenter,
         Font = new Font("Segoe UI", 12f, FontStyle.Bold),
     };
     private readonly System.Windows.Forms.Timer _focusTimer = new() { Interval = 400 };
-    private readonly System.Windows.Forms.Timer _releaseTimer = new() { Interval = 1000 };
+    private readonly System.Windows.Forms.Timer _tick = new() { Interval = 1000 };
     private readonly KeyboardLock _keys = new();
     private readonly List<Form> _shields = [];
+    private readonly Queue<string> _commandIds = new();
 
     private bool _ready;
     private bool _exiting;
     private bool _attention;
     private string[] _reasons = [];
+    /// <summary>Start of the pending tasks (UTC; the page's value, else when the app first heard of them).</summary>
+    private DateTime _since;
+    private DateTime? _deadline;
+    /// <summary>Identifies the pending tasks: a new task (other reasons / start) reminds and may lock again.</summary>
+    private string _taskKey = "";
+    /// <summary>Task released by the referee desk: it no longer locks the machine.</summary>
+    private string? _releasedTask;
     private bool _locked;
     private DateTime _releasedUntil = DateTime.MinValue;
-    private (bool Visible, FormWindowState State, Rectangle Bounds) _before;
+    private DateTime _lastNudge = DateTime.MinValue;
+    /// <summary>Window before the tasks brought it up (restored when they are done).</summary>
+    private (bool Visible, FormWindowState State)? _beforeTask;
+    /// <summary>Window bounds before the lock (full screen).</summary>
+    private Rectangle _beforeLockBounds;
+    private string? _reportedWindow;
 
     /// <summary>Team / machine reported by the page (tray tooltip).</summary>
     public event Action<string?, string?>? StateChanged;
     /// <summary>Ctrl+Shift+F12 while locked: the tray asks for the referee PIN.</summary>
     public event Action? EmergencyRequested;
+    /// <summary>Reminder while the window is minimized / hidden (tray balloon text).</summary>
+    public event Action<string>? Nudge;
 
     public bool IsLocked => _locked;
 
@@ -60,12 +82,8 @@ internal sealed class MainForm : Form
         Controls.Add(_web);
         Controls.Add(_banner);
         _focusTimer.Tick += (_, _) => KeepInFront();
-        _releaseTimer.Tick += (_, _) =>
-        {
-            if (DateTime.UtcNow < _releasedUntil) return;
-            _releaseTimer.Stop();
-            ApplyLock();
-        };
+        _tick.Tick += (_, _) => Evaluate();
+        _tick.Start();
         _keys.EmergencyRequested += () => BeginInvoke(() => EmergencyRequested?.Invoke());
     }
 
@@ -116,7 +134,7 @@ internal sealed class MainForm : Form
     public void Reload()
     {
         if (!_ready) return;
-        ApplyAttention(false, []);
+        ApplyAttention(false, [], null, null);
         var server = _settings.ServerUri;
         if (server is null)
         {
@@ -178,8 +196,42 @@ internal sealed class MainForm : Form
                 var reasons = msg.TryGetProperty("reasons", out var rs) && rs.ValueKind == JsonValueKind.Array
                     ? rs.EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).ToArray()
                     : [];
-                Log.Write(required ? $"Attention required: {string.Join(",", reasons)}" : "Attention cleared");
-                ApplyAttention(required, reasons);
+                var since = EpochMs(msg, "since");
+                var deadline = EpochMs(msg, "deadline");
+                Log.Write(required ? $"Attention required: {string.Join(",", reasons)} (since {since:HH:mm:ss}, deadline {deadline:HH:mm:ss})" : "Attention cleared");
+                ApplyAttention(required, reasons, since, deadline);
+                break;
+            case "policy":
+                var enforce = !msg.TryGetProperty("enforceLock", out var en) || en.ValueKind != JsonValueKind.False;
+                var after = msg.TryGetProperty("lockAfterSeconds", out var la) && la.TryGetInt32(out var sec) ? Math.Clamp(sec, 0, 3600) : 60;
+                if (enforce != _settings.EnforceLock || after != _settings.LockAfterSeconds)
+                {
+                    Log.Write($"Policy: enforce {enforce}, lock after {after}s");
+                    _settings.EnforceLock = enforce;
+                    _settings.LockAfterSeconds = after;
+                    try
+                    {
+                        _settings.Save();
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Error("Save policy", ex);
+                    }
+                    Evaluate();
+                }
+                break;
+            case "command":
+                var id = msg.TryGetProperty("id", out var ci) ? ci.GetString() : null;
+                var action = msg.TryGetProperty("action", out var ca) ? ca.GetString() : null;
+                if (id is null || _commandIds.Contains(id)) break;
+                _commandIds.Enqueue(id);
+                while (_commandIds.Count > 32) _commandIds.Dequeue();
+                Log.Write($"Command from the referee desk: {action}");
+                RunCommand(action);
+                break;
+            case "window.request":
+                _reportedWindow = null;
+                ReportWindow();
                 break;
             case "state":
                 var team = msg.TryGetProperty("team", out var tm) && tm.ValueKind == JsonValueKind.String ? tm.GetString() : null;
@@ -191,42 +243,133 @@ internal sealed class MainForm : Form
         }
     }
 
-    // ------------------------------------------------------------------ forced full screen
+    // ------------------------------------------------------------------ reminder and lock
 
-    private void ApplyAttention(bool required, string[] reasons)
+    private static DateTime? EpochMs(JsonElement msg, string name) =>
+        msg.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out var ms) && ms > 0
+            ? DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime
+            : null;
+
+    private void ApplyAttention(bool required, string[] reasons, DateTime? since, DateTime? deadline)
     {
-        _attention = required;
+        if (!required)
+        {
+            var had = _attention;
+            _attention = false;
+            _reasons = [];
+            _taskKey = "";
+            _releasedTask = null;
+            _deadline = null;
+            Evaluate();
+            if (had) RestoreAfterTask();
+            return;
+        }
+        var key = $"{string.Join(",", reasons)}|{since?.Ticks}";
+        var isNew = !_attention || key != _taskKey;
+        _attention = true;
         _reasons = reasons;
-        ApplyLock();
+        _deadline = deadline;
+        if (isNew)
+        {
+            _taskKey = key;
+            _since = since ?? DateTime.UtcNow;
+            _beforeTask ??= (Visible, WindowState);
+            if (!_locked) BringUp();
+        }
+        Evaluate();
+    }
+
+    /// <summary>Window up in front (from the tray or minimized), not full screen: the team can still minimize it.</summary>
+    private void BringUp()
+    {
+        Log.Write($"Reminder: window up (visible {Visible}, state {WindowState})");
+        if (!Visible) Show();
+        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        NativeMethods.ForceForeground(Handle);
+        Activate();
+        _lastNudge = DateTime.UtcNow;
+        SystemSounds.Exclamation.Play();
+    }
+
+    /// <summary>Tasks done: back to what the team had (tray / minimized) when the reminder brought the window up.</summary>
+    private void RestoreAfterTask()
+    {
+        if (_beforeTask is not { } before) return;
+        _beforeTask = null;
+        if (!before.Visible) Hide();
+        else if (before.State == FormWindowState.Minimized) WindowState = FormWindowState.Minimized;
+        ReportWindow();
     }
 
     /// <summary>Referee PIN accepted: the machine is free for a while even if the team still has to act.</summary>
     public void ReleaseFor(TimeSpan duration)
     {
         _releasedUntil = DateTime.UtcNow + duration;
-        ApplyLock();
-        _releaseTimer.Start();
+        Evaluate();
     }
 
-    private void ApplyLock()
+    /// <summary>Referee desk command: <c>release</c> = the current tasks stop locking; <c>hide</c> = also hide the window.</summary>
+    private void RunCommand(string? action)
     {
-        var shouldLock = _attention && DateTime.UtcNow >= _releasedUntil;
-        if (shouldLock) Lock();
+        if (action is not ("release" or "hide")) return;
+        if (_attention) _releasedTask = _taskKey;
+        Evaluate();
+        if (action == "hide")
+        {
+            _beforeTask = null;
+            Hide();
+            ReportWindow();
+        }
+    }
+
+    /// <summary>When the pending tasks lock the machine; null when they never do (policy off, released by the desk).</summary>
+    private DateTime? LockAt =>
+        _attention && _settings.EnforceLock && _releasedTask != _taskKey
+            ? Max(_since + TimeSpan.FromSeconds(_settings.LockAfterSeconds), _releasedUntil)
+            : null;
+
+    private static DateTime Max(DateTime a, DateTime b) => a > b ? a : b;
+
+    /// <summary>Every second and on every change: lock / unlock, banner, reminders, window state for the referee desk.</summary>
+    private void Evaluate()
+    {
+        if (_exiting) return;
+        var now = DateTime.UtcNow;
+        if (LockAt is { } at && now >= at) Lock();
         else Unlock();
+
+        if (_attention)
+        {
+            _bannerText.Text = BannerText(now);
+            _banner.BackColor = _locked ? LockColor : RemindColor;
+            _bannerText.ForeColor = _locked ? Color.White : Color.FromArgb(28, 35, 51);
+            _banner.Visible = true;
+            var away = !Visible || WindowState == FormWindowState.Minimized;
+            if (!_locked && away && now - _lastNudge >= NudgeEvery)
+            {
+                _lastNudge = now;
+                if (Visible) NativeMethods.Flash(Handle);
+                Nudge?.Invoke(BannerText(now));
+            }
+        }
+        else
+        {
+            _banner.Visible = false;
+        }
+        ReportWindow();
     }
 
     private void Lock()
     {
-        _bannerText.Text = BannerText();
         if (_locked) return;
         _locked = true;
-        _before = (Visible, WindowState, WindowState == FormWindowState.Normal ? Bounds : RestoreBounds);
+        Log.Write("Lock");
         if (!Visible) Show();
-        WindowState = FormWindowState.Normal;
+        if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
+        _beforeLockBounds = Bounds;
         FormBorderStyle = FormBorderStyle.None;
         Bounds = Screen.PrimaryScreen?.Bounds ?? Bounds;
         TopMost = true;
-        _banner.Visible = true;
         CoverOtherScreens();
         _keys.Enable();
         _focusTimer.Start();
@@ -239,20 +382,38 @@ internal sealed class MainForm : Form
     {
         if (!_locked) return;
         _locked = false;
+        Log.Write("Unlock");
         _focusTimer.Stop();
         _keys.Disable();
         foreach (var s in _shields) s.Close();
         _shields.Clear();
-        _banner.Visible = false;
         TopMost = false;
         FormBorderStyle = FormBorderStyle.Sizable;
-        Bounds = _before.Bounds;
-        // Back to what the team was doing: hidden / minimized windows go back to the tray / taskbar.
-        if (!_before.Visible) Hide();
-        else WindowState = _before.State == FormWindowState.Minimized ? FormWindowState.Minimized : _before.State;
+        Bounds = _beforeLockBounds;
     }
 
-    private string BannerText()
+    /// <summary>Tells the page the window state (sent with the assignment poll, shown on the referee desk).</summary>
+    private void ReportWindow()
+    {
+        if (!_ready || _web.CoreWebView2 is null) return;
+        var state = _locked ? "locked"
+            : !Visible ? "hidden"
+            : WindowState == FormWindowState.Minimized ? "minimized"
+            : _attention ? "reminding"
+            : "shown";
+        if (state == _reportedWindow) return;
+        _reportedWindow = state;
+        try
+        {
+            _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "window", state }));
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            _reportedWindow = null; // page not ready: sent again on the next tick
+        }
+    }
+
+    private string BannerText(DateTime now)
     {
         var parts = _reasons.Select(r => r switch
         {
@@ -262,8 +423,15 @@ internal sealed class MainForm : Form
             _ => r,
         });
         var what = string.Join(", ", parts);
-        return string.IsNullOrEmpty(what) ? "Đội cần thao tác trước khi tiếp tục dùng máy" : $"Đội cần {what} trước khi tiếp tục dùng máy";
+        var head = string.IsNullOrEmpty(what) ? "Đội cần thao tác" : $"Đội cần {what}";
+        if (_locked) head += " trước khi tiếp tục dùng máy";
+        var text = new List<string> { head };
+        if (_deadline is { } d && d > now) text.Add($"còn {Clock(d - now)}");
+        if (!_locked && LockAt is { } at && at > now) text.Add($"máy sẽ khóa sau {Clock(at - now)}");
+        return string.Join(" · ", text);
     }
+
+    private static string Clock(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"mm\:ss");
 
     private void KeepInFront()
     {
@@ -306,6 +474,7 @@ internal sealed class MainForm : Form
     public void ExitApp()
     {
         _exiting = true;
+        _tick.Stop();
         Unlock();
         Close();
     }
@@ -317,7 +486,11 @@ internal sealed class MainForm : Form
         if (!_exiting && e.CloseReason is not (CloseReason.WindowsShutDown or CloseReason.TaskManagerClosing))
         {
             e.Cancel = true;
-            if (!_locked) Hide(); // Locked: nothing happens until the team has acted.
+            if (!_locked)
+            {
+                Hide(); // Locked: nothing happens until the team has acted.
+                ReportWindow();
+            }
             return;
         }
         _keys.Dispose();

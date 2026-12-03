@@ -9,11 +9,15 @@ namespace Amos.Modules.Matches.Application;
 
 /// <summary>A strategy-room machine on the referee desk: which team of this match it signs in as (ADR-047).</summary>
 /// <remarks><c>Online</c>: a team session on the machine is connected. <c>AppOpen</c>: the app is running (polled recently),
-/// also while no team is assigned.</remarks>
+/// also while no team is assigned. <c>WindowState</c>: what the open app reports (locked, reminding, shown, minimized,
+/// hidden).</remarks>
 public sealed record StrategyRoomDto(Guid DeviceId, string Code, string Name, string? Room, bool Online, bool AppOpen, DateTime? LastConnectedAt,
-    Guid? TeamId, bool AssignedElsewhere, string? AssignedTo, DateTime? AssignedAt);
+    Guid? TeamId, bool AssignedElsewhere, string? AssignedTo, DateTime? AssignedAt, string? WindowState);
 
 public sealed record AssignStrategyRoomRequest(Guid? TeamId);
+
+/// <summary><c>release</c> (unlock) or <c>hide</c> (unlock and hide the window).</summary>
+public sealed record StrategyRoomCommandRequest(string Action);
 
 /// <summary>
 /// Referee desk: assigns the strategy-room machines (AMOS Team Desktop) to the teams of a match. The machine then signs
@@ -40,7 +44,7 @@ public sealed class StrategyRoomService(
             Guid? teamId = d.AssignedUserId is { } u && teamByAccount.TryGetValue(u, out var t) ? t : null;
             var elsewhere = d.AssignedUserId is not null && teamId is null;
             return new StrategyRoomDto(d.Id, d.Code, d.Name, d.Room, d.Online, d.AppOpen || d.Online, d.LastConnectedAt, teamId, elsewhere,
-                elsewhere ? names.GetValueOrDefault(d.AssignedUserId!.Value) : null, d.AssignedAt);
+                elsewhere ? names.GetValueOrDefault(d.AssignedUserId!.Value) : null, d.AssignedAt, d.WindowState);
         }).ToList();
     }
 
@@ -61,5 +65,27 @@ public sealed class StrategyRoomService(
             await devices.AssignAsync(deviceId, account, match.Id, ct);
         }
         await db.SaveChangesAsync(ct);
+    }
+
+    public async Task SendCommandAsync(Guid matchId, Guid deviceId, StrategyRoomCommandRequest r, CancellationToken ct)
+    {
+        var match = await access.GetMatchAsync(matchId, ct);
+        await access.EnsureCanOperateAsync(match, Permissions.MatchesOperate, ct);
+        await devices.SendCommandAsync(deviceId, r.Action ?? string.Empty, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<DesktopPolicyDto> GetPolicyAsync(Guid matchId, CancellationToken ct)
+    {
+        var match = await access.GetMatchAsync(matchId, ct);
+        await access.EnsureCanOperateAsync(match, Permissions.MatchesOperate, ct);
+        return await devices.GetPolicyAsync(ct);
+    }
+
+    public async Task<DesktopPolicyDto> SetPolicyAsync(Guid matchId, SetDesktopPolicyRequest r, CancellationToken ct)
+    {
+        var match = await access.GetMatchAsync(matchId, ct);
+        await access.EnsureCanOperateAsync(match, Permissions.MatchesOperate, ct);
+        return await devices.SetPolicyAsync(r, ct);
     }
 }

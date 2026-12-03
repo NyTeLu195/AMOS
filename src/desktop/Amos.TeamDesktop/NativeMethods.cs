@@ -99,6 +99,28 @@ internal static partial class NativeMethods
         }
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FLASHWINFO
+    {
+        public uint cbSize;
+        public IntPtr hwnd;
+        public uint dwFlags;
+        public uint uCount;
+        public uint dwTimeout;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
+
+    /// <summary>Flashes the taskbar button (and caption) a few times, without taking the focus.</summary>
+    internal static void Flash(IntPtr hWnd, uint count = 5)
+    {
+        const uint FLASHW_ALL = 3;
+        var info = new FLASHWINFO { cbSize = (uint)Marshal.SizeOf<FLASHWINFO>(), hwnd = hWnd, dwFlags = FLASHW_ALL, uCount = count };
+        FlashWindowEx(ref info);
+    }
+
     internal static IntPtr CurrentModule()
     {
         using var p = Process.GetCurrentProcess();

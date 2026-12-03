@@ -21,9 +21,19 @@ internal sealed class AppSettings
     /// <summary>PBKDF2 hash of the last PIN the server accepted, used when the server cannot be reached.</summary>
     public string? ProtectedPinHash { get; set; }
     public bool AutoStart { get; set; } = true;
+    /// <summary>Last reminder / lock policy of the server (kept so it applies before the page has loaded).</summary>
+    public bool EnforceLock { get; set; } = true;
+    public int LockAfterSeconds { get; set; } = 60;
+
+    /// <summary>
+    /// Optional profile (environment variable AMOS_TEAMDESKTOP_PROFILE): separate settings and instance, so a second copy
+    /// can run on the same PC for tests. Empty on the strategy-room machines.
+    /// </summary>
+    public static string Profile { get; } =
+        new((Environment.GetEnvironmentVariable("AMOS_TEAMDESKTOP_PROFILE") ?? "").Where(char.IsLetterOrDigit).Take(32).ToArray());
 
     public static string Folder { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AMOS", "TeamDesktop");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AMOS", Profile.Length == 0 ? "TeamDesktop" : $"TeamDesktop-{Profile}");
 
     private static string FilePath => Path.Combine(Folder, "settings.json");
 

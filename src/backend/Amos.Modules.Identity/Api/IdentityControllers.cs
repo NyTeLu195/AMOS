@@ -69,10 +69,10 @@ public sealed class AuthController(AuthService auth) : AmosControllerBase
     /// </summary>
     [HttpGet("device-assignment")]
     [AllowAnonymous]
-    public Task<DeviceAssignmentResult> DeviceAssignment([FromServices] DeviceService devices, CancellationToken ct)
+    public Task<DeviceAssignmentResult> DeviceAssignment([FromServices] DeviceService devices, [FromQuery] string? window, CancellationToken ct)
     {
         Guid? deviceId = Guid.TryParse(Request.Headers[RequestHeaders.DeviceId], out var d) ? d : null;
-        return devices.GetAssignmentAsync(deviceId, Request.Headers[RequestHeaders.DeviceSecret].ToString(), ct);
+        return devices.GetAssignmentAsync(deviceId, Request.Headers[RequestHeaders.DeviceSecret].ToString(), window, ct);
     }
 
     /// <summary>Strategy-room machine: checks the shared referee PIN (settings, exit, emergency release).</summary>
@@ -237,6 +237,15 @@ public sealed class DevicesController(DeviceService devices) : AmosControllerBas
         await devices.SetPinAsync(string.IsNullOrEmpty(r.Pin) ? null : r.Pin, r.Reason, ct);
         return NoContent();
     }
+
+    /// <summary>Reminder / lock policy of the strategy-room apps (ADR-047), also editable from the referee desk.</summary>
+    [HttpGet("desktop-policy")]
+    [RequirePermission(Permissions.DevicesView)]
+    public Task<DesktopPolicyDto> DesktopPolicy(CancellationToken ct) => devices.GetPolicyAsync(ct);
+
+    [HttpPut("desktop-policy")]
+    [RequirePermission(Permissions.DevicesManage)]
+    public Task<DesktopPolicyDto> SetDesktopPolicy([FromBody] SetDesktopPolicyRequest r, CancellationToken ct) => devices.SetPolicyAsync(r, ct);
 
     [HttpGet("policies")]
     [RequirePermission(Permissions.DevicesView)]

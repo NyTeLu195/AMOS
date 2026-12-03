@@ -4,6 +4,7 @@ import type {
   CreateUserRequest,
   DeviceDto,
   DesktopPinStatus,
+  DesktopPolicy,
   DevicePolicyDto,
   DeviceRegistrationResult,
   PagedResult,
@@ -11,6 +12,7 @@ import type {
   ResetPasswordRequest,
   RolePermissionsDto,
   SessionDto,
+  SetDesktopPolicyRequest,
   UpdateDeviceRequest,
   UpdateUserRequest,
   UserDto,
@@ -51,6 +53,7 @@ export const identityKeys = {
   devices: ['identity', 'devices'] as const,
   devicePolicies: ['identity', 'device-policies'] as const,
   desktopPin: ['identity', 'desktop-pin'] as const,
+  desktopPolicy: ['identity', 'desktop-policy'] as const,
 };
 
 export const identityAdminApi = {
@@ -88,6 +91,9 @@ export const identityAdminApi = {
   desktopPin: () => api.get<DesktopPinStatus>('/api/admin/devices/desktop-pin'),
   /** Shared referee PIN of the strategy-room desktop app (ADR-047); null removes it. */
   setDesktopPin: (pin: string | null, reason: string) => api.put('/api/admin/devices/desktop-pin', { pin, reason }),
+  /** Reminder / lock policy of the strategy-room apps (ADR-047); also editable from the referee desk. */
+  desktopPolicy: () => api.get<DesktopPolicy>('/api/admin/devices/desktop-policy'),
+  setDesktopPolicy: (body: SetDesktopPolicyRequest) => api.put<DesktopPolicy>('/api/admin/devices/desktop-policy', body),
   setDevicePolicy: (role: string, requireRegisteredDevice: boolean, reason: string) =>
     api.put(`/api/admin/devices/policies/${encodeURIComponent(role)}`, { requireRegisteredDevice, reason }),
 };
@@ -126,6 +132,10 @@ export function useDevices() {
 
 export function useDesktopPin() {
   return useQuery({ queryKey: identityKeys.desktopPin, queryFn: identityAdminApi.desktopPin });
+}
+
+export function useDesktopPolicy() {
+  return useQuery({ queryKey: identityKeys.desktopPolicy, queryFn: identityAdminApi.desktopPolicy });
 }
 
 export function useDevicePolicies() {

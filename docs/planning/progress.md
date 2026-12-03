@@ -1,5 +1,19 @@
 # PROGRESS
 
+## 2026-12-03 – Máy phòng chiến thuật: nhắc trước, khóa sau (cấu hình được), mở khóa / ẩn từ bàn trọng tài
+
+- App: khi đội có việc, cửa sổ tự hiện lên (kể cả đang ẩn ở khay / thu nhỏ) với dải vàng nhắc (việc, thời gian còn lại, lúc
+  khóa); đội vẫn thu nhỏ được, nháy taskbar + bong bóng khay mỗi 30 giây. Với "Bắt buộc", sau N giây kể từ lúc việc bắt đầu
+  (theo giờ server) máy mới khóa toàn màn hình; việc đã quá N giây thì khóa ngay. Xong việc → cửa sổ về chỗ cũ.
+- Cấu hình chung mọi máy (`DesktopSettings.EnforceLock`, `LockAfterSeconds`, mặc định bật / 60 giây, migration
+  `DesktopLockPolicy`): Thiết bị (Devices.Manage) và bàn trọng tài (Matches.Operate), gửi tới app qua lần poll kế tiếp.
+- Bàn trọng tài: trạng thái cửa sổ từng máy (đang khóa / đang nhắc / mở / thu nhỏ / ẩn), nút **Mở khóa** (việc hiện tại
+  không khóa nữa, vẫn nhắc) và **Ẩn cửa sổ**. Lệnh đi realtime (`desktop.command` tới session đội trên máy) và qua poll
+  (≤ 3 giây); app chạy mỗi lệnh một lần; nhật ký `Device.Command`.
+- Kiểm thử: app thật với trang giả lập (16/16 bước: nhắc → khóa đúng mốc, mở khóa / ẩn từ xa, tự mở lại khi đã ẩn, tắt
+  bắt buộc chỉ nhắc); API dev (lưu / chặn giá trị sai / lệnh / trạng thái cửa sổ); giao diện bàn trọng tài và Thiết bị.
+  Chưa thử với một trận thật trên UAT (cần deploy + exe mới).
+
 ## 2026-12-03 – App Windows cho máy phòng chiến thuật (AMOS Team Desktop)
 
 | Hạng mục | Kết quả |

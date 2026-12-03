@@ -74,6 +74,9 @@ internal sealed class DesktopSettingsConfiguration : IEntityTypeConfiguration<De
         b.HasKey(x => x.Id);
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.PinHash).HasMaxLength(256);
+        // Defaults fill the existing row. Sentinel = the default itself, so an explicit false / 0 is still written on insert.
+        b.Property(x => x.EnforceLock).HasDefaultValue(true).HasSentinel(true);
+        b.Property(x => x.LockAfterSeconds).HasDefaultValue(DesktopSettings.DefaultLockAfterSeconds).HasSentinel(DesktopSettings.DefaultLockAfterSeconds);
     }
 }
 

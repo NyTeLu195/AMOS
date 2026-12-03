@@ -16,6 +16,7 @@ export const RealtimeEvents = {
   sessionForceLogout: 'session.forceLogout',
   sessionRevoked: 'session.revoked',
   syncApplied: 'sync.applied',
+  desktopCommand: 'desktop.command',
 } as const;
 
 export interface ForceLogoutPayload {
@@ -30,6 +31,8 @@ export interface RealtimeEventMap {
   'realtime.matchAccessRevoked': { userId: string };
   /** Cloud: replicated changes of a match arrived from a venue Local Server (match OBS/referee groups + operations). */
   'sync.applied': { matchId: string };
+  /** Referee desk command to the strategy-room app (session group of the team signed in on the machine). */
+  'desktop.command': { commandId: string; action: 'release' | 'hide' };
 }
 
 export type KnownRealtimeEvent = keyof RealtimeEventMap;

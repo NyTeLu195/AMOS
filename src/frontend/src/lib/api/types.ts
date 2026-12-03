@@ -193,6 +193,36 @@ export interface DeviceAssignmentResult {
   displayName: string | null;
   assignedAt: string | null;
   pinConfigured: boolean;
+  /** Lock the machine once `lockAfterSeconds` have passed since the team got something to do (else only remind). */
+  enforceLock: boolean;
+  lockAfterSeconds: number;
+  /** Last referee desk command (unlock / hide) for the app, handed out for a few seconds. */
+  command: DesktopCommand | null;
+}
+
+/** Referee desk command to the strategy-room app (ADR-047). */
+export type DesktopCommandAction = 'release' | 'hide';
+
+export interface DesktopCommand {
+  id: string;
+  action: DesktopCommandAction;
+  issuedAt: string;
+}
+
+/** Window of the strategy-room app as it reports it. */
+export type DesktopWindowState = 'locked' | 'reminding' | 'shown' | 'minimized' | 'hidden';
+
+/** GET/PUT /api/admin/devices/desktop-policy (also /api/matches/{id}/strategy-rooms/policy) — reminder / lock of the apps. */
+export interface DesktopPolicy {
+  enforceLock: boolean;
+  lockAfterSeconds: number;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+export interface SetDesktopPolicyRequest {
+  enforceLock: boolean;
+  lockAfterSeconds: number;
 }
 
 /** GET /api/admin/devices/desktop-pin — shared referee PIN of the desktop app. */

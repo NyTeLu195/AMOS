@@ -1481,6 +1481,16 @@ namespace Amos.Host.Persistence.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("int");
 
+                    b.Property<bool>("EnforceLock")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<int>("LockAfterSeconds")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(60);
+
                     b.Property<string>("PinHash")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
@@ -1489,6 +1499,12 @@ namespace Amos.Host.Persistence.Migrations
                         .HasColumnType("datetime2(3)");
 
                     b.Property<Guid?>("PinUpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("PolicyUpdatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("PolicyUpdatedBy")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");

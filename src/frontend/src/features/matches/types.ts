@@ -8,7 +8,7 @@
  * - src/backend/Amos.Modules.Tournaments/Settings/MatchSettings.cs
  * Dictionary keys are NOT camel-cased by the server (Guid keys, statistic field names stay PascalCase).
  */
-import type { ConnectionStatus, Guid, IsoDateTime, PagedResult } from '@/lib/api/types';
+import type { ConnectionStatus, DesktopWindowState, Guid, IsoDateTime, PagedResult } from '@/lib/api/types';
 
 export type { Guid, IsoDateTime, PagedResult };
 
@@ -367,6 +367,8 @@ export interface StrategyRoomDto {
   assignedElsewhere: boolean;
   assignedTo: string | null;
   assignedAt: string | null;
+  /** Window of the open app: locked, reminding the team, shown, minimized or hidden (null: app closed / unknown). */
+  windowState: DesktopWindowState | null;
 }
 
 export interface TeamViewRequest {

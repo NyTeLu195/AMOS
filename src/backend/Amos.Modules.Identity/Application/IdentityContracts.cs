@@ -26,6 +26,8 @@ public static class IdentityErrors
     public const string DeviceNotStrategyRoom = "DEVICE_NOT_STRATEGY_ROOM";
     public const string DesktopPinInvalid = "DESKTOP_PIN_INVALID";
     public const string DesktopPinIncorrect = "DESKTOP_PIN_INCORRECT";
+    public const string DesktopLockDelayInvalid = "DESKTOP_LOCK_DELAY_INVALID";
+    public const string DesktopCommandInvalid = "DESKTOP_COMMAND_INVALID";
 }
 
 /// <summary>Password re-authentication used by Team Confirmation and Override acceptance (§25.1, §27.2).</summary>
@@ -43,7 +45,16 @@ public interface ISessionRevoker
 
 /// <summary>A strategy-room machine as the referee desk sees it (ADR-047).</summary>
 public sealed record StrategyRoomDevice(Guid Id, string Code, string Name, string? Room, string Status,
-    Guid? AssignedUserId, Guid? AssignedMatchId, DateTime? AssignedAt, bool Online, bool AppOpen, DateTime? LastConnectedAt);
+    Guid? AssignedUserId, Guid? AssignedMatchId, DateTime? AssignedAt, bool Online, bool AppOpen, DateTime? LastConnectedAt,
+    string? WindowState);
+
+/// <summary>
+/// How the strategy-room apps make the team act (ADR-047), the same for every machine: the window comes up and reminds
+/// the team; with <c>EnforceLock</c>, after <c>LockAfterSeconds</c> the machine locks until the team is done.
+/// </summary>
+public sealed record DesktopPolicyDto(bool EnforceLock, int LockAfterSeconds, DateTime? UpdatedAt, Guid? UpdatedBy);
+
+public sealed record SetDesktopPolicyRequest(bool EnforceLock, int LockAfterSeconds);
 
 /// <summary>Strategy-room machines (AMOS Team Desktop): which account each one signs in as, per match (ADR-047).</summary>
 public interface IStrategyRoomDevices
@@ -59,6 +70,17 @@ public interface IStrategyRoomDevices
 
     /// <summary>Clears every assignment of the match (completed / reset). Saved by the caller.</summary>
     Task ClearForMatchAsync(Guid matchId, CancellationToken ct);
+
+    Task<DesktopPolicyDto> GetPolicyAsync(CancellationToken ct);
+
+    /// <summary>Changes the reminder / lock policy of every strategy-room app (applied within a few seconds).</summary>
+    Task<DesktopPolicyDto> SetPolicyAsync(SetDesktopPolicyRequest request, CancellationToken ct);
+
+    /// <summary>
+    /// Sends <see cref="DesktopCommands"/> (unlock / hide) to the app: pushed to the team session on the machine at once
+    /// and handed out by the next assignment poll. Saved by the caller (realtime goes out on commit).
+    /// </summary>
+    Task SendCommandAsync(Guid deviceId, string action, CancellationToken ct);
 }
 
 public sealed record UserSummary(Guid Id, string UserName, string DisplayName, IReadOnlyList<string> Roles, string Status);
@@ -87,4 +109,6 @@ public static class RealtimeEvents
 {
     public const string SessionRevoked = "session.revoked";
     public const string ForceLogout = "session.forceLogout";
+    /// <summary>Payload { commandId, action }: referee desk command to the strategy-room app (team session on the machine).</summary>
+    public const string DesktopCommand = "desktop.command";
 }

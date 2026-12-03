@@ -6,8 +6,9 @@ internal static class Program
     private static void Main(string[] args)
     {
         // One instance per Windows user: a second start only brings the running window to the front.
-        using var mutex = new Mutex(true, @"Local\AmosTeamDesktop", out var first);
-        using var showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\AmosTeamDesktop.Show");
+        var name = AppSettings.Profile.Length == 0 ? "AmosTeamDesktop" : $"AmosTeamDesktop-{AppSettings.Profile}";
+        using var mutex = new Mutex(true, $@"Local\{name}", out var first);
+        using var showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, $@"Local\{name}.Show");
         if (!first)
         {
             showSignal.Set();

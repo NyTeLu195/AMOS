@@ -110,6 +110,8 @@ public static class AuditActions
     public const string DeviceRevoked = "Device.Revoked";
     public const string DeviceUpdated = "Device.Updated";
     public const string DeviceAssigned = "Device.Assigned";
+    /// <summary>Referee desk command to a strategy-room app (unlock / hide the window).</summary>
+    public const string DeviceCommand = "Device.Command";
     public const string DeviceLogin = "Authentication.DeviceLogin";
     public const string UserCreated = "User.Created";
     public const string UserUpdated = "User.Updated";

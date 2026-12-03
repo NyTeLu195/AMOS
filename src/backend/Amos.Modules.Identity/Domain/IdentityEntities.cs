@@ -101,6 +101,21 @@ public sealed class DesktopSettings
     public string? PinHash { get; set; }
     public DateTime? PinUpdatedAt { get; set; }
     public Guid? PinUpdatedBy { get; set; }
+
+    /// <summary>
+    /// True: once <see cref="LockAfterSeconds"/> have passed since the team got something to do, the machine locks (full
+    /// screen on top) until it is done. False: the app only brings the window up and reminds the team.
+    /// </summary>
+    public bool EnforceLock { get; set; } = true;
+
+    /// <summary>Reminder period before the lock (0 = lock at once).</summary>
+    public int LockAfterSeconds { get; set; } = DefaultLockAfterSeconds;
+
+    public DateTime? PolicyUpdatedAt { get; set; }
+    public Guid? PolicyUpdatedBy { get; set; }
+
+    public const int DefaultLockAfterSeconds = 60;
+    public const int MaxLockAfterSeconds = 3600;
 }
 
 /// <summary>Whether a role must sign in from a registered device (§18.3).</summary>

@@ -7,7 +7,9 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useErrorText } from '@/i18n/helpers';
 import { isApiError } from '@/lib/api/errors';
 import { tokenManager } from '@/lib/auth/tokenManager';
-import { isDesktopHost, reportState, requestCredential, setAttention, type DesktopCredential } from '@/lib/desktop/host';
+import type { DesktopWindowState } from '@/lib/api/types';
+import { isDesktopHost, onWindowState, reportState, requestCredential, sendCommand, sendPolicy, setAttention, type DesktopCredential } from '@/lib/desktop/host';
+import { useRealtimeEvent } from '@/lib/realtime/RealtimeProvider';
 import './desktop.css';
 
 const TeamWorkspacePage = lazy(() => import('@/features/team-workspace/TeamWorkspacePage'));
@@ -29,6 +31,15 @@ export default function DesktopPage() {
   const [credential, setCredential] = useState<DesktopCredential | null | undefined>(undefined);
   const [loginError, setLoginError] = useState<unknown>(null);
   const loginState = useRef<{ busy: boolean; nextAt: number }>({ busy: false, nextAt: 0 });
+  // Window state reported by the app, sent with the poll so the referee desk sees it (locked / reminding / hidden…).
+  const windowState = useRef<DesktopWindowState | null>(null);
+  useEffect(
+    () =>
+      onWindowState((state) => {
+        windowState.current = state;
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!host) return;
@@ -43,13 +54,24 @@ export default function DesktopPage() {
 
   const assignment = useQuery({
     queryKey: ['desktop', 'assignment', credential?.deviceId],
-    queryFn: () => authApi.deviceAssignment(credential!),
+    queryFn: () => authApi.deviceAssignment(credential!, windowState.current),
     enabled: !!credential,
     refetchInterval: 3_000,
     refetchIntervalInBackground: true,
   });
   const a = assignment.data;
   const signedInAsAssigned = status === 'authenticated' && !!a?.assigned && me?.id === a.userId;
+
+  // Reminder / lock policy and referee desk commands go to the app. Commands come at once through realtime while a team
+  // is signed in, and through the poll otherwise (the app runs each command id once).
+  useEffect(() => {
+    if (!a?.valid) return;
+    sendPolicy({ enforceLock: a.enforceLock, lockAfterSeconds: a.lockAfterSeconds });
+    if (a.command) sendCommand(a.command);
+  }, [a]);
+  useRealtimeEvent('desktop.command', (data) => {
+    if (data?.commandId && (data.action === 'release' || data.action === 'hide')) sendCommand({ id: data.commandId, action: data.action });
+  });
 
   // Sign in as the assigned team / leave when the assignment changed.
   useEffect(() => {
