@@ -15,7 +15,28 @@ export interface BoardSection {
   /** Connector anchor id (`data-conn`) for lines between sections. */
   connId?: string;
   /** Final record box (Swiss "3-0 advanced" / "0-3 eliminated") listing the teams instead of matches. */
-  outcome?: { tone: 'advance' | 'eliminate'; teams: { id: string; name: string; logo: string | null | undefined }[] };
+  outcome?: { tone: 'advance' | 'eliminate'; teams: BoardTeam[] };
+  /** Teams already in this pool (Swiss record reached) but not paired yet, listed after the matches. */
+  waiting?: { teams: BoardTeam[]; note: ReactNode };
+}
+
+export interface BoardTeam {
+  id: string;
+  name: string;
+  logo: string | null | undefined;
+}
+
+function TeamChips({ teams, className }: { teams: BoardTeam[]; className?: string }) {
+  return (
+    <ul className={`ov-outcome${className ? ` ${className}` : ''}`}>
+      {teams.map((tm) => (
+        <li key={tm.id} className="ov-outcome__team" title={tm.name}>
+          <TeamLogo src={tm.logo} name={tm.name} size={18} />
+          <span>{tm.name}</span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export interface BoardColumn {
@@ -57,21 +78,22 @@ export function RoundBoard({
             {s.title && <div className="ov-pool__title">{s.title}</div>}
             {s.outcome ? (
               s.outcome.teams.length > 0 ? (
-                <ul className="ov-outcome">
-                  {s.outcome.teams.map((tm) => (
-                    <li key={tm.id} className="ov-outcome__team" title={tm.name}>
-                      <TeamLogo src={tm.logo} name={tm.name} size={18} />
-                      <span>{tm.name}</span>
-                    </li>
-                  ))}
-                </ul>
+                <TeamChips teams={s.outcome.teams} />
               ) : (
                 s.placeholder && <div className="ov-pool__empty subtle">{s.placeholder}</div>
               )
-            ) : s.matches.length > 0 ? (
-              s.matches.map((m) =>
-                compact ? <MatchRow key={m.id} match={m} logos={logos} /> : <MatchCard key={m.id} match={m} defaultBestOf={defaultBestOf} logos={logos} />,
-              )
+            ) : s.matches.length > 0 || (s.waiting && s.waiting.teams.length > 0) ? (
+              <>
+                {s.matches.map((m) =>
+                  compact ? <MatchRow key={m.id} match={m} logos={logos} /> : <MatchCard key={m.id} match={m} defaultBestOf={defaultBestOf} logos={logos} />,
+                )}
+                {s.waiting && s.waiting.teams.length > 0 && (
+                  <div className="ov-waiting">
+                    <TeamChips teams={s.waiting.teams} />
+                    <span className="ov-waiting__note subtle">{s.waiting.note}</span>
+                  </div>
+                )}
+              </>
             ) : (
               s.placeholder && <div className="ov-pool__empty subtle">{s.placeholder}</div>
             )}

@@ -201,6 +201,29 @@ export function swissStatus(r: WinLoss, winsToAdvance: number | null | undefined
   return 'Active';
 }
 
+/**
+ * Teams ready for a Swiss round but not paired in it yet, by their record before the round ("1-0" → team ids). A team
+ * is ready once all its earlier rounds are decided (wins + losses = round − 1) and it has neither advanced nor been
+ * eliminated. Empty when the format limits are unknown.
+ */
+export function swissWaiting(
+  matches: readonly MatchSummaryDto[],
+  round: number,
+  winsToAdvance: number | null | undefined,
+  lossesToEliminate: number | null | undefined,
+): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  const swiss = matches.filter((m) => m.round !== null);
+  const before = records(swiss, (m) => m.round! < round);
+  const paired = new Set(swiss.filter((m) => m.round === round).flatMap((m) => [m.teamAId, m.teamBId]));
+  for (const [id, r] of before) {
+    if (paired.has(id) || r.wins + r.losses !== round - 1 || swissStatus(r, winsToAdvance, lossesToEliminate) !== 'Active') continue;
+    const key = recordKey(r);
+    out.set(key, [...(out.get(key) ?? []), id]);
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------ brackets
 
 const SECTION_ORDER: Record<string, number> = { UB: 0, R: 0, LB: 1, GF: 2 };

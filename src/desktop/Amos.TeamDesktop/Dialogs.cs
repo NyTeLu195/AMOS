@@ -1,43 +1,25 @@
-using System.Drawing.Drawing2D;
 using Microsoft.Win32;
 
 namespace Amos.TeamDesktop;
 
-/// <summary>App icon drawn in code (no binary resource in the repository).</summary>
+/// <summary>App icon: the AMOS logo embedded from app.ico (same file as the exe icon).</summary>
 internal static class AppIcon
 {
     private static Icon? _icon;
+    private static Icon? _small;
 
+    /// <summary>The AMOS icon (app.ico, all sizes): windows pick the size they need.</summary>
     public static Icon Create()
     {
         if (_icon is not null) return _icon;
-        using var bmp = new Bitmap(64, 64);
-        using (var g = Graphics.FromImage(bmp))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Color.Transparent);
-            using var path = RoundedRect(new Rectangle(2, 2, 60, 60), 14);
-            using var brush = new LinearGradientBrush(new Rectangle(0, 0, 64, 64), Color.FromArgb(31, 79, 209), Color.FromArgb(198, 47, 59), 45f);
-            g.FillPath(brush, path);
-            using var font = new Font("Segoe UI", 30f, FontStyle.Bold, GraphicsUnit.Pixel);
-            var size = g.MeasureString("A", font);
-            g.DrawString("A", font, Brushes.White, (64 - size.Width) / 2, (64 - size.Height) / 2);
-        }
-        _icon = Icon.FromHandle(bmp.GetHicon());
+        using var stream = typeof(AppIcon).Assembly.GetManifestResourceStream("Amos.TeamDesktop.app.ico")
+                           ?? throw new InvalidOperationException("Icon resource missing");
+        _icon = new Icon(stream);
         return _icon;
     }
 
-    private static GraphicsPath RoundedRect(Rectangle r, int radius)
-    {
-        var p = new GraphicsPath();
-        var d = radius * 2;
-        p.AddArc(r.X, r.Y, d, d, 180, 90);
-        p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-        p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-        p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-        p.CloseFigure();
-        return p;
-    }
+    /// <summary>The small size (notification area), crisp at the current DPI.</summary>
+    public static Icon Small() => _small ??= new Icon(Create(), SystemInformation.SmallIconSize);
 }
 
 /// <summary>Start with Windows for the current user (HKCU Run key, no admin rights).</summary>

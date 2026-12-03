@@ -28,7 +28,7 @@ internal sealed class TrayContext : ApplicationContext
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Cài đặt…", null, async (_, _) => await OpenSettingsAsync());
         menu.Items.Add("Thoát", null, async (_, _) => await ExitAsync());
-        _tray = new NotifyIcon { Icon = AppIcon.Create(), Text = "AMOS Team Desktop", ContextMenuStrip = menu, Visible = true };
+        _tray = new NotifyIcon { Icon = AppIcon.Small(), Text = "AMOS Team Desktop", ContextMenuStrip = menu, Visible = true };
         _tray.DoubleClick += (_, _) => _main.ShowFromTray();
 
         // A second start of the app (shortcut, auto start) only shows this window. The window handle lives as long as the

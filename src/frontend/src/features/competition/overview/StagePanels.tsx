@@ -13,7 +13,7 @@ import type { StageCompetitionSettingsDto, TeamRef } from '../types';
 import { CompactStandings, rowsFromMatches, rowsFromStandings } from './CompactStandings';
 import { OVERVIEW_POLL_MS } from './hooks';
 import type { TeamLogos } from './MatchCard';
-import { UNASSIGNED_STAGE, compareRoundKeys, decided, expectedPools, recordKey, records, stageProgress, swissMaxRounds, swissRounds, swissStatus, type WinLoss } from './model';
+import { UNASSIGNED_STAGE, compareRoundKeys, decided, expectedPools, recordKey, records, stageProgress, swissMaxRounds, swissRounds, swissStatus, swissWaiting, type WinLoss } from './model';
 import { RoundBoard, RoundsBoard, type BoardColumn } from './RoundBoard';
 
 const POLL = { refetchInterval: OVERVIEW_POLL_MS } as const;
@@ -120,15 +120,41 @@ export function SwissStagePanel({ seasonId, stage, matches, defaultBestOf, logos
       }
     }
 
+    const names = new Map<string, string>();
+    for (const m of matches) {
+      names.set(m.teamAId, m.teamAName);
+      names.set(m.teamBId, m.teamBName);
+    }
+    const team = (id: string) => ({ id, name: names.get(id) ?? id, logo: logos?.logo(id) });
+
+    // A team shows in its next record pool as soon as its match is decided (1-0 / 0-1…), before the round is paired;
+    // once paired it shows in the match instead. Pools of a round not paired yet keep their place (and lines).
+    for (const c of cols) {
+      if (c.round === null) continue;
+      const waiting = swissWaiting(matches, c.round, W, L);
+      for (const r of expectedPools(c.round, W, L)) {
+        const key = recordKey(r);
+        if (c.sections.some((s) => s.key === key)) continue;
+        c.sections.push({
+          key,
+          connId: `${c.round}:${key}`,
+          title: poolTitle(r),
+          matches: [],
+          placeholder: t('competition.overview.awaitingPairing'),
+        });
+      }
+      for (const s of c.sections) {
+        const ids = waiting.get(s.key);
+        if (!ids?.length) continue;
+        const teams = ids.map(team).sort((a, b) => a.name.localeCompare(b.name));
+        s.waiting = { teams, note: t('competition.overview.awaitingPairing') };
+      }
+    }
+
     // Final records (Worlds / Major style Swiss diagram): "3-0", "3-1"… advance, "0-3", "1-3"… eliminated, drawn in
     // the column after the round that produces them (W + L − 1 rounds ⇒ one extra "results" column).
     const links: Connection[] = [];
     if (W !== null && L !== null && matches.some((m) => m.round !== null)) {
-      const names = new Map<string, string>();
-      for (const m of matches) {
-        names.set(m.teamAId, m.teamAName);
-        names.set(m.teamBId, m.teamBName);
-      }
       const finals = records(matches, (m) => m.round !== null);
       const outcomes: { record: WinLoss; tone: 'advance' | 'eliminate' }[] = [];
       for (let l = 0; l < L; l++) outcomes.push({ record: { wins: W, losses: l }, tone: 'advance' });
@@ -142,7 +168,7 @@ export function SwissStagePanel({ seasonId, stage, matches, defaultBestOf, logos
         }
         const teams = [...finals.entries()]
           .filter(([, r]) => r.wins === o.record.wins && r.losses === o.record.losses)
-          .map(([id]) => ({ id, name: names.get(id) ?? id, logo: logos?.logo(id) }))
+          .map(([id]) => team(id))
           .sort((a, b) => a.name.localeCompare(b.name));
         col.sections.push({
           key: `outcome-${recordKey(o.record)}`,
