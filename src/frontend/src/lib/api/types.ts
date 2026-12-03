@@ -16,7 +16,7 @@ export type Language = (typeof LANGUAGES)[number];
 export const USER_STATUSES = ['Active', 'Disabled'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
-export const DEVICE_TYPES = ['StrategyRoom', 'RefereeStation', 'ObsStation', 'AdminStation', 'Other'] as const;
+export const DEVICE_TYPES = ['StrategyRoom', 'TeamDesktop', 'RefereeStation', 'ObsStation', 'AdminStation', 'Other'] as const;
 export type DeviceType = (typeof DEVICE_TYPES)[number];
 
 export const DEVICE_STATUSES = ['Pending', 'Active', 'Rejected', 'Disabled', 'Revoked'] as const;
@@ -179,6 +179,27 @@ export interface UpdateDeviceRequest {
 export interface DeviceRegistrationResult {
   device: DeviceDto;
   deviceSecret: string;
+}
+
+/** GET /api/auth/device-assignment — what a strategy-room machine should do now (ADR-047). */
+export interface DeviceAssignmentResult {
+  valid: boolean;
+  status: DeviceStatus | null;
+  name: string | null;
+  code: string | null;
+  room: string | null;
+  assigned: boolean;
+  userId: string | null;
+  displayName: string | null;
+  assignedAt: string | null;
+  pinConfigured: boolean;
+}
+
+/** GET /api/admin/devices/desktop-pin — shared referee PIN of the desktop app. */
+export interface DesktopPinStatus {
+  configured: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
 }
 
 export interface DeviceStatusResult {

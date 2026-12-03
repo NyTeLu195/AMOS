@@ -62,6 +62,18 @@ internal sealed class DeviceConfiguration : IEntityTypeConfiguration<Device>
         b.Property(x => x.AssignedRoom).HasMaxLength(128);
         b.Property(x => x.RevokedReason).HasMaxLength(1000);
         b.Ignore(x => x.AllowedRoleList);
+        b.HasIndex(x => x.AssignedUserId);
+    }
+}
+
+internal sealed class DesktopSettingsConfiguration : IEntityTypeConfiguration<DesktopSettings>
+{
+    public void Configure(EntityTypeBuilder<DesktopSettings> b)
+    {
+        b.ToTable("DesktopSettings", Schema.Name);
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.PinHash).HasMaxLength(256);
     }
 }
 

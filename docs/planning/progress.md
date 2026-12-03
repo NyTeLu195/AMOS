@@ -1,5 +1,18 @@
 # PROGRESS
 
+## 2026-12-03 – App Windows cho máy phòng chiến thuật (AMOS Team Desktop)
+
+| Hạng mục | Kết quả |
+|---|---|
+| App | `src/desktop/Amos.TeamDesktop` (WinForms + WebView2, không thuộc `Amos.sln`): chạy nền ở khay hệ thống, tự khởi động cùng Windows, chỉ mở giao diện đội tại `/desktop`; Cài đặt (tên máy, địa chỉ server, đăng ký máy bằng tài khoản Admin) (ADR-047) |
+| Đăng nhập | Loại thiết bị mới `TeamDesktop`; trọng tài gán máy cho đội ở thẻ **Máy phòng chiến thuật** trên bàn trọng tài; máy tự đăng nhập tài khoản đội bằng mã bí mật của máy (`POST api/auth/device-login`), không cần mật khẩu; kết thúc hoặc reset trận thì tự bỏ gán và đăng xuất |
+| Cưỡng chế | Khi đội phải xác nhận, chấp nhận/từ chối điều chỉnh hoặc xác nhận đã đọc thông báo: app bật toàn màn hình, nằm trên mọi cửa sổ, khóa Alt+Tab/phím Windows, che các màn hình phụ; xong thì trả lại máy như trước |
+| PIN | Một PIN chung cho trọng tài (Thiết bị → **PIN app phòng chiến thuật**) để mở Cài đặt, thoát app, mở khóa khẩn cấp (Ctrl+Shift+F12, 2 phút); máy lưu bản băm để dùng khi mất kết nối |
+| Dữ liệu | Migration `StrategyRoomDesktop` (cột gán máy trên `iam.Devices`, bảng `iam.DesktopSettings`) |
+| Kiểm thử | Unit tests backend PASS (57/36/95/106); tsc PASS; build app PASS; API: gán/bỏ gán, đăng nhập máy, sai đội, sai mã bí mật, PIN; trình duyệt: thẻ gán máy, thẻ PIN, trang `/desktop` tự đăng nhập rồi về màn hình chờ khi bỏ gán. **Chưa chạy app thật trên Windows** (khóa màn hình/bàn phím) – cần thử theo UAT-20e |
+
+---
+
 ## 2026-12-02 (khuya, 3) – Ô chọn dạng thẻ, ẩn/hiện Ban/Pick live, điều chỉnh áp dụng ngay
 
 | Hạng mục | Kết quả |

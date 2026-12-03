@@ -24,6 +24,7 @@ import {
   type MatchRosterPlayer,
 } from '@/features/matches';
 import { MatchNotificationsPanel } from '@/features/notifications';
+import { useDesktopAttention, useTeamAttention } from '../attention';
 import { ConfirmationPanel } from './ConfirmationPanel';
 import { OpponentChangeNotices } from './OpponentChangeNotices';
 import { OverridePanel } from './OverridePanel';
@@ -60,6 +61,8 @@ export function TeamMatchRoom({ snapshot, teamId, receivedAt, canAct, roster, ro
   const hidden = isDraftHiddenForViewer(attempt);
   const sides = running ?? game;
   const view = { showGlobalBanPick: true, showGames: true, showDraft: true, ...snapshot.teamView };
+  // Strategy-room app (ADR-047): full screen on top while the team must confirm / answer / acknowledge.
+  useDesktopAttention(useTeamAttention(snapshot, teamId, canAct));
 
   // One popup at a time: each source reports whether its popup is open; the others wait.
   const [popups, setPopups] = useState<Record<PopupSource, boolean>>({ confirmation: false, override: false, notices: false });

@@ -348,6 +348,8 @@ export const en = {
     MATCH_TEAM_NOT_IN_SEASON: 'Both teams must be registered in the selected season.',
     MATCH_BEST_OF_INVALID: 'Best Of must be 1, 3, 5 or 7.',
     MATCH_INVALID_STATE: 'This action is not allowed in the current match state.',
+    MATCH_TEAM_NOT_IN_MATCH: 'This team does not play in the match.',
+    MATCH_TEAM_ACCOUNT_MISSING: 'The team has no Team account yet. Create it before assigning a machine.',
     MATCH_ANOTHER_ACTIVE: 'Another match is already active. Only one match can be active at a time.',
     MATCH_NOT_EDITABLE: 'Only scheduled or postponed matches can be edited here, and the season cannot change. Use the approval workflow for started matches.',
     MATCH_REFEREE_NOT_ASSIGNED: 'You are not assigned as referee for this tournament.',

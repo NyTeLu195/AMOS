@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    AMOS Team Desktop (ADR-047): Windows app of the strategy-room machines. Shows only the team workspace of the AMOS
+    server (WebView2), signs in by itself with the machine credential, and goes full screen on top while the team must
+    confirm. Not part of Amos.sln (Windows only): build with  dotnet build src/desktop/Amos.TeamDesktop
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>AmosTeamDesktop</AssemblyName>
+    <RootNamespace>Amos.TeamDesktop</RootNamespace>
+    <Product>AMOS Team Desktop</Product>
+    <Company>AMOS</Company>
+    <Version>1.0.0</Version>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- WebView2 also ships a WPF assembly (WindowsBase 5.0) that this WinForms app never loads. -->
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+    <!-- Single-file publish: also bundle WebView2Loader.dll, so the machines get one exe. -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+  </ItemGroup>
+
+</Project>

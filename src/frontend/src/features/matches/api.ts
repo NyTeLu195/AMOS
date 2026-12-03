@@ -1,5 +1,6 @@
 import { api } from '@/lib/api/client';
 import type {
+  StrategyRoomDto,
   AttemptIdResponse,
   CreateOverrideRequest,
   CurrentMatchResponse,
@@ -100,6 +101,11 @@ export const matchesApi = {
   end: (id: Guid, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/end`, {}, options),
   /** PUT /api/matches/{id}/team-view — referee shows / hides Global Ban/Pick and the games table on the team workspace. */
   setTeamView: (id: Guid, body: TeamViewRequest, options?: CommandOptions) => api.put(`/api/matches/${enc(id)}/team-view`, body, options),
+  /** GET /api/matches/{id}/strategy-rooms — strategy-room machines and the team each one signs in as (ADR-047). */
+  strategyRooms: (id: Guid) => api.get<StrategyRoomDto[]>(`/api/matches/${enc(id)}/strategy-rooms`),
+  /** PUT /api/matches/{id}/strategy-rooms/{deviceId} — teamId null leaves the machine waiting. */
+  assignStrategyRoom: (id: Guid, deviceId: Guid, teamId: Guid | null) =>
+    api.put(`/api/matches/${enc(id)}/strategy-rooms/${enc(deviceId)}`, { teamId }),
   /** POST /api/matches/{id}/screenshots — result screenshot (image ≤ 10 MB) → private path for EndGameRequest. */
   uploadScreenshot: (id: Guid, file: File | Blob) => api.upload<ScreenshotUploadResponse>(`/api/matches/${enc(id)}/screenshots`, file),
 

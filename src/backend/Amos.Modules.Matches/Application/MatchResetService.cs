@@ -36,6 +36,7 @@ public sealed class MatchResetService(
     MatchAccess access,
     IEnumerable<IMatchResetGuard> guards,
     IEnumerable<IMatchResultObserver> observers,
+    Amos.Modules.Identity.Application.IStrategyRoomDevices strategyRooms,
     IAuditLogger audit,
     ICurrentUser currentUser,
     IConfiguration configuration)
@@ -111,6 +112,7 @@ public sealed class MatchResetService(
             match.PostponeReason = null;
             match.CancelReason = null;
 
+            await strategyRooms.ClearForMatchAsync(match.Id, ct);
             audit.Log(AuditActions.MatchReset, nameof(Match), match.Id, before, new { status = nameof(MatchStatus.Scheduled) }, reason,
                 new AuditScope(match.TournamentId, match.Id));
             access.PublishAll(match, MatchEvents.SnapshotInvalidated, new { matchId = match.Id, reason = "reset" });

@@ -347,6 +347,8 @@ export const zhHans: MatchesMessages = {
     MATCH_TEAM_NOT_IN_SEASON: '两支队伍都必须在所选赛季中注册。',
     MATCH_BEST_OF_INVALID: '赛制局数必须为 1、3、5 或 7。',
     MATCH_INVALID_STATE: '当前比赛状态不允许此操作。',
+    MATCH_TEAM_NOT_IN_MATCH: '该队伍不在本场比赛中。',
+    MATCH_TEAM_ACCOUNT_MISSING: '该队伍尚无队伍账号，请先创建再分配电脑。',
     MATCH_ANOTHER_ACTIVE: '已有另一场比赛正在进行。同一时间只能有一场进行中的比赛。',
     MATCH_NOT_EDITABLE: '此处仅可编辑已排期或已延期的比赛，且不能更改赛季。已开始的比赛请使用审批流程。',
     MATCH_REFEREE_NOT_ASSIGNED: '你未被指派为本赛事的裁判。',

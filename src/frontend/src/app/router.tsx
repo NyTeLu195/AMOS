@@ -36,6 +36,8 @@ const PAGES: Record<NavKey, LazyExoticComponent<ComponentType>> = {
   profile: lazy(() => import('@/features/profile/ProfilePage')),
 };
 
+const DesktopPage = lazy(() => import('@/features/desktop/DesktopPage'));
+
 function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<LoadingState />}>{children}</Suspense>;
 }
@@ -57,6 +59,8 @@ const protectedRoutes: RouteObject[] = NAV_ITEMS.map((item) => {
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
+  // AMOS Team Desktop (strategy-room app, ADR-047): signs in by itself with the machine credential.
+  { path: '/desktop', element: <Lazy><DesktopPage /></Lazy> },
   {
     element: <RequireAuth />,
     children: [

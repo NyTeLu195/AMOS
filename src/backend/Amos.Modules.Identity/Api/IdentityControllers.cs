@@ -17,6 +17,10 @@ public sealed record VerifyPasswordRequest(string Password);
 public sealed record SetRolePermissionsRequest(IReadOnlyList<string> Permissions, string Reason);
 public sealed record SetDevicePolicyRequest(bool RequireRegisteredDevice, string Reason);
 
+public sealed record DevicePinRequest(string? Pin);
+
+public sealed record SetDesktopPinRequest(string? Pin, string Reason);
+
 [Route("api/auth")]
 public sealed class AuthController(AuthService auth) : AmosControllerBase
 {
@@ -46,6 +50,40 @@ public sealed class AuthController(AuthService auth) : AmosControllerBase
     {
         Guid? deviceId = Guid.TryParse(Request.Headers[RequestHeaders.DeviceId], out var d) ? d : null;
         return devices.CheckCredentialAsync(deviceId, Request.Headers[RequestHeaders.DeviceSecret].ToString(), ct);
+    }
+
+    /// <summary>Strategy-room machine: signs in as the account the referee assigned to it (ADR-047).</summary>
+    [HttpPost("device-login")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Login)]
+    public Task<AuthResult> DeviceLogin(CancellationToken ct)
+    {
+        Guid? deviceId = Guid.TryParse(Request.Headers[RequestHeaders.DeviceId], out var d) ? d : null;
+        return auth.DeviceLoginAsync(deviceId, Request.Headers[RequestHeaders.DeviceSecret].ToString(),
+            HttpContext.Connection.RemoteIpAddress?.ToString(), Request.Headers.UserAgent.ToString(), ct);
+    }
+
+    /// <summary>
+    /// Strategy-room machine: current assignment, polled every few seconds by the desktop page. Authenticated by the
+    /// 256-bit device secret, so it is not rate limited.
+    /// </summary>
+    [HttpGet("device-assignment")]
+    [AllowAnonymous]
+    public Task<DeviceAssignmentResult> DeviceAssignment([FromServices] DeviceService devices, CancellationToken ct)
+    {
+        Guid? deviceId = Guid.TryParse(Request.Headers[RequestHeaders.DeviceId], out var d) ? d : null;
+        return devices.GetAssignmentAsync(deviceId, Request.Headers[RequestHeaders.DeviceSecret].ToString(), ct);
+    }
+
+    /// <summary>Strategy-room machine: checks the shared referee PIN (settings, exit, emergency release).</summary>
+    [HttpPost("device-pin")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Login)]
+    public async Task<IActionResult> DevicePin([FromBody] DevicePinRequest request, [FromServices] DeviceService devices, CancellationToken ct)
+    {
+        Guid? deviceId = Guid.TryParse(Request.Headers[RequestHeaders.DeviceId], out var d) ? d : null;
+        await devices.VerifyPinAsync(deviceId, Request.Headers[RequestHeaders.DeviceSecret].ToString(), request.Pin, ct);
+        return NoContent();
     }
 
     [HttpPost("logout")]
@@ -186,6 +224,19 @@ public sealed class DevicesController(DeviceService devices) : AmosControllerBas
     [HttpPost("{id:guid}/revoke")]
     [RequirePermission(Permissions.DevicesManage)]
     public async Task<IActionResult> Revoke(Guid id, [FromBody] ReasonRequest r, CancellationToken ct) { await devices.RevokeAsync(id, r.Reason, ct); return NoContent(); }
+
+    /// <summary>Shared referee PIN of the strategy-room desktop app (ADR-047): whether it is set.</summary>
+    [HttpGet("desktop-pin")]
+    [RequirePermission(Permissions.DevicesView)]
+    public Task<DesktopPinStatus> DesktopPin(CancellationToken ct) => devices.GetPinStatusAsync(ct);
+
+    [HttpPut("desktop-pin")]
+    [RequirePermission(Permissions.DevicesManage)]
+    public async Task<IActionResult> SetDesktopPin([FromBody] SetDesktopPinRequest r, CancellationToken ct)
+    {
+        await devices.SetPinAsync(string.IsNullOrEmpty(r.Pin) ? null : r.Pin, r.Reason, ct);
+        return NoContent();
+    }
 
     [HttpGet("policies")]
     [RequirePermission(Permissions.DevicesView)]

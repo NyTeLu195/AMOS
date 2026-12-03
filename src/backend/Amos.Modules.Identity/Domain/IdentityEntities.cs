@@ -52,7 +52,8 @@ public sealed class RolePermission
     public string Permission { get; set; } = null!;
 }
 
-public enum DeviceType { StrategyRoom, RefereeStation, ObsStation, AdminStation, Other }
+/// <summary>TeamDesktop: strategy-room PC running AMOS Team Desktop, assigned to a team per match (ADR-047).</summary>
+public enum DeviceType { StrategyRoom, RefereeStation, ObsStation, AdminStation, Other, TeamDesktop }
 
 public enum DeviceStatus { Pending, Active, Rejected, Disabled, Revoked }
 
@@ -75,8 +76,31 @@ public sealed class Device : AggregateRoot
     public DeviceStatus Status { get; set; }
     public string? RevokedReason { get; set; }
 
+    /// <summary>
+    /// Strategy-room machine (AMOS Team Desktop, ADR-047): the account the machine signs in as, without a password,
+    /// set by the referee for one match. Null when the machine waits for an assignment.
+    /// </summary>
+    public Guid? AssignedUserId { get; set; }
+    /// <summary>The match the assignment belongs to; cleared when that match completes or is reset.</summary>
+    public Guid? AssignedMatchId { get; set; }
+    public DateTime? AssignedAt { get; set; }
+    public Guid? AssignedBy { get; set; }
+
     public IReadOnlyList<string> AllowedRoleList =>
         AllowedRoles.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
+
+/// <summary>
+/// Settings of the strategy-room desktop app (ADR-047): one PIN shared by the referees unlocks the app settings, exit
+/// and emergency release on every machine. Only the hash is stored.
+/// </summary>
+public sealed class DesktopSettings
+{
+    public const int SingletonId = 1;
+    public int Id { get; set; } = SingletonId;
+    public string? PinHash { get; set; }
+    public DateTime? PinUpdatedAt { get; set; }
+    public Guid? PinUpdatedBy { get; set; }
 }
 
 /// <summary>Whether a role must sign in from a registered device (§18.3).</summary>

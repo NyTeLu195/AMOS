@@ -42,6 +42,7 @@ public sealed class MatchOperationsService(
     DraftService drafts,
     IEnumerable<IMatchResultObserver> observers,
     ISessionRevoker sessionRevoker,
+    IStrategyRoomDevices strategyRooms,
     IAuditLogger audit,
     ICurrentUser currentUser,
     IClock clock)
@@ -414,6 +415,8 @@ public sealed class MatchOperationsService(
         // or are offline (they are rejected on reconnect) (§35, §38.1). Commits together with the completion.
         var teams = await tournaments.GetTeamsAsync([match.TeamAId, match.TeamBId], ct);
         var accounts = teams.Values.Where(t => t.AccountUserId is not null).Select(t => t.AccountUserId!.Value).ToList();
+        // Strategy-room machines of this match go back to waiting (ADR-047) before their sessions end.
+        await strategyRooms.ClearForMatchAsync(match.Id, ct);
         await sessionRevoker.RevokeAllForUsersAsync(accounts, "Match completed", ct, "session.matchCompleted");
         await db.SaveChangesAsync(ct);
     }

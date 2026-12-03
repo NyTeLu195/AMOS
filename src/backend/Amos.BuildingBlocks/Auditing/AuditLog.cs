@@ -109,6 +109,8 @@ public static class AuditActions
     public const string DeviceRejected = "Device.Rejected";
     public const string DeviceRevoked = "Device.Revoked";
     public const string DeviceUpdated = "Device.Updated";
+    public const string DeviceAssigned = "Device.Assigned";
+    public const string DeviceLogin = "Authentication.DeviceLogin";
     public const string UserCreated = "User.Created";
     public const string UserUpdated = "User.Updated";
     public const string PasswordReset = "User.PasswordReset";

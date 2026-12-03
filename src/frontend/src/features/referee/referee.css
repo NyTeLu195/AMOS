@@ -604,3 +604,76 @@
 .ref-action.is-blocked .ref-action__label {
   color: var(--color-text-muted);
 }
+
+/* ------------------------------------------------------------------ Strategy-room machines (ADR-047) */
+.ref-rooms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ref-room {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ref-room + .ref-room {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.ref-room__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ref-room__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-border-strong);
+}
+
+.ref-room__dot.is-online {
+  background: var(--color-success);
+  box-shadow: 0 0 0 3px var(--color-success-soft);
+}
+
+.ref-room__name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ref-room__state {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+}
+
+.ref-room__note {
+  font-size: var(--fs-xs);
+  color: var(--color-warning);
+}
+
+.ref-room .segmented {
+  width: 100%;
+}
+
+.ref-room .segmented__option {
+  flex: 1;
+  min-width: 0;
+}
+
+.ref-room .segmented__option {
+  justify-content: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -23,13 +23,21 @@ public sealed record DevicePolicyDto(string Role, bool RequireRegisteredDevice);
 
 public sealed record DeviceStatusResult(bool Valid, string? Status, string? Name, string? Code);
 
+/// <summary>What a strategy-room machine should do now (ADR-047); polled by the desktop page.</summary>
+public sealed record DeviceAssignmentResult(bool Valid, string? Status, string? Name, string? Code, string? Room,
+    bool Assigned, Guid? UserId, string? DisplayName, DateTime? AssignedAt, bool PinConfigured);
+
+public sealed record DesktopPinStatus(bool Configured, DateTime? UpdatedAt, Guid? UpdatedBy);
+
 public sealed class DeviceService(
     AmosDbContext db,
     SessionService sessions,
     IAuditLogger audit,
     ICurrentUser currentUser,
-    IClock clock)
+    IClock clock) : IStrategyRoomDevices
 {
+    private static readonly Microsoft.AspNetCore.Identity.PasswordHasher<DesktopSettings> PinHasher = new();
+
     public async Task<IReadOnlyList<DeviceDto>> ListAsync(CancellationToken ct)
     {
         var now = clock.UtcNow;
@@ -115,6 +123,139 @@ public sealed class DeviceService(
         if (device is null || device.SecretHash != TokenService.Hash(secret)) return new DeviceStatusResult(false, null, null, null);
         return new DeviceStatusResult(device.Status == DeviceStatus.Active, device.Status.ToString(), device.Name, device.Code);
     }
+
+    // ------------------------------------------------------------------ strategy-room desktop app (ADR-047)
+
+    /// <summary>The machine identified by its credential, or null when the credential is unknown or wrong.</summary>
+    internal async Task<Device?> FindByCredentialAsync(Guid? deviceId, string? secret, CancellationToken ct)
+    {
+        if (deviceId is null || string.IsNullOrEmpty(secret)) return null;
+        var device = await db.Set<Device>().FirstOrDefaultAsync(d => d.Id == deviceId, ct);
+        if (device is null) return null;
+        return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            System.Text.Encoding.ASCII.GetBytes(device.SecretHash), System.Text.Encoding.ASCII.GetBytes(TokenService.Hash(secret)))
+            ? device
+            : null;
+    }
+
+    public async Task<DeviceAssignmentResult> GetAssignmentAsync(Guid? deviceId, string? secret, CancellationToken ct)
+    {
+        var device = await FindByCredentialAsync(deviceId, secret, ct);
+        var pin = await PinConfiguredAsync(ct);
+        if (device is null) return new DeviceAssignmentResult(false, null, null, null, null, false, null, null, null, pin);
+        var active = device.Status == DeviceStatus.Active;
+        User? user = null;
+        if (active && device.AssignedUserId is { } uid) user = await db.Set<User>().AsNoTracking().FirstOrDefaultAsync(u => u.Id == uid, ct);
+        var assigned = user is not null && user.Status == UserStatus.Active;
+        return new DeviceAssignmentResult(active, device.Status.ToString(), device.Name, device.Code, device.AssignedRoom,
+            assigned, assigned ? user!.Id : null, assigned ? user!.DisplayName : null, assigned ? device.AssignedAt : null, pin);
+    }
+
+    public async Task<DesktopPinStatus> GetPinStatusAsync(CancellationToken ct)
+    {
+        var s = await db.Set<DesktopSettings>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == DesktopSettings.SingletonId, ct);
+        return new DesktopPinStatus(!string.IsNullOrEmpty(s?.PinHash), s?.PinUpdatedAt, s?.PinUpdatedBy);
+    }
+
+    /// <summary>Sets the shared referee PIN (4–8 digits); null removes it (the app settings are then open).</summary>
+    public async Task SetPinAsync(string? pin, string reason, CancellationToken ct)
+    {
+        reason = Guard.Reason(reason);
+        if (pin is not null && (pin.Length is < 4 or > 8 || !pin.All(char.IsAsciiDigit)))
+            throw new ValidationException(IdentityErrors.DesktopPinInvalid, new Dictionary<string, object?> { ["min"] = 4, ["max"] = 8 });
+        var s = await db.Set<DesktopSettings>().FirstOrDefaultAsync(x => x.Id == DesktopSettings.SingletonId, ct);
+        if (s is null) db.Set<DesktopSettings>().Add(s = new DesktopSettings());
+        var had = !string.IsNullOrEmpty(s.PinHash);
+        s.PinHash = pin is null ? null : PinHasher.HashPassword(s, pin);
+        s.PinUpdatedAt = clock.UtcNow;
+        s.PinUpdatedBy = currentUser.UserId;
+        // The PIN itself is never logged.
+        audit.Log(AuditActions.ConfigurationChanged, nameof(DesktopSettings), DesktopSettings.SingletonId.ToString(),
+            new { pinConfigured = had }, new { pinConfigured = pin is not null }, reason);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Checks the shared PIN typed on a registered machine. Wrong PIN → DESKTOP_PIN_INCORRECT.</summary>
+    public async Task VerifyPinAsync(Guid? deviceId, string? secret, string? pin, CancellationToken ct)
+    {
+        var device = await FindByCredentialAsync(deviceId, secret, ct);
+        if (device is null || device.Status != DeviceStatus.Active) throw new UnauthorizedException(IdentityErrors.DeviceInvalid);
+        var s = await db.Set<DesktopSettings>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == DesktopSettings.SingletonId, ct);
+        if (string.IsNullOrEmpty(s?.PinHash)) return; // No PIN configured: open.
+        if (string.IsNullOrEmpty(pin) || PinHasher.VerifyHashedPassword(s, s.PinHash, pin) == Microsoft.AspNetCore.Identity.PasswordVerificationResult.Failed)
+        {
+            audit.Log(AuditActions.LoginFailed, nameof(Device), device.Id, newValue: new { desktopPin = true });
+            await db.SaveChangesAsync(ct);
+            throw new BusinessRuleException(IdentityErrors.DesktopPinIncorrect);
+        }
+    }
+
+    Task<IReadOnlyList<StrategyRoomDevice>> IStrategyRoomDevices.ListAsync(CancellationToken ct) => ListStrategyRoomsAsync(ct);
+
+    public async Task<IReadOnlyList<StrategyRoomDevice>> ListStrategyRoomsAsync(CancellationToken ct)
+    {
+        var now = clock.UtcNow;
+        var devices = await db.Set<Device>().AsNoTracking()
+            .Where(d => d.DeviceType == DeviceType.TeamDesktop && d.Status == DeviceStatus.Active)
+            .OrderBy(d => d.AssignedRoom ?? d.Name).ThenBy(d => d.Code).ToListAsync(ct);
+        devices = devices.Where(d => d.AllowedRoleList.Count == 0 || d.AllowedRoleList.Contains(Roles.Team)).ToList();
+        var ids = devices.Select(d => d.Id).ToList();
+        var online = await db.Set<Session>().AsNoTracking()
+            .Where(s => s.DeviceId != null && ids.Contains(s.DeviceId.Value) && s.RevokedAt == null && s.ExpiresAt > now && s.ConnectionStatus == ConnectionStatus.Online)
+            .Select(s => s.DeviceId!.Value).Distinct().ToListAsync(ct);
+        return devices.Select(d => new StrategyRoomDevice(d.Id, d.Code, d.Name, d.AssignedRoom, d.Status.ToString(), d.AssignedUserId,
+            d.AssignedMatchId, d.AssignedAt, online.Contains(d.Id), d.LastConnectedAt)).ToList();
+    }
+
+    public async Task AssignAsync(Guid deviceId, Guid? userId, Guid? matchId, CancellationToken ct)
+    {
+        var device = await GetAsync(deviceId, ct);
+        if (device.DeviceType != DeviceType.TeamDesktop || device.Status != DeviceStatus.Active ||
+            (device.AllowedRoleList.Count > 0 && !device.AllowedRoleList.Contains(Roles.Team)))
+            throw new BusinessRuleException(IdentityErrors.DeviceNotStrategyRoom);
+        if (device.AssignedUserId == userId && device.AssignedMatchId == matchId) return;
+
+        var affected = new List<Device> { device };
+        if (userId is { } uid)
+        {
+            var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Id == uid, ct) ?? throw new NotFoundException(IdentityErrors.UserNotFound);
+            if (!user.Roles.Any(r => r.Role == Roles.Team)) throw new BusinessRuleException(IdentityErrors.DeviceRoleNotAllowed);
+            // One machine per account: the account leaves the machine it was on.
+            var others = await db.Set<Device>().Where(d => d.AssignedUserId == uid && d.Id != device.Id).ToListAsync(ct);
+            foreach (var o in others) Clear(o);
+            affected.AddRange(others);
+        }
+
+        var old = new { device.AssignedUserId, device.AssignedMatchId };
+        device.AssignedUserId = userId;
+        device.AssignedMatchId = userId is null ? null : matchId;
+        device.AssignedAt = userId is null ? null : clock.UtcNow;
+        device.AssignedBy = userId is null ? null : currentUser.UserId;
+        audit.Log(AuditActions.DeviceAssigned, nameof(Device), device.Id, old, new { device.AssignedUserId, device.AssignedMatchId });
+        // The machine signs in again as the new account (or goes back to waiting).
+        foreach (var d in affected) await sessions.ForceLogoutDeviceAsync(d.Id, "Strategy room reassigned", ct);
+    }
+
+    public async Task ClearForMatchAsync(Guid matchId, CancellationToken ct)
+    {
+        var devices = await db.Set<Device>().Where(d => d.AssignedMatchId == matchId).ToListAsync(ct);
+        foreach (var d in devices)
+        {
+            audit.Log(AuditActions.DeviceAssigned, nameof(Device), d.Id, new { d.AssignedUserId, d.AssignedMatchId }, new { AssignedUserId = (Guid?)null });
+            Clear(d);
+        }
+    }
+
+    private static void Clear(Device d)
+    {
+        d.AssignedUserId = null;
+        d.AssignedMatchId = null;
+        d.AssignedAt = null;
+        d.AssignedBy = null;
+    }
+
+    private async Task<bool> PinConfiguredAsync(CancellationToken ct) =>
+        await db.Set<DesktopSettings>().AsNoTracking().AnyAsync(x => x.Id == DesktopSettings.SingletonId && x.PinHash != null, ct);
 
     public async Task<IReadOnlyList<DevicePolicyDto>> GetPoliciesAsync(CancellationToken ct) =>
         await db.Set<DevicePolicy>().AsNoTracking().OrderBy(p => p.Role)

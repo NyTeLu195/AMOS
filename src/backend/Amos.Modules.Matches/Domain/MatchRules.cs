@@ -20,6 +20,8 @@ public static class MatchErrors
     public const string TeamNotInSeason = "MATCH_TEAM_NOT_IN_SEASON";
     public const string BestOfInvalid = "MATCH_BEST_OF_INVALID";
     public const string InvalidState = "MATCH_INVALID_STATE";
+    public const string TeamNotInMatch = "MATCH_TEAM_NOT_IN_MATCH";
+    public const string TeamAccountMissing = "MATCH_TEAM_ACCOUNT_MISSING";
     public const string AnotherMatchActive = "MATCH_ANOTHER_ACTIVE";
     public const string NotEditable = "MATCH_NOT_EDITABLE";
     public const string RefereeNotAssigned = "MATCH_REFEREE_NOT_ASSIGNED";

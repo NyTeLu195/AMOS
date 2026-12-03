@@ -1476,6 +1476,26 @@ namespace Amos.Host.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Amos.Modules.Identity.Domain.DesktopSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PinHash")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("PinUpdatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("PinUpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DesktopSettings", "iam");
+                });
+
             modelBuilder.Entity("Amos.Modules.Identity.Domain.Device", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1493,9 +1513,21 @@ namespace Amos.Host.Persistence.Migrations
                     b.Property<Guid?>("ApprovedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("AssignedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("AssignedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignedMatchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("AssignedRoom")
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid?>("AssignedUserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -1548,6 +1580,8 @@ namespace Amos.Host.Persistence.Migrations
                         .HasColumnType("datetime2(3)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AssignedUserId");
 
                     b.HasIndex("Code")
                         .IsUnique();
@@ -2306,15 +2340,6 @@ namespace Amos.Host.Persistence.Migrations
                     b.Property<bool>("ForceStarted")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("TeamViewHideDraft")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("TeamViewHideGames")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("TeamViewHideGlobalBanPick")
-                        .HasColumnType("bit");
-
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uniqueidentifier");
 
@@ -2397,6 +2422,15 @@ namespace Amos.Host.Persistence.Migrations
                     b.Property<string>("TeamBSnapshotJson")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("TeamViewHideDraft")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("TeamViewHideGames")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("TeamViewHideGlobalBanPick")
+                        .HasColumnType("bit");
 
                     b.Property<Guid>("TournamentId")
                         .HasColumnType("uniqueidentifier");

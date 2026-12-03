@@ -44,6 +44,7 @@ import { CreateOverrideDialog, OverridePanel } from './OverridePanel';
 import { PreparePanel } from './PreparePanel';
 import { RemakeDialog, SideDecisionDialog } from './RemakeDialog';
 import { AckMonitor, QuickActions, TeamViewPanel } from './SidePanels';
+import { StrategyRoomPanel } from './StrategyRoomPanel';
 
 type DialogName = 'forceStart' | 'saveDraft' | 'endGame' | 'override' | 'sideDecision' | 'remake' | 'endMatch' | 'reset' | null;
 
@@ -238,6 +239,7 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
               />
             </Card>
           )}
+          {m.status !== 'Completed' && m.status !== 'Cancelled' && <StrategyRoomPanel snapshot={snapshot} />}
           {active && <TeamViewPanel snapshot={snapshot} />}
           {m.status !== 'Scheduled' && <QuickActions matchId={m.id} gameId={game?.id ?? null} attemptId={attempt?.id ?? game?.officialAttemptId ?? null} />}
           {m.status !== 'Scheduled' && <AckMonitor matchId={m.id} />}

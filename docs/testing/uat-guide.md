@@ -210,6 +210,30 @@ Trưởng trọng tài duyệt; thử xử thua ván/xử thua trận/Walkover.
 4. Đăng nhập tài khoản Referee (không có quyền) → mở cùng popup.
 - Mong đợi: không có ô áp dụng ngay; điều chỉnh vẫn phải chờ đối thủ chấp nhận. Quyền có thể cấp thêm ở **Vai trò & quyền**.
 
+**UAT-20e – App máy phòng chiến thuật (AMOS Team Desktop, ADR-047)**
+Chuẩn bị: build app (`dotnet publish src/desktop/Amos.TeamDesktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true`),
+chép `AmosTeamDesktop.exe` sang máy thử (cần WebView2 Runtime – có sẵn trên Windows 11).
+1. Admin: **Thiết bị** → thẻ **PIN app phòng chiến thuật** → đặt PIN 4–8 chữ số, nhập lý do.
+- Mong đợi: trạng thái "Đã đặt PIN"; nhật ký không chứa PIN.
+2. Máy thử: chạy app lần đầu → Cài đặt mở ra. Nhập tên máy "Phòng chiến thuật 1", địa chỉ server, bấm Kiểm tra kết nối, rồi Đăng ký máy
+   (đăng nhập Admin trong hộp thoại). Bật "Khởi động cùng Windows".
+- Mong đợi: Thiết bị có máy mới loại "Máy phòng chiến thuật (app)", trạng thái Hoạt động; app về khay hệ thống, màn hình chờ
+  "Đang chờ trọng tài chỉ định đội".
+3. Bàn trọng tài (trận đã có 2 đội) → thẻ **Máy phòng chiến thuật** → chọn đội A cho "Phòng chiến thuật 1".
+- Mong đợi: trong vài giây app tự đăng nhập tài khoản đội A, không hỏi mật khẩu; chấm xanh "Trực tuyến"; thẻ Kết nối của đội liệt kê máy.
+4. Thu nhỏ app, mở Chrome/YouTube. Trọng tài mở cửa sổ xác nhận cho ván.
+- Mong đợi: app bật toàn màn hình, nằm trên Chrome, có dải đỏ "Đội cần … trước khi tiếp tục dùng máy"; Alt+Tab, phím Windows không thoát được; màn hình phụ bị che.
+  Đội xác nhận xong → app trả lại Chrome như trước. Tương tự khi có điều chỉnh cần chấp nhận hoặc thông báo cần xác nhận đã đọc.
+5. Trong lúc bị khóa, bấm Ctrl+Shift+F12 → nhập PIN.
+- Mong đợi: sai PIN không mở; đúng PIN mở khóa 2 phút rồi khóa lại nếu đội vẫn chưa xác nhận.
+6. Khay hệ thống → Cài đặt / Thoát.
+- Mong đợi: đều hỏi PIN. Ngắt mạng rồi thử lại: PIN đúng đã từng dùng trên máy vẫn mở được.
+7. Trọng tài chọn "Chưa gán" (hoặc kết thúc / reset trận).
+- Mong đợi: app đăng xuất, về màn hình chờ; đổi máy sang đội B thì đăng nhập đội B. Gán cùng đội cho máy khác thì máy cũ tự bỏ gán.
+8. Thiết bị → Thu hồi máy.
+- Mong đợi: app báo "Máy đang bị khóa", không đăng nhập được nữa.
+Lưu ý: Ctrl+Alt+Del của Windows không chặn được; nếu bật "Mật khẩu khi đội xác nhận" thì đội vẫn phải nhập mật khẩu khi xác nhận.
+
 ### F. Bảng xếp hạng, Competition Engine, nhật ký
 
 **UAT-21 – Bảng xếp hạng**: sau trận `S1-M001` và `S1-M002`, mở Bảng xếp hạng: điểm, tie-breaker, xếp hạng thủ công,

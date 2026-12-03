@@ -1,7 +1,11 @@
 import { api } from '@/lib/api/client';
 import { RequestHeaders } from '@/lib/api/config';
-import type { AuthResult, ChangePasswordRequest, DeviceStatusResult, LoginRequest, MeResponse } from '@/lib/api/types';
+import type { AuthResult, ChangePasswordRequest, DeviceAssignmentResult, DeviceStatusResult, LoginRequest, MeResponse } from '@/lib/api/types';
 import { getDeviceCredential } from '@/lib/auth/deviceCredential';
+
+function credentialHeaders(c: { deviceId: string; deviceSecret: string }): Record<string, string> {
+  return { [RequestHeaders.deviceId]: c.deviceId, [RequestHeaders.deviceSecret]: c.deviceSecret };
+}
 
 function deviceHeaders(): Record<string, string> {
   const device = getDeviceCredential();
@@ -16,6 +20,12 @@ export const authApi = {
     return api.post<AuthResult>('/api/auth/login', request, { auth: false, headers: deviceHeaders() });
   },
   logout: () => api.post('/api/auth/logout'),
+  /** Strategy-room machine (ADR-047): current assignment, authenticated by the machine credential. */
+  deviceAssignment: (credential: { deviceId: string; deviceSecret: string }) =>
+    api.get<DeviceAssignmentResult>('/api/auth/device-assignment', undefined, { auth: false, headers: credentialHeaders(credential) }),
+  /** Strategy-room machine: signs in as the assigned team account, without a password. */
+  deviceLogin: (credential: { deviceId: string; deviceSecret: string }) =>
+    api.post<AuthResult>('/api/auth/device-login', {}, { auth: false, headers: credentialHeaders(credential) }),
   me: () => api.get<MeResponse>('/api/auth/me'),
   changePassword: (request: ChangePasswordRequest) => api.post('/api/auth/me/password', request),
   setLanguage: (language: string) => api.put('/api/auth/me/language', { language }),

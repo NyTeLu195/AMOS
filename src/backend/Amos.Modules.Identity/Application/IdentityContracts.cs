@@ -22,6 +22,10 @@ public static class IdentityErrors
     public const string DeviceInvalidState = "DEVICE_INVALID_STATE";
     public const string SessionNotFound = "SESSION_NOT_FOUND";
     public const string CannotRemoveLastAdmin = "IAM_CANNOT_REMOVE_LAST_ADMIN";
+    public const string DeviceNotAssigned = "DEVICE_NOT_ASSIGNED";
+    public const string DeviceNotStrategyRoom = "DEVICE_NOT_STRATEGY_ROOM";
+    public const string DesktopPinInvalid = "DESKTOP_PIN_INVALID";
+    public const string DesktopPinIncorrect = "DESKTOP_PIN_INCORRECT";
 }
 
 /// <summary>Password re-authentication used by Team Confirmation and Override acceptance (§25.1, §27.2).</summary>
@@ -35,6 +39,26 @@ public interface IPasswordReauthenticator
 public interface ISessionRevoker
 {
     Task<int> RevokeAllForUsersAsync(IReadOnlyCollection<Guid> userIds, string reason, CancellationToken ct, string reasonKey = "session.revoked");
+}
+
+/// <summary>A strategy-room machine as the referee desk sees it (ADR-047).</summary>
+public sealed record StrategyRoomDevice(Guid Id, string Code, string Name, string? Room, string Status,
+    Guid? AssignedUserId, Guid? AssignedMatchId, DateTime? AssignedAt, bool Online, DateTime? LastConnectedAt);
+
+/// <summary>Strategy-room machines (AMOS Team Desktop): which account each one signs in as, per match (ADR-047).</summary>
+public interface IStrategyRoomDevices
+{
+    /// <summary>Active machines of type TeamDesktop that accept the Team role.</summary>
+    Task<IReadOnlyList<StrategyRoomDevice>> ListAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Sets (or clears, with <paramref name="userId"/> null) the account the machine signs in as. The account leaves any
+    /// other machine; sessions on the affected machines end. Saved by the caller.
+    /// </summary>
+    Task AssignAsync(Guid deviceId, Guid? userId, Guid? matchId, CancellationToken ct);
+
+    /// <summary>Clears every assignment of the match (completed / reset). Saved by the caller.</summary>
+    Task ClearForMatchAsync(Guid matchId, CancellationToken ct);
 }
 
 public sealed record UserSummary(Guid Id, string UserName, string DisplayName, IReadOnlyList<string> Roles, string Status);

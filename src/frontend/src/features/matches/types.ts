@@ -350,6 +350,22 @@ export interface RemakeRequest {
 }
 
 /** Panels of the team workspace the referee shows or hides (both teams). Display only. */
+/** GET /api/matches/{id}/strategy-rooms — strategy-room machine (AMOS Team Desktop) and its team for this match (ADR-047). */
+export interface StrategyRoomDto {
+  deviceId: Guid;
+  code: string;
+  name: string;
+  room: string | null;
+  online: boolean;
+  lastConnectedAt: string | null;
+  /** Team of this match the machine signs in as. */
+  teamId: Guid | null;
+  /** Assigned to another account (another match); `assignedTo` is its display name. */
+  assignedElsewhere: boolean;
+  assignedTo: string | null;
+  assignedAt: string | null;
+}
+
 export interface TeamViewRequest {
   showGlobalBanPick: boolean;
   showGames: boolean;

@@ -347,6 +347,8 @@ export const id: MatchesMessages = {
     MATCH_TEAM_NOT_IN_SEASON: 'Kedua tim harus terdaftar di season yang dipilih.',
     MATCH_BEST_OF_INVALID: 'Best Of harus 1, 3, 5 atau 7.',
     MATCH_INVALID_STATE: 'Tindakan ini tidak diizinkan pada status match saat ini.',
+    MATCH_TEAM_NOT_IN_MATCH: 'Tim ini tidak bertanding di pertandingan ini.',
+    MATCH_TEAM_ACCOUNT_MISSING: 'Tim belum memiliki akun tim. Buat akun tim sebelum menetapkan mesin.',
     MATCH_ANOTHER_ACTIVE: 'Ada match lain yang sedang aktif. Hanya satu match yang boleh aktif dalam satu waktu.',
     MATCH_NOT_EDITABLE: 'Hanya match terjadwal atau ditunda yang dapat diubah di sini, dan season tidak dapat diganti. Gunakan alur persetujuan untuk match yang sudah dimulai.',
     MATCH_REFEREE_NOT_ASSIGNED: 'Anda tidak ditugaskan sebagai wasit untuk turnamen ini.',

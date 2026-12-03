@@ -96,6 +96,19 @@ public sealed class MatchesController(
     [RequirePermission(Permissions.MatchesOperate)]
     public async Task<IActionResult> TeamView(Guid id, [FromBody] TeamViewRequest r, CancellationToken ct) { await operations.SetTeamViewAsync(id, r, ct); return NoContent(); }
 
+    /// <summary>Strategy-room machines (AMOS Team Desktop) and the team of this match each one signs in as (ADR-047).</summary>
+    [HttpGet("{id:guid}/strategy-rooms")]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public Task<IReadOnlyList<StrategyRoomDto>> StrategyRooms(Guid id, [FromServices] StrategyRoomService rooms, CancellationToken ct) => rooms.ListAsync(id, ct);
+
+    [HttpPut("{id:guid}/strategy-rooms/{deviceId:guid}")]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public async Task<IActionResult> AssignStrategyRoom(Guid id, Guid deviceId, [FromBody] AssignStrategyRoomRequest r, [FromServices] StrategyRoomService rooms, CancellationToken ct)
+    {
+        await rooms.AssignAsync(id, deviceId, r, ct);
+        return NoContent();
+    }
+
     [HttpGet("{id:guid}/overrides")]
     public Task<IReadOnlyList<OverrideDto>> Overrides(Guid id, CancellationToken ct) => overrides.ListAsync(id, ct);
 

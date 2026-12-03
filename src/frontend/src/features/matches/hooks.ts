@@ -36,6 +36,7 @@ export const matchKeys = {
   connections: (id: Guid) => ['matches', 'connections', id] as const,
   rosters: (id: Guid) => ['matches', 'rosters', id] as const,
   overrides: (id: Guid) => ['matches', 'overrides', id] as const,
+  strategyRooms: (id: Guid) => ['matches', 'strategy-rooms', id] as const,
   heroCatalog: ['matches', 'hero-catalog'] as const,
   resetPreview: (id: Guid) => ['matches', 'reset-preview', id] as const,
   /** Whether the server offers the test-support reset (Matches:ResetEnabled), probed once from any match. */

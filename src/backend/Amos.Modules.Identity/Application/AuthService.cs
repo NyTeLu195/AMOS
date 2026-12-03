@@ -44,6 +44,31 @@ public sealed class AuthService(
         if (user.Status != UserStatus.Active) throw new ForbiddenException(IdentityErrors.UserDisabled);
 
         var device = await ValidateDeviceAsync(user, cmd.DeviceId, cmd.DeviceSecret, ct);
+        return await StartSessionAsync(user, device, cmd.IpAddress, cmd.UserAgent, AuditActions.Login, ct);
+    }
+
+    /// <summary>
+    /// Strategy-room machine sign-in without a password (ADR-047): the device credential signs in as the account the
+    /// referee assigned to the machine.
+    /// </summary>
+    public async Task<AuthResult> DeviceLoginAsync(Guid? deviceId, string? secret, string? ipAddress, string? userAgent, CancellationToken ct)
+    {
+        if (deviceId is null || string.IsNullOrEmpty(secret)) throw new UnauthorizedException(IdentityErrors.DeviceInvalid);
+        var device = await db.Set<Device>().FirstOrDefaultAsync(d => d.Id == deviceId, ct);
+        if (device is null || !CryptographicEquals(device.SecretHash, TokenService.Hash(secret))) throw new UnauthorizedException(IdentityErrors.DeviceInvalid);
+        if (device.Status != DeviceStatus.Active) throw new ForbiddenException(IdentityErrors.DeviceNotActive);
+        if (device.DeviceType != DeviceType.TeamDesktop) throw new ForbiddenException(IdentityErrors.DeviceNotStrategyRoom);
+        if (device.AssignedUserId is not { } userId) throw new BusinessRuleException(IdentityErrors.DeviceNotAssigned);
+        var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Id == userId, ct) ?? throw new BusinessRuleException(IdentityErrors.DeviceNotAssigned);
+        if (user.Status != UserStatus.Active) throw new ForbiddenException(IdentityErrors.UserDisabled);
+        if (!user.Roles.Any(r => r.Role == Roles.Team)) throw new ForbiddenException(IdentityErrors.DeviceRoleNotAllowed);
+        // Same checks as a password login from this machine (allowed roles, active).
+        var validated = await ValidateDeviceAsync(user, deviceId, secret, ct) ?? throw new ForbiddenException(IdentityErrors.DeviceRoleNotAllowed);
+        return await StartSessionAsync(user, validated, ipAddress, userAgent, AuditActions.DeviceLogin, ct);
+    }
+
+    private async Task<AuthResult> StartSessionAsync(User user, Device? device, string? ipAddress, string? userAgent, string action, CancellationToken ct)
+    {
         var now = clock.UtcNow;
         var refreshToken = TokenService.CreateOpaqueToken();
         var session = new Session
@@ -52,8 +77,8 @@ public sealed class AuthService(
             DeviceId = device?.Id,
             LoginAt = now,
             LastActivityAt = now,
-            IpAddress = cmd.IpAddress,
-            UserAgent = cmd.UserAgent is { Length: > 500 } ua ? ua[..500] : cmd.UserAgent,
+            IpAddress = ipAddress,
+            UserAgent = userAgent is { Length: > 500 } ua ? ua[..500] : userAgent,
             ConnectionStatus = ConnectionStatus.Offline,
             RefreshTokenHash = TokenService.Hash(refreshToken),
             RefreshTokenExpiresAt = tokens.RefreshExpiry(),
@@ -67,13 +92,13 @@ public sealed class AuthService(
         {
             ActorUserId = user.Id,
             ActorRole = user.Roles.Select(r => r.Role).FirstOrDefault(),
-            Action = AuditActions.Login,
+            Action = action,
             EntityType = nameof(Session),
             EntityId = session.Id.ToString(),
             Timestamp = now,
             SessionId = session.Id,
             DeviceId = device?.Id,
-            IpAddress = cmd.IpAddress,
+            IpAddress = ipAddress,
             CorrelationId = currentUser.CorrelationId,
         });
         await db.SaveChangesAsync(ct);

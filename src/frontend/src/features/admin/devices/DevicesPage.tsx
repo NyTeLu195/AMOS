@@ -23,6 +23,7 @@ import { Permissions } from '@/lib/auth/permissions';
 import { useDeviceCredential } from '@/lib/auth/useDeviceCredential';
 import { identityAdminApi, identityKeys, useDevices, useInvalidatingMutation } from '../api';
 import { DeviceFormModal, type DeviceFormValues } from './DeviceFormModal';
+import { DesktopPinCard } from './DesktopPinCard';
 import { DevicePolicyCard } from './DevicePolicyCard';
 import { DeviceSecretModal } from './DeviceSecretModal';
 
@@ -272,6 +273,8 @@ export default function DevicesPage() {
           empty={<EmptyState icon="monitor" title={t('admin.devices.empty')} />}
         />
       </Card>
+
+      <DesktopPinCard />
 
       <DevicePolicyCard />
 

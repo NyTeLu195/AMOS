@@ -347,6 +347,8 @@ export const vi: MatchesMessages = {
     MATCH_TEAM_NOT_IN_SEASON: 'Cả hai đội phải được đăng ký trong mùa giải đã chọn.',
     MATCH_BEST_OF_INVALID: 'Thể thức BO phải là 1, 3, 5 hoặc 7.',
     MATCH_INVALID_STATE: 'Không thể thực hiện thao tác này ở trạng thái hiện tại của trận đấu.',
+    MATCH_TEAM_NOT_IN_MATCH: 'Đội này không thi đấu trong trận.',
+    MATCH_TEAM_ACCOUNT_MISSING: 'Đội chưa có tài khoản đội. Hãy tạo tài khoản đội trước khi gán máy.',
     MATCH_ANOTHER_ACTIVE: 'Đang có một trận đấu khác diễn ra. Mỗi thời điểm chỉ có thể có một trận đấu hoạt động.',
     MATCH_NOT_EDITABLE: 'Chỉ có thể sửa ở đây các trận đã lên lịch hoặc tạm hoãn, và không được đổi mùa giải. Với trận đã bắt đầu, hãy dùng quy trình phê duyệt.',
     MATCH_REFEREE_NOT_ASSIGNED: 'Bạn không được phân công làm trọng tài cho giải đấu này.',
