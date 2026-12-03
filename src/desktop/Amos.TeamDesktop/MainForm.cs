@@ -17,7 +17,10 @@ internal sealed class MainForm : Form
         "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
 
     private readonly AppSettings _settings;
-    private readonly WebView2 _web = new() { Dock = DockStyle.Fill };
+    /// <summary>Background of the AMOS pages: shown instead of black while WebView2 has not painted yet.</summary>
+    private static readonly Color PageBackground = Color.FromArgb(244, 246, 251);
+
+    private readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = PageBackground };
     private readonly Panel _banner = new() { Dock = DockStyle.Top, Height = 44, Visible = false, BackColor = Color.FromArgb(198, 47, 59) };
     private readonly Label _bannerText = new()
     {
@@ -52,6 +55,7 @@ internal sealed class MainForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1280, 800);
         MinimumSize = new Size(900, 600);
+        BackColor = PageBackground;
         _banner.Controls.Add(_bannerText);
         Controls.Add(_web);
         Controls.Add(_banner);
@@ -72,6 +76,7 @@ internal sealed class MainForm : Form
         var dataFolder = Path.Combine(AppSettings.Folder, "WebView2");
         var env = await CoreWebView2Environment.CreateAsync(null, dataFolder, new CoreWebView2EnvironmentOptions(BrowserArgs));
         await _web.EnsureCoreWebView2Async(env);
+        Log.Write($"WebView2 ready (runtime {env.BrowserVersionString})");
         var core = _web.CoreWebView2;
         var s = core.Settings;
         s.UserAgent += " AmosTeamDesktop/1.0";
@@ -85,11 +90,23 @@ internal sealed class MainForm : Form
         {
             // Only the AMOS server (and the local offline page): no other site inside the app.
             if (!IsServer(e.Uri) && !e.Uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase) && e.Uri != "about:blank") e.Cancel = true;
+            if (!e.Uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) Log.Write($"Navigate {e.Uri}{(e.Cancel ? " (blocked)" : "")}");
         };
         core.NewWindowRequested += (_, e) => e.Handled = true;
         core.NavigationCompleted += (_, e) =>
         {
-            if (!e.IsSuccess && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled) ShowOffline();
+            if (e.IsSuccess) return;
+            Log.Write($"Navigation failed: {e.WebErrorStatus} (HTTP {e.HttpStatusCode})");
+            if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled) ShowOffline();
+        };
+        // A crashed or hung page / renderer leaves a black or frozen view: load the page again.
+        core.ProcessFailed += (_, e) =>
+        {
+            Log.Write($"WebView2 process failed: {e.ProcessFailedKind} ({e.Reason}, exit {e.ExitCode})");
+            if (e.ProcessFailedKind is CoreWebView2ProcessFailedKind.RenderProcessExited
+                or CoreWebView2ProcessFailedKind.RenderProcessUnresponsive
+                or CoreWebView2ProcessFailedKind.FrameRenderProcessExited)
+                BeginInvoke(Reload);
         };
         _ready = true;
         Reload();
@@ -161,11 +178,13 @@ internal sealed class MainForm : Form
                 var reasons = msg.TryGetProperty("reasons", out var rs) && rs.ValueKind == JsonValueKind.Array
                     ? rs.EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).ToArray()
                     : [];
+                Log.Write(required ? $"Attention required: {string.Join(",", reasons)}" : "Attention cleared");
                 ApplyAttention(required, reasons);
                 break;
             case "state":
                 var team = msg.TryGetProperty("team", out var tm) && tm.ValueKind == JsonValueKind.String ? tm.GetString() : null;
                 var machine = msg.TryGetProperty("machine", out var mc) && mc.ValueKind == JsonValueKind.String ? mc.GetString() : null;
+                Log.Write($"State: machine={machine ?? "-"} team={team ?? "-"}");
                 Text = team is null ? $"AMOS – {machine ?? _settings.MachineName}" : $"AMOS – {machine ?? _settings.MachineName} – {team}";
                 StateChanged?.Invoke(team, machine);
                 break;
@@ -277,6 +296,7 @@ internal sealed class MainForm : Form
 
     public void ShowFromTray()
     {
+        Log.Write($"Show window (visible {Visible}, state {WindowState})");
         if (!Visible) Show();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
         NativeMethods.ForceForeground(Handle);
@@ -292,7 +312,9 @@ internal sealed class MainForm : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        if (!_exiting && e.CloseReason == CloseReason.UserClosing)
+        // Only Exit (PIN), Windows shutdown or Task Manager end the app; any other close (X, Alt+F4, taskbar, WM_CLOSE)
+        // only hides the window, so the app keeps watching for confirmations.
+        if (!_exiting && e.CloseReason is not (CloseReason.WindowsShutDown or CloseReason.TaskManagerClosing))
         {
             e.Cancel = true;
             if (!_locked) Hide(); // Locked: nothing happens until the team has acted.

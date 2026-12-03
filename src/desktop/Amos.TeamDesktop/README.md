@@ -27,7 +27,9 @@ The project is not part of `Amos.sln` and not in the server Docker image.
    unlock (Ctrl+Shift+F12, 2 minutes) ask for it.
 
 Local data: `%LOCALAPPDATA%\AMOS\TeamDesktop\settings.json`. The machine secret and the PIN cache are encrypted with
-Windows DPAPI for the current user.
+Windows DPAPI for the current user. Diagnostics go to `app.log` in the same folder (start, page loads, WebView2
+process failures, lock/unlock; never the secret or the PIN). If the window stays blank, use **Tải lại trang** in the tray
+menu and send `app.log`.
 
 ## Limits
 

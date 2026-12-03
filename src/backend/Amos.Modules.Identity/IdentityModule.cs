@@ -29,6 +29,7 @@ public sealed class IdentityModule : IModule
         services.AddScoped<IRemoteSessionRevocationHandler>(sp => sp.GetRequiredService<SessionService>());
         services.AddScoped<DeviceService>();
         services.AddScoped<IStrategyRoomDevices>(sp => sp.GetRequiredService<DeviceService>());
+        services.AddSingleton<DesktopPresence>();
         services.AddScoped<UserService>();
         services.AddScoped<IUserDirectory>(sp => sp.GetRequiredService<UserService>());
         services.AddScoped<IDataSeeder, IdentitySeeder>();

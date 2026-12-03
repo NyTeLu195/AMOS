@@ -356,7 +356,10 @@ export interface StrategyRoomDto {
   code: string;
   name: string;
   room: string | null;
+  /** A team session on the machine is connected. */
   online: boolean;
+  /** The app is running (polled in the last seconds), also while no team is assigned. */
+  appOpen: boolean;
   lastConnectedAt: string | null;
   /** Team of this match the machine signs in as. */
   teamId: Guid | null;

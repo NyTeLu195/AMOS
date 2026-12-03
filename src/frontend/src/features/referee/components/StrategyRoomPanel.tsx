@@ -58,9 +58,15 @@ export function StrategyRoomPanel({ snapshot }: { snapshot: LiveSnapshot }) {
           {rooms.data.map((d) => (
             <li key={d.deviceId} className="ref-room">
               <div className="ref-room__head">
-                <span className={`ref-room__dot${d.online ? ' is-online' : ''}`} aria-hidden="true" />
+                <span className={`ref-room__dot${d.online || d.appOpen ? ' is-online' : ''}`} aria-hidden="true" />
                 <span className="ref-room__name">{d.room || d.name}</span>
-                <span className="subtle ref-room__state">{d.online ? t('referee.strategyRooms.online') : t('referee.strategyRooms.offline')}</span>
+                <span className="subtle ref-room__state">
+                  {d.online
+                    ? t('referee.strategyRooms.online')
+                    : d.appOpen
+                      ? t(d.teamId || d.assignedElsewhere ? 'referee.strategyRooms.signingIn' : 'referee.strategyRooms.appOpen')
+                      : t('referee.strategyRooms.offline')}
+                </span>
               </div>
               {d.assignedElsewhere && (
                 <div className="ref-room__note">{t('referee.strategyRooms.elsewhere', { name: d.assignedTo ?? '—' })}</div>

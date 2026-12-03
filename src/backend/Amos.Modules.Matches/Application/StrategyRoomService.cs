@@ -8,7 +8,9 @@ using Amos.Modules.Tournaments;
 namespace Amos.Modules.Matches.Application;
 
 /// <summary>A strategy-room machine on the referee desk: which team of this match it signs in as (ADR-047).</summary>
-public sealed record StrategyRoomDto(Guid DeviceId, string Code, string Name, string? Room, bool Online, DateTime? LastConnectedAt,
+/// <remarks><c>Online</c>: a team session on the machine is connected. <c>AppOpen</c>: the app is running (polled recently),
+/// also while no team is assigned.</remarks>
+public sealed record StrategyRoomDto(Guid DeviceId, string Code, string Name, string? Room, bool Online, bool AppOpen, DateTime? LastConnectedAt,
     Guid? TeamId, bool AssignedElsewhere, string? AssignedTo, DateTime? AssignedAt);
 
 public sealed record AssignStrategyRoomRequest(Guid? TeamId);
@@ -37,7 +39,7 @@ public sealed class StrategyRoomService(
         {
             Guid? teamId = d.AssignedUserId is { } u && teamByAccount.TryGetValue(u, out var t) ? t : null;
             var elsewhere = d.AssignedUserId is not null && teamId is null;
-            return new StrategyRoomDto(d.Id, d.Code, d.Name, d.Room, d.Online, d.LastConnectedAt, teamId, elsewhere,
+            return new StrategyRoomDto(d.Id, d.Code, d.Name, d.Room, d.Online, d.AppOpen || d.Online, d.LastConnectedAt, teamId, elsewhere,
                 elsewhere ? names.GetValueOrDefault(d.AssignedUserId!.Value) : null, d.AssignedAt);
         }).ToList();
     }

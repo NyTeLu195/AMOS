@@ -31,8 +31,20 @@ internal sealed class TrayContext : ApplicationContext
         _tray = new NotifyIcon { Icon = AppIcon.Create(), Text = "AMOS Team Desktop", ContextMenuStrip = menu, Visible = true };
         _tray.DoubleClick += (_, _) => _main.ShowFromTray();
 
-        // A second start of the app (shortcut, auto start) only shows this window.
-        ThreadPool.RegisterWaitForSingleObject(_showSignal, (_, _) => _main.BeginInvoke(_main.ShowFromTray), null, Timeout.Infinite, false);
+        // A second start of the app (shortcut, auto start) only shows this window. The window handle lives as long as the
+        // app (closing only hides it); the guard keeps a late signal during exit from crashing the app.
+        ThreadPool.RegisterWaitForSingleObject(_showSignal, (_, _) =>
+        {
+            try
+            {
+                Log.Write($"Show signal (handle {_main.IsHandleCreated}, disposed {_main.IsDisposed})");
+                if (_main.IsHandleCreated && !_main.IsDisposed) _main.BeginInvoke(_main.ShowFromTray);
+            }
+            catch (Exception e) when (e is InvalidOperationException or ObjectDisposedException)
+            {
+                Log.Error("Show signal", e);
+            }
+        }, null, Timeout.Infinite, false);
 
         _main.Load += async (_, _) =>
         {
@@ -42,6 +54,7 @@ internal sealed class TrayContext : ApplicationContext
             }
             catch (Exception e)
             {
+                Log.Error("WebView2 start", e);
                 MessageBox.Show($"Không khởi động được WebView2 (Microsoft Edge WebView2 Runtime): {e.Message}", "AMOS Team Desktop",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }

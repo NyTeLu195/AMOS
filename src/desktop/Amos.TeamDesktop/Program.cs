@@ -15,6 +15,10 @@ internal static class Program
         }
 
         ApplicationConfiguration.Initialize();
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) => Log.Error("UI", e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write($"FATAL {e.ExceptionObject}");
+        Log.Write($"Start {Application.ProductVersion} {string.Join(' ', args)}");
         Application.Run(new TrayContext(args.Contains("--minimized", StringComparer.OrdinalIgnoreCase), showSignal));
         GC.KeepAlive(mutex);
     }

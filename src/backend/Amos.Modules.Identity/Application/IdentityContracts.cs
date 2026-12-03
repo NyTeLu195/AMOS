@@ -43,7 +43,7 @@ public interface ISessionRevoker
 
 /// <summary>A strategy-room machine as the referee desk sees it (ADR-047).</summary>
 public sealed record StrategyRoomDevice(Guid Id, string Code, string Name, string? Room, string Status,
-    Guid? AssignedUserId, Guid? AssignedMatchId, DateTime? AssignedAt, bool Online, DateTime? LastConnectedAt);
+    Guid? AssignedUserId, Guid? AssignedMatchId, DateTime? AssignedAt, bool Online, bool AppOpen, DateTime? LastConnectedAt);
 
 /// <summary>Strategy-room machines (AMOS Team Desktop): which account each one signs in as, per match (ADR-047).</summary>
 public interface IStrategyRoomDevices

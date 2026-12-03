@@ -34,7 +34,8 @@ public sealed class DeviceService(
     SessionService sessions,
     IAuditLogger audit,
     ICurrentUser currentUser,
-    IClock clock) : IStrategyRoomDevices
+    IClock clock,
+    DesktopPresence presence) : IStrategyRoomDevices
 {
     private static readonly Microsoft.AspNetCore.Identity.PasswordHasher<DesktopSettings> PinHasher = new();
 
@@ -144,6 +145,7 @@ public sealed class DeviceService(
         var pin = await PinConfiguredAsync(ct);
         if (device is null) return new DeviceAssignmentResult(false, null, null, null, null, false, null, null, null, pin);
         var active = device.Status == DeviceStatus.Active;
+        if (active && device.DeviceType == DeviceType.TeamDesktop) presence.Seen(device.Id, clock.UtcNow);
         User? user = null;
         if (active && device.AssignedUserId is { } uid) user = await db.Set<User>().AsNoTracking().FirstOrDefaultAsync(u => u.Id == uid, ct);
         var assigned = user is not null && user.Status == UserStatus.Active;
@@ -203,8 +205,14 @@ public sealed class DeviceService(
         var online = await db.Set<Session>().AsNoTracking()
             .Where(s => s.DeviceId != null && ids.Contains(s.DeviceId.Value) && s.RevokedAt == null && s.ExpiresAt > now && s.ConnectionStatus == ConnectionStatus.Online)
             .Select(s => s.DeviceId!.Value).Distinct().ToListAsync(ct);
-        return devices.Select(d => new StrategyRoomDevice(d.Id, d.Code, d.Name, d.AssignedRoom, d.Status.ToString(), d.AssignedUserId,
-            d.AssignedMatchId, d.AssignedAt, online.Contains(d.Id), d.LastConnectedAt)).ToList();
+        return devices.Select(d =>
+        {
+            // Last activity: the last session connection or the last poll of the open app, whichever is later.
+            var seen = presence.LastSeen(d.Id);
+            var last = seen is { } s && (d.LastConnectedAt is null || s > d.LastConnectedAt) ? s : d.LastConnectedAt;
+            return new StrategyRoomDevice(d.Id, d.Code, d.Name, d.AssignedRoom, d.Status.ToString(), d.AssignedUserId,
+                d.AssignedMatchId, d.AssignedAt, online.Contains(d.Id), presence.IsOpen(d.Id, now), last);
+        }).ToList();
     }
 
     public async Task AssignAsync(Guid deviceId, Guid? userId, Guid? matchId, CancellationToken ct)
