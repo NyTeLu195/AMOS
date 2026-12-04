@@ -12,6 +12,12 @@ public sealed class Tournament : AggregateRoot
     public string? LogoPath { get; set; }
     public string? Description { get; set; }
     public TournamentStatus Status { get; set; } = TournamentStatus.Draft;
+    /// <summary>Header image of the printed match reports (wide banner); null = the tournament logo (ADR-048).</summary>
+    public string? ReportLogoPath { get; set; }
+    /// <summary>Event title on the reports ("Arena of Valor International Championship 2026"); null = Name.</summary>
+    public string? ReportTitle { get; set; }
+    /// <summary>Notice under the Replacement Report; null = the default English text.</summary>
+    public string? ReplacementNote { get; set; }
 }
 
 public enum SeasonStatus { Planned, Active, Completed, Cancelled }

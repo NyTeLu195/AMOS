@@ -64,6 +64,20 @@ export const zhHant: TournamentsMessages = {
         createdAt: '建立時間',
       },
     },
+    report: {
+      title: '比賽報告',
+      subtitle: '本賽事 Match Report 與 Replacement Report 列印的頁首圖片和文字。',
+      uploadLogo: '上傳頁首圖片',
+      removeLogo: '使用賽事標誌',
+      noLogo: '尚無圖片：請上傳橫向頁首圖片。',
+      logoCustom: '報告頁首圖片（橫向，例如 2048×500）。',
+      logoFallback: '正在使用賽事標誌。可為報告上傳橫向頁首圖片。',
+      eventTitle: '賽事名稱',
+      eventTitleHint: '列印在 "Event" / "Tournament" 欄。留空 = 賽事名稱。',
+      replacementNote: 'Replacement Report 說明',
+      replacementNoteHint: '列印在換人報告下方。留空 = 預設文字。',
+      saved: '報告設定已儲存。',
+    },
     detail: {
       tabs: {
         overview: '總覽',

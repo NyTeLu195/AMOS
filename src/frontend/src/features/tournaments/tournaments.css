@@ -392,3 +392,21 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Match reports: preview of the header image (wide banner, ADR-048). */
+.tr-report-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  padding: var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: #fff;
+}
+
+.tr-report-logo img {
+  max-width: 100%;
+  max-height: 80px;
+  object-fit: contain;
+}

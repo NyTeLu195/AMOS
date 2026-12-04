@@ -39,6 +39,18 @@ export interface TournamentDto {
   description: string | null;
   status: TournamentStatus;
   createdAt: IsoDateTime;
+  /** Header image of the printed match reports (ADR-048); null = tournament logo. */
+  reportLogoPath: string | null;
+  /** Event title on the reports; null = name. */
+  reportTitle: string | null;
+  /** Notice under the Replacement Report; null = default text. */
+  replacementNote: string | null;
+}
+
+/** PUT /api/tournaments/{id}/report-settings (blank = default). */
+export interface ReportSettingsRequest {
+  reportTitle: string | null;
+  replacementNote: string | null;
 }
 
 export interface TournamentRequest {

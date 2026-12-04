@@ -64,6 +64,20 @@ export const th: TournamentsMessages = {
         createdAt: 'วันที่สร้าง',
       },
     },
+    report: {
+      title: 'รายงานการแข่งขัน',
+      subtitle: 'รูปหัวกระดาษและข้อความที่พิมพ์บน Match Report และ Replacement Report ของทัวร์นาเมนต์นี้',
+      uploadLogo: 'อัปโหลดรูปหัวกระดาษ',
+      removeLogo: 'ใช้โลโก้ทัวร์นาเมนต์',
+      noLogo: 'ยังไม่มีรูป: อัปโหลดรูปหัวกระดาษแนวนอน',
+      logoCustom: 'รูปหัวกระดาษของรายงาน (แนวนอน เช่น 2048×500)',
+      logoFallback: 'กำลังใช้โลโก้ทัวร์นาเมนต์ อัปโหลดรูปหัวกระดาษแนวนอนสำหรับรายงาน',
+      eventTitle: 'ชื่อรายการ',
+      eventTitleHint: 'พิมพ์ในช่อง "Event" / "Tournament" เว้นว่าง = ชื่อทัวร์นาเมนต์',
+      replacementNote: 'หมายเหตุ Replacement Report',
+      replacementNoteHint: 'พิมพ์ใต้ Replacement Report เว้นว่าง = ข้อความเริ่มต้น',
+      saved: 'บันทึกการตั้งค่ารายงานแล้ว',
+    },
     detail: {
       tabs: {
         overview: 'ภาพรวม',

@@ -11,7 +11,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Amos.Modules.Tournaments.Application;
 
 public sealed record TournamentRequest(string Code, string Name, string? ShortName, string? Description, TournamentStatus Status);
-public sealed record TournamentDto(Guid Id, string Code, string Name, string? ShortName, string? LogoPath, string? Description, string Status, DateTime CreatedAt);
+public sealed record TournamentDto(Guid Id, string Code, string Name, string? ShortName, string? LogoPath, string? Description, string Status, DateTime CreatedAt,
+    string? ReportLogoPath, string? ReportTitle, string? ReplacementNote);
+/// <summary>Texts of the printed match reports (ADR-048); blank = default.</summary>
+public sealed record ReportSettingsRequest(string? ReportTitle, string? ReplacementNote);
 
 public sealed record SeasonRequest(string Code, string Name, DateOnly? StartDate, DateOnly? EndDate, SeasonStatus Status, ManagementMode ManagementMode);
 public sealed record SeasonDto(Guid Id, Guid TournamentId, string Code, string Name, DateOnly? StartDate, DateOnly? EndDate,
@@ -91,6 +94,26 @@ public sealed class StructureService(
         audit.Log(AuditActions.TournamentConfiguration, nameof(Tournament), t.Id, new { t.LogoPath }, new { LogoPath = logoPath }, scope: new AuditScope(t.Id));
         t.LogoPath = logoPath;
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Header image of the match reports (ADR-048); null = back to the tournament logo.</summary>
+    public async Task SetReportLogoAsync(Guid id, string? path, CancellationToken ct)
+    {
+        var t = await FindTournamentAsync(id, ct);
+        audit.Log(AuditActions.TournamentConfiguration, nameof(Tournament), t.Id, new { t.ReportLogoPath }, new { ReportLogoPath = path }, scope: new AuditScope(t.Id));
+        t.ReportLogoPath = path;
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<TournamentDto> SetReportSettingsAsync(Guid id, ReportSettingsRequest r, CancellationToken ct)
+    {
+        var t = await FindTournamentAsync(id, ct);
+        var old = new { t.ReportTitle, t.ReplacementNote };
+        t.ReportTitle = Guard.Optional(r.ReportTitle, "reportTitle", 200);
+        t.ReplacementNote = Guard.Optional(r.ReplacementNote, "replacementNote", 1000);
+        audit.Log(AuditActions.TournamentConfiguration, nameof(Tournament), t.Id, old, new { t.ReportTitle, t.ReplacementNote }, scope: new AuditScope(t.Id));
+        await db.SaveChangesAsync(ct);
+        return ToDto(t);
     }
 
     // ------------------------------------------------------------------ Seasons
@@ -369,7 +392,8 @@ public sealed class StructureService(
     private async Task<Season> FindSeasonAsync(Guid id, CancellationToken ct) =>
         await db.Set<Season>().FirstOrDefaultAsync(s => s.Id == id, ct) ?? throw new NotFoundException(TournamentErrors.SeasonNotFound);
 
-    private static TournamentDto ToDto(Tournament t) => new(t.Id, t.Code, t.Name, t.ShortName, t.LogoPath, t.Description, t.Status.ToString(), t.CreatedAt);
+    private static TournamentDto ToDto(Tournament t) => new(t.Id, t.Code, t.Name, t.ShortName, t.LogoPath, t.Description, t.Status.ToString(), t.CreatedAt,
+        t.ReportLogoPath, t.ReportTitle, t.ReplacementNote);
     private static SeasonDto ToDto(Season s) => new(s.Id, s.TournamentId, s.Code, s.Name, s.StartDate, s.EndDate, s.Status.ToString(),
         s.ManagementMode.ToString(), SettingsJson.Deserialize<SettingsOverride>(s.SettingsJson));
     private static StageDto ToDto(Stage s) => new(s.Id, s.SeasonId, s.Name, s.Type.ToString(), s.Order, s.IsDefault, SettingsJson.Deserialize<SettingsOverride>(s.SettingsJson));

@@ -12,7 +12,9 @@
   "dependencies": {
     "@microsoft/signalr": "8.0.7",
     "@tanstack/react-query": "5.62.0",
+    "html2canvas": "1.4.1",
     "i18next": "23.16.8",
+    "jspdf": "4.2.1",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-i18next": "15.1.3",

@@ -22,6 +22,9 @@ internal sealed class TournamentConfiguration : IEntityTypeConfiguration<Tournam
         b.Property(x => x.ShortName).HasMaxLength(64);
         b.Property(x => x.LogoPath).HasMaxLength(512);
         b.Property(x => x.Description).HasMaxLength(4000);
+        b.Property(x => x.ReportLogoPath).HasMaxLength(512);
+        b.Property(x => x.ReportTitle).HasMaxLength(200);
+        b.Property(x => x.ReplacementNote).HasMaxLength(1000);
     }
 }
 

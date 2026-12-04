@@ -20,6 +20,7 @@ import type {
   TournamentDto,
   TournamentHeroDto,
   TournamentRequest,
+  ReportSettingsRequest,
 } from './types';
 
 /** Typed client + React Query hooks for tournaments, seasons, stages, groups, rosters and settings. */
@@ -49,6 +50,10 @@ export const tournamentsApi = {
   create: (body: TournamentRequest) => api.post<TournamentDto>('/api/tournaments', body),
   update: (id: string, body: TournamentRequest) => api.put<TournamentDto>(`/api/tournaments/${id}`, body),
   uploadLogo: (id: string, file: File) => api.upload<{ logoPath: string }>(`/api/tournaments/${id}/logo`, file),
+  /** Match reports (ADR-048): header image and texts. */
+  uploadReportLogo: (id: string, file: File) => api.upload<{ reportLogoPath: string }>(`/api/tournaments/${id}/report-logo`, file),
+  removeReportLogo: (id: string) => api.delete(`/api/tournaments/${id}/report-logo`),
+  setReportSettings: (id: string, body: ReportSettingsRequest) => api.put<TournamentDto>(`/api/tournaments/${id}/report-settings`, body),
 
   seasons: (tournamentId: string) => api.get<SeasonDto[]>(`/api/tournaments/${tournamentId}/seasons`),
   createSeason: (tournamentId: string, body: SeasonRequest) => api.post<SeasonDto>(`/api/tournaments/${tournamentId}/seasons`, body),

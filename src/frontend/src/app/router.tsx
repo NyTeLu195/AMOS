@@ -5,6 +5,7 @@ import { LoadingState } from '@/components/ui';
 import { LandingRedirect, RequireAuth, RequirePermission } from '@/features/auth/guards';
 import LoginPage from '@/features/auth/LoginPage';
 import { NotFoundPage } from '@/features/auth/StatusPages';
+import { Permissions } from '@/lib/auth/permissions';
 import { NAV_ITEMS, type NavKey } from './navigation';
 
 /**
@@ -37,6 +38,8 @@ const PAGES: Record<NavKey, LazyExoticComponent<ComponentType>> = {
 };
 
 const DesktopPage = lazy(() => import('@/features/desktop/DesktopPage'));
+// Printable match reports (ADR-048): full page without the app shell, so it prints as A4 pages.
+const MatchReportPage = lazy(() => import('@/features/match-report/MatchReportPage'));
 
 function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<LoadingState />}>{children}</Suspense>;
@@ -64,6 +67,16 @@ export const router = createBrowserRouter([
   {
     element: <RequireAuth />,
     children: [
+      {
+        path: '/match-report/:matchId',
+        element: (
+          <RequirePermission requirement={{ anyOf: [Permissions.MatchesOperate] }}>
+            <Lazy>
+              <MatchReportPage />
+            </Lazy>
+          </RequirePermission>
+        ),
+      },
       {
         element: <AppLayout />,
         children: [{ index: true, element: <LandingRedirect /> }, ...protectedRoutes, { path: '*', element: <NotFoundPage /> }],

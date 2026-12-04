@@ -252,6 +252,13 @@ công bố. Tạo giai đoạn vòng tròn (Competition Engine) cho 4 đội, si
 **UAT-22 – Audit Log**: Admin/Trưởng trọng tài lọc Audit Log theo trận/người thao tác.
 - Mong đợi: các thao tác quan trọng (đăng nhập, Force Start, Override, xử phạt, duyệt…) đều có người, thời điểm, lý do; không có mật khẩu/token.
 
+**UAT-23 – Biên bản trận đấu (in / PDF)**: Trưởng trọng tài vào Giải đấu → giải AIC → Tổng quan → "Biên bản trận đấu",
+tải ảnh đầu biên bản (ảnh ngang), sửa tên giải trên biên bản. Đánh xong một trận BO3 có thay người ở ván 2, bấm "Kết thúc
+trận", rồi "Biên bản trận đấu".
+- Mong đợi: tab mới có Match Report của 2 đội (3 cột ván, bên Xanh/Đỏ, ban/pick đúng lượt chính thức, thắng/thua, tỉ số) và
+  Replacement Report chỉ của đội đã thay người (Game 2: Out / In). Ảnh đầu và tên giải đúng cấu hình. "In" mở hộp thoại in
+  khổ A4, mỗi biên bản một trang; "Tải PDF" tải một file gồm đủ các trang. Trận BO5/BO7 có 5/7 cột ván.
+
 ## 4. Mẫu ghi lỗi
 
 | Trường | Nội dung |

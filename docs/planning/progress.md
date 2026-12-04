@@ -1,5 +1,20 @@
 # PROGRESS
 
+## 2026-12-04 – Biên bản trận đấu (Match Report, Replacement Report): in hoặc tải PDF
+
+- Bàn trọng tài: khi trận kết thúc có thẻ **Biên bản trận đấu** → mở trang biên bản (tab mới) gồm Match Report của 2 đội và
+  Replacement Report của đội có thay người (đội không thay người thì không in). Nút **In** và **Tải PDF** (một file cho cả
+  trận, tên `MÃ-TRẬN_ĐỘI-A_vs_ĐỘI-B_Match_Report.pdf`).
+- Match Report theo mẫu "[AIC 2026] MATCH REPORT": Date & Time, Event, Stage, BO, Team; mỗi ván một cột (số cột = BO của
+  trận); Red/Blue, ô ký chọn bên, Ban (số dòng theo số ban thực tế), Pick, Winner/Loser (ghi "(penalty)" khi kết quả do án
+  phạt), Technical problems (sự cố của trận / của đội), Behavior (vi phạm, án phạt), Final result, Total Score, ô ký HLV /
+  đội trưởng và trọng tài. Lấy lượt chính thức của mỗi ván (remake không tính).
+- Replacement Report theo mẫu "REPLACEMENT REPORT": Time, Tournament, Match, Team, Game 2…N với Out / In (tên trong game +
+  vị trí), ghi chú 3 phút, chữ ký HLV / quản lý.
+- Cấu hình theo giải (Giải đấu → Tổng quan → **Biên bản trận đấu**): ảnh đầu biên bản (ảnh ngang; chưa tải thì dùng logo
+  giải), tên giải trên biên bản, ghi chú Replacement Report. Migration `TournamentReportSettings` (3 cột rỗng được).
+- Frontend thêm `jspdf` 4.2.1 và `html2canvas` 1.4.1 (MIT), chỉ tải khi bấm Tải PDF. ADR-048.
+
 ## 2026-12-04 – Form xác nhận và thông báo đối thủ: nổi bật bên sân và IN / OUT, câu chữ gọn; cảnh báo app song ngữ
 
 - Form xác nhận (trang đội / app phòng chiến thuật): khung tóm tắt "Phe của đội" (nhãn Bên Xanh / Bên Đỏ đặc, to; thẻ

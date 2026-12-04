@@ -151,3 +151,12 @@ public sealed class BracketController(BracketService brackets) : AmosControllerB
     [RequirePermission(Permissions.CompetitionManage)]
     public Task<BracketDto> CreateMatch(Guid nodeId, [FromBody] OptionalReasonRequest r, CancellationToken ct) => brackets.CreateNodeMatchAsync(nodeId, r, ct);
 }
+
+/// <summary>Data of the printed match reports (Match Report per team, Replacement Report) – ADR-048.</summary>
+[Route("api/matches/{matchId:guid}/report")]
+public sealed class MatchReportController(MatchReportService reports) : AmosControllerBase
+{
+    [HttpGet]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public Task<MatchReportDto> Get(Guid matchId, CancellationToken ct) => reports.GetAsync(matchId, ct);
+}

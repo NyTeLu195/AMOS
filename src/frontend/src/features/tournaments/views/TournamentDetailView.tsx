@@ -13,6 +13,7 @@ import { tournamentStatusTone, useTournamentLabels } from '../labels';
 import type { SeasonDto, TournamentRequest } from '../types';
 import { HeroesTab } from './HeroesTab';
 import { RefereesTab } from './RefereesTab';
+import { ReportSettingsCard } from './ReportSettingsCard';
 
 const TABS = ['overview', 'seasons', 'referees', 'heroes'] as const;
 type Tab = (typeof TABS)[number];
@@ -165,6 +166,7 @@ export function TournamentDetailView() {
               </div>
             </div>
           </Card>
+          <ReportSettingsCard tournament={tr} canManage={canManage} />
         </div>
       )}
 

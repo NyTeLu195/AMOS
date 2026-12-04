@@ -64,6 +64,20 @@ export const id: TournamentsMessages = {
         createdAt: 'Dibuat',
       },
     },
+    report: {
+      title: 'Laporan pertandingan',
+      subtitle: 'Gambar header dan teks yang dicetak pada Match Report dan Replacement Report turnamen ini.',
+      uploadLogo: 'Unggah gambar header',
+      removeLogo: 'Pakai logo turnamen',
+      noLogo: 'Belum ada gambar: unggah gambar header lebar.',
+      logoCustom: 'Gambar header laporan (lebar, mis. 2048×500).',
+      logoFallback: 'Memakai logo turnamen. Unggah gambar header lebar untuk laporan.',
+      eventTitle: 'Judul acara',
+      eventTitleHint: 'Dicetak sebagai "Event" / "Tournament". Kosong = nama turnamen.',
+      replacementNote: 'Catatan Replacement Report',
+      replacementNoteHint: 'Dicetak di bawah Replacement Report. Kosong = teks bawaan.',
+      saved: 'Pengaturan laporan disimpan.',
+    },
     detail: {
       tabs: {
         overview: 'Ringkasan',

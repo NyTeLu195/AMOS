@@ -64,6 +64,20 @@ export const zhHans: TournamentsMessages = {
         createdAt: '创建时间',
       },
     },
+    report: {
+      title: '比赛报告',
+      subtitle: '本赛事 Match Report 与 Replacement Report 打印的页眉图片和文字。',
+      uploadLogo: '上传页眉图片',
+      removeLogo: '使用赛事标志',
+      noLogo: '尚无图片：请上传横向页眉图片。',
+      logoCustom: '报告页眉图片（横向，例如 2048×500）。',
+      logoFallback: '正在使用赛事标志。可为报告上传横向页眉图片。',
+      eventTitle: '赛事名称',
+      eventTitleHint: '打印在 "Event" / "Tournament" 栏。留空 = 赛事名称。',
+      replacementNote: 'Replacement Report 说明',
+      replacementNoteHint: '打印在换人报告下方。留空 = 默认文字。',
+      saved: '报告设置已保存。',
+    },
     detail: {
       tabs: {
         overview: '概览',

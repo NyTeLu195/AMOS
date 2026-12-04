@@ -25,6 +25,7 @@ public sealed class CompetitionModule : IModule
         services.AddScoped<CompetitionEngineService>();
         services.AddScoped<BracketService>();
         services.AddScoped<CompetitionAutomationService>();
+        services.AddScoped<MatchReportService>();
         services.AddScoped<IMatchResultObserver, CompetitionMatchObserver>();
         services.AddScoped<IMatchResetGuard, CompetitionMatchResetGuard>();
         services.AddScoped<IPeriodicWork, CompetitionSignalWork>();

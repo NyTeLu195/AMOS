@@ -518,7 +518,15 @@ function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, hero
       );
     case 'Completed':
       return (
-        <Alert tone="info">{t('referee.stage.completed', { winner: teamName(m, m.winnerTeamId), a: m.teamAScore, b: m.teamBScore })}</Alert>
+        <div className="stack">
+          <Alert tone="info">{t('referee.stage.completed', { winner: teamName(m, m.winnerTeamId), a: m.teamAScore, b: m.teamBScore })}</Alert>
+          {/* Printable reports (ADR-048): Match Report of both teams + Replacement Report of teams that substituted. */}
+          <Card title={t('matchReport.open')} subtitle={t('matchReport.openHint')}>
+            <Button variant="primary" icon="file" onClick={() => window.open(`/match-report/${encodeURIComponent(m.id)}`, '_blank', 'noopener')}>
+              {t('matchReport.open')}
+            </Button>
+          </Card>
+        </div>
       );
     default:
       return null;

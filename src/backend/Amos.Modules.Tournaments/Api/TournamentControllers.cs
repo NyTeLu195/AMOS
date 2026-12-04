@@ -61,6 +61,25 @@ public sealed class TournamentsController(StructureService structure, HeroAvaila
         return new { logoPath = path };
     }
 
+    /// <summary>Header image of the printed match reports (ADR-048).</summary>
+    [HttpPost("{id:guid}/report-logo")]
+    [RequirePermission(Permissions.TournamentsManage)]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<object> UploadReportLogo(Guid id, IFormFile file, CancellationToken ct)
+    {
+        var path = await Uploads.SaveImageAsync(files, "logos", file, ct);
+        await structure.SetReportLogoAsync(id, path, ct);
+        return new { reportLogoPath = path };
+    }
+
+    [HttpDelete("{id:guid}/report-logo")]
+    [RequirePermission(Permissions.TournamentsManage)]
+    public Task RemoveReportLogo(Guid id, CancellationToken ct) => structure.SetReportLogoAsync(id, null, ct);
+
+    [HttpPut("{id:guid}/report-settings")]
+    [RequirePermission(Permissions.TournamentsManage)]
+    public Task<TournamentDto> ReportSettings(Guid id, [FromBody] ReportSettingsRequest r, CancellationToken ct) => structure.SetReportSettingsAsync(id, r, ct);
+
     [HttpGet("{id:guid}/seasons")]
     [RequirePermission(Permissions.TournamentsView)]
     public Task<IReadOnlyList<SeasonDto>> Seasons(Guid id, CancellationToken ct) => structure.ListSeasonsAsync(id, ct);

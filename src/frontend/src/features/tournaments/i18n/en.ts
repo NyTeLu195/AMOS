@@ -65,6 +65,20 @@ export const en = {
         createdAt: 'Created',
       },
     },
+    report: {
+      title: 'Match reports',
+      subtitle: 'Header image and texts printed on the Match Report and Replacement Report of this tournament.',
+      uploadLogo: 'Upload header image',
+      removeLogo: 'Use tournament logo',
+      noLogo: 'No image yet: upload a wide header image.',
+      logoCustom: 'Header image of the reports (wide, e.g. 2048×500).',
+      logoFallback: 'Using the tournament logo. Upload a wide header image for the reports.',
+      eventTitle: 'Event title',
+      eventTitleHint: 'Printed as "Event" / "Tournament". Blank = tournament name.',
+      replacementNote: 'Replacement Report notice',
+      replacementNoteHint: 'Printed under the Replacement Report. Blank = default text.',
+      saved: 'Report settings saved.',
+    },
     detail: {
       tabs: {
         overview: 'Overview',

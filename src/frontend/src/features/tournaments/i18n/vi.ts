@@ -64,6 +64,20 @@ export const vi: TournamentsMessages = {
         createdAt: 'Ngày tạo',
       },
     },
+    report: {
+      title: 'Biên bản trận đấu',
+      subtitle: 'Ảnh đầu trang và nội dung in trên Match Report và Replacement Report của giải.',
+      uploadLogo: 'Tải ảnh đầu biên bản',
+      removeLogo: 'Dùng logo giải',
+      noLogo: 'Chưa có ảnh: tải lên ảnh ngang cho đầu biên bản.',
+      logoCustom: 'Ảnh đầu biên bản (ảnh ngang, ví dụ 2048×500).',
+      logoFallback: 'Đang dùng logo giải. Tải ảnh ngang riêng cho đầu biên bản.',
+      eventTitle: 'Tên giải trên biên bản',
+      eventTitleHint: 'In ở dòng "Event" / "Tournament". Để trống = tên giải.',
+      replacementNote: 'Ghi chú Replacement Report',
+      replacementNoteHint: 'In dưới biên bản thay người. Để trống = nội dung mặc định.',
+      saved: 'Đã lưu cấu hình biên bản.',
+    },
     detail: {
       tabs: {
         overview: 'Tổng quan',
