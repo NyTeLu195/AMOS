@@ -1,5 +1,21 @@
 # PROGRESS
 
+## 2026-12-04 – Chuẩn bị trận khi trận khác đang đấu; ký chọn sân trên biên bản
+
+- **Luồng trận mới:** Chuẩn bị trận → **Đã chuẩn bị** (nhiều trận cùng lúc; 2 đội vào phòng ngay; ký ván 1 tại bàn
+  trọng tài) → nút **Chuẩn bị bắt đầu** → **Chờ các đội** → Bắt đầu. Khoá "một trận hoạt động" chuyển sang bước Chuẩn bị
+  bắt đầu: nút này khoá với lý do "Đang có trận khác hoạt động" cho tới khi trận kia kết thúc. Một đội không thể ở 2 trận
+  mở cùng lúc.
+- **OBS / đội:** OBS theo trận giữ khoá (Chờ các đội / Đang thi đấu); tab Lịch thi đấu sắp tới và danh sách của bàn trọng
+  tài đưa trận "Đã chuẩn bị" lên đầu; khi trận được bấm Chuẩn bị bắt đầu, OBS chuyển sang trận đó. Thông báo cần xác nhận của trận
+  khác vẫn hiện trong khung thông báo OBS. Đội vào thẳng trận của mình (trận đang đấu hoặc trận vừa được chuẩn bị).
+- **Ký chọn sân:** khung ký (canvas, chuột / bút / tay) — ván 1 ở bàn trọng tài sau Prepare (thẻ "Ký chọn sân — Ván 1",
+  ký / ký lại cho từng đội), ván 2+ trong hộp thoại Xác nhận của đội. Cài đặt trận "Bắt buộc ký chọn sân" (mặc định tắt):
+  chặn Chuẩn bị bắt đầu khi thiếu chữ ký ván 1, chặn Xác nhận của đội khi chưa ký (ván 2+).
+  Chữ ký in ở ô **Sign for Camp Selection** của Match Report (in và Tải PDF). Migration `CampSignatures`. ADR-049.
+- Kiểm thử e2e: các script `smoke_*.py` gọi thêm `/ready` sau Prepare; `smoke_concurrency.py` kiểm tra chuẩn bị 2 trận được,
+  chỉ 1 trận qua được Chuẩn bị bắt đầu.
+
 ## 2026-12-04 – Biên bản trận đấu (Match Report, Replacement Report): in hoặc tải PDF
 
 - Bàn trọng tài: khi trận kết thúc có thẻ **Biên bản trận đấu** → mở trang biên bản (tab mới) gồm Match Report của 2 đội và

@@ -48,12 +48,24 @@ public sealed class ScheduleService(
         if (q.SeasonId is { } sid) query = query.Where(m => m.SeasonId == sid);
         if (q.StageId is { } stg) query = query.Where(m => m.StageId == stg);
         if (q.TeamId is { } team) query = query.Where(m => m.TeamAId == team || m.TeamBId == team);
-        if (!string.IsNullOrWhiteSpace(q.Status) && Enum.TryParse<MatchStatus>(q.Status, out var st)) query = query.Where(m => m.Status == st);
+        var preparedFirst = false;
+        if (!string.IsNullOrWhiteSpace(q.Status))
+        {
+            // One status or a comma-separated list ("Scheduled,Preparing,WaitingForTeams": upcoming incl. prepared, ADR-049).
+            var statuses = q.Status.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(x => Enum.TryParse<MatchStatus>(x, out var st) ? st : (MatchStatus?)null).Where(x => x is not null).Select(x => x!.Value).ToList();
+            if (statuses.Count > 0) query = query.Where(m => statuses.Contains(m.Status));
+            preparedFirst = statuses.Count > 1 && (statuses.Contains(MatchStatus.Preparing) || statuses.Contains(MatchStatus.WaitingForTeams));
+        }
         if (q.From is { } from) query = query.Where(m => m.ScheduledStartTime >= from);
         if (q.To is { } to) query = query.Where(m => m.ScheduledStartTime <= to);
 
         var total = await query.CountAsync(ct);
-        var matches = await query.OrderBy(m => m.ScheduledStartTime == null).ThenBy(m => m.ScheduledStartTime).ThenBy(m => m.MatchOrder).ThenBy(m => m.Code)
+        // Upcoming lists: prepared matches first, they are the next to be played.
+        var ordered = preparedFirst
+            ? query.OrderBy(m => m.Status != MatchStatus.WaitingForTeams).ThenBy(m => m.Status != MatchStatus.Preparing).ThenBy(m => m.ScheduledStartTime == null)
+            : query.OrderBy(m => m.ScheduledStartTime == null);
+        var matches = await ordered.ThenBy(m => m.ScheduledStartTime).ThenBy(m => m.MatchOrder).ThenBy(m => m.Code)
             .Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
         return new PagedResult<MatchSummaryDto>(await ToDtosAsync(matches, ct), page.SafePage, page.SafePageSize, total);
     }

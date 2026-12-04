@@ -8,6 +8,7 @@ export { Icon, type IconName } from './Icon';
 export { Modal } from './Modal';
 export { PageHeader } from './PageHeader';
 export { Popover } from './Popover';
+export { SignaturePad, type SignaturePadProps } from './SignaturePad';
 export { LoadingState, Spinner } from './Spinner';
 export { Alert, EmptyState, ErrorAlert, ErrorState } from './States';
 export { DataTable, Pagination, type Column } from './Table';

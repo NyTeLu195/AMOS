@@ -4,7 +4,10 @@ using Amos.Modules.Tournaments.Settings;
 
 namespace Amos.Modules.Matches.Domain;
 
-/// <summary>Match states (§19). <see cref="Preparing"/> is reserved for a future multi-step preparation.</summary>
+/// <summary>
+/// Match states (§19). Prepare Match → <see cref="Preparing"/> ("Prepared": several at once, teams in the room, Game 1
+/// signed); Ready to start → <see cref="WaitingForTeams"/> (takes the single-active lock); Start → <see cref="InProgress"/> (ADR-049).
+/// </summary>
 public enum MatchStatus { Scheduled, Preparing, WaitingForTeams, InProgress, PendingFinalization, Completed, Postponed, Cancelled }
 
 /// <summary>
@@ -66,7 +69,7 @@ public sealed class Match : AggregateRoot
     public string? PostponeReason { get; set; }
     public string? CancelReason { get; set; }
 
-    public bool IsActive => Status is MatchStatus.WaitingForTeams or MatchStatus.InProgress or MatchStatus.PendingFinalization;
+    public bool IsActive => Status is MatchStatus.Preparing or MatchStatus.WaitingForTeams or MatchStatus.InProgress or MatchStatus.PendingFinalization;
 }
 
 public enum GameStatus { AwaitingConfirmation, Ready, InProgress, Completed, NotPlayed }
@@ -258,6 +261,24 @@ public sealed class TeamConfirmation : AggregateRoot
     public Guid? ConfirmedDeviceId { get; set; }
     public bool RefereeAssisted { get; set; }
     public string? RefereeAssistReason { get; set; }
+}
+
+public enum CampSignatureSource { Team, Referee }
+
+/// <summary>
+/// Signature of a team on the camp (side) selection of one game, shown in "Sign for Camp Selection" of the Match
+/// Report (ADR-049). Game 1: signed on the referee desk after Prepare; Game 2+: with the team confirmation. One per
+/// game and team; signing again replaces it. The PNG lives in the private file category "signatures".
+/// </summary>
+public sealed class CampSignature : Entity
+{
+    public Guid MatchId { get; set; }
+    public Guid GameId { get; set; }
+    public Guid TeamId { get; set; }
+    public string FilePath { get; set; } = string.Empty;
+    public CampSignatureSource Source { get; set; }
+    public DateTime SignedAt { get; set; }
+    public Guid? SignedByUserId { get; set; }
 }
 
 /// <summary>Substitutions counted when a game attempt starts (§24.1).</summary>

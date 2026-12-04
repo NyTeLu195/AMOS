@@ -1837,6 +1837,49 @@ namespace Amos.Host.Persistence.Migrations
                     b.ToTable("AttemptResultDetails", "match");
                 });
 
+            modelBuilder.Entity("Amos.Modules.Matches.Domain.CampSignature", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("MatchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("SignedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("SignedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MatchId");
+
+                    b.HasIndex("TeamId");
+
+                    b.HasIndex("GameId", "TeamId")
+                        .IsUnique();
+
+                    b.ToTable("CampSignatures", "match");
+                });
+
             modelBuilder.Entity("Amos.Modules.Matches.Domain.ChangeRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4085,6 +4128,27 @@ namespace Amos.Host.Persistence.Migrations
                     b.HasOne("Amos.Modules.Matches.Domain.GameAttempt", null)
                         .WithMany()
                         .HasForeignKey("AttemptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Amos.Modules.Matches.Domain.CampSignature", b =>
+                {
+                    b.HasOne("Amos.Modules.Matches.Domain.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Amos.Modules.Matches.Domain.Match", null)
+                        .WithMany()
+                        .HasForeignKey("MatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Amos.Modules.Tournaments.Domain.Team", null)
+                        .WithMany()
+                        .HasForeignKey("TeamId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

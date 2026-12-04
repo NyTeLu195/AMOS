@@ -16,7 +16,14 @@ public sealed record ReportTeamDto(Guid Id, string Code, string FullName, string
 
 public sealed record ReportDraftActionDto(Guid TeamId, string Action, int Order, string? HeroName, bool Forfeited);
 
+/// <summary>
+/// "Sign for Camp Selection" of one team in one game (ADR-049): Signed → the PNG is at
+/// GET /api/games/{gameId}/camp-signatures/{teamId}. Unsigned: Confirmation tells why (RefereeAssisted / TimedOut / null).
+/// </summary>
+public sealed record ReportCampSignDto(Guid TeamId, bool Signed, string? Source, DateTime? SignedAt, string? Confirmation);
+
 public sealed record ReportGameDto(
+    Guid GameId,
     int GameNumber,
     string Status,
     Guid BlueTeamId,
@@ -25,7 +32,8 @@ public sealed record ReportGameDto(
     Guid? LoserTeamId,
     string? ResultSource,
     int Attempts,
-    IReadOnlyList<ReportDraftActionDto> Draft);
+    IReadOnlyList<ReportDraftActionDto> Draft,
+    IReadOnlyList<ReportCampSignDto> CampSigns);
 
 /// <summary>Technical problem (incident) of the match; TeamId null = concerns both teams.</summary>
 public sealed record ReportIncidentDto(int? GameNumber, Guid? TeamId, string Type, string Description, DateTime StartedAt, double? DurationSeconds, string? Resolution);
@@ -95,6 +103,19 @@ public sealed class MatchReportService(AmosDbContext db, MatchAccess access, IHe
         var heroIds = slots.Where(s => s.HeroId is not null).Select(s => s.HeroId!.Value).Distinct().ToList();
         var heroNames = heroIds.Count == 0 ? new Dictionary<Guid, HeroSummary>() : await heroes.GetManyAsync(heroIds, ct);
 
+        var signatures = await db.Set<CampSignature>().AsNoTracking().Where(s => s.MatchId == matchId).ToListAsync(ct);
+        var confirmations = await (from w in db.Set<ConfirmationWindow>().AsNoTracking()
+                                   join t in db.Set<TeamConfirmation>().AsNoTracking() on w.Id equals t.WindowId
+                                   where w.MatchId == matchId
+                                   select new { w.GameId, t.TeamId, t.Status, t.RefereeAssisted }).ToListAsync(ct);
+        IReadOnlyList<ReportCampSignDto> CampSigns(Guid gameId) => new[] { match.TeamAId, match.TeamBId }.Select(teamId =>
+        {
+            var sig = signatures.FirstOrDefault(s => s.GameId == gameId && s.TeamId == teamId);
+            var conf = confirmations.FirstOrDefault(c => c.GameId == gameId && c.TeamId == teamId);
+            var why = conf is null ? null : conf.Status == TeamConfirmationStatus.TimedOut ? "TimedOut" : conf.RefereeAssisted ? "RefereeAssisted" : null;
+            return new ReportCampSignDto(teamId, sig is not null, sig?.Source.ToString(), sig?.SignedAt, why);
+        }).ToList();
+
         var gameViews = games.Select(g =>
         {
             var attempt = shown[g.Id];
@@ -102,9 +123,9 @@ public sealed class MatchReportService(AmosDbContext db, MatchAccess access, IHe
                 .Select(s => new ReportDraftActionDto(s.TeamId, s.ActionType.ToString(), s.ActionOrder,
                     s.HeroId is { } h && heroNames.TryGetValue(h, out var hero) ? hero.DefaultName : null, s.Status == DraftSlotStatus.Forfeited))
                 .ToList();
-            return new ReportGameDto(g.GameNumber, g.Status.ToString(), attempt?.BlueTeamId ?? g.BlueTeamId, attempt?.RedTeamId ?? g.RedTeamId,
+            return new ReportGameDto(g.Id, g.GameNumber, g.Status.ToString(), attempt?.BlueTeamId ?? g.BlueTeamId, attempt?.RedTeamId ?? g.RedTeamId,
                 g.OfficialWinnerTeamId, g.OfficialLoserTeamId, g.OfficialResultSource?.ToString(),
-                attempts.Count(a => a.GameId == g.Id), draft);
+                attempts.Count(a => a.GameId == g.Id), draft, CampSigns(g.Id));
         }).ToList();
         var gameNumber = games.ToDictionary(g => g.Id, g => g.GameNumber);
         int? NumberOf(Guid? gameId) => gameId is { } id && gameNumber.TryGetValue(id, out var n) ? n : null;

@@ -4,7 +4,7 @@ export const id: MatchesMessages = {
   matches: {
     status: {
       Scheduled: 'Terjadwal',
-      Preparing: 'Persiapan',
+      Preparing: 'Sudah disiapkan',
       WaitingForTeams: 'Menunggu tim',
       InProgress: 'Berlangsung',
       PendingFinalization: 'Menunggu finalisasi',
@@ -350,6 +350,11 @@ export const id: MatchesMessages = {
     MATCH_TEAM_NOT_IN_MATCH: 'Tim ini tidak bertanding di pertandingan ini.',
     MATCH_TEAM_ACCOUNT_MISSING: 'Tim belum memiliki akun tim. Buat akun tim sebelum menetapkan mesin.',
     MATCH_ANOTHER_ACTIVE: 'Ada match lain yang sedang aktif. Hanya satu match yang boleh aktif dalam satu waktu.',
+    MATCH_TEAM_IN_ANOTHER_MATCH: 'Salah satu tim pertandingan ini masih berada di pertandingan lain yang belum selesai ({{matchCode}}). Selesaikan pertandingan itu terlebih dahulu.',
+    CAMP_SIGNATURE_REQUIRED: 'Tanda tangani pemilihan sisi sebelum konfirmasi.',
+    CAMP_SIGNATURE_MISSING: 'Kedua tim harus menandatangani pemilihan sisi Game 1 sebelum pertandingan dimulai (atau gunakan Mulai paksa).',
+    CAMP_SIGNATURE_INVALID: 'Tanda tangan tidak terbaca. Hapus dan tanda tangani lagi.',
+    CAMP_SIGNATURE_NOT_FOUND: 'Belum ada tanda tangan untuk game dan tim ini.',
     MATCH_NOT_EDITABLE: 'Hanya match terjadwal atau ditunda yang dapat diubah di sini, dan season tidak dapat diganti. Gunakan alur persetujuan untuk match yang sudah dimulai.',
     MATCH_REFEREE_NOT_ASSIGNED: 'Anda tidak ditugaskan sebagai wasit untuk turnamen ini.',
     MATCH_TEAMS_NOT_JOINED: 'Kedua tim harus bergabung ke room match sebelum match dimulai (atau gunakan Mulai Paksa).',

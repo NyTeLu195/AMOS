@@ -5,7 +5,7 @@ import { useErrorText } from '@/i18n/helpers';
 import { isApiError } from '@/lib/api/errors';
 
 /** Errors that leave the dialog open so the user can retry (wrong password / too many attempts). */
-const RETRYABLE = new Set(['AUTH_PASSWORD_INCORRECT', 'RATE_LIMITED', 'NETWORK_ERROR']);
+const RETRYABLE = new Set(['AUTH_PASSWORD_INCORRECT', 'RATE_LIMITED', 'NETWORK_ERROR', 'CAMP_SIGNATURE_REQUIRED', 'CAMP_SIGNATURE_INVALID']);
 
 export interface PasswordDialogProps {
   open: boolean;
@@ -19,6 +19,8 @@ export interface PasswordDialogProps {
   requirePassword?: boolean;
   /** Optional free-text note (override responses). */
   withNote?: boolean;
+  /** Something in `children` is still missing (e.g. a required signature): the confirm button stays disabled. */
+  blocked?: boolean;
   /** Resolve = done (dialog closes). Reject with a retryable error keeps it open; other errors close it and go to `onFailed`. */
   onSubmit: (password: string, note: string) => Promise<unknown>;
   onFailed?: (error: unknown) => void;
@@ -38,6 +40,7 @@ export function PasswordDialog({
   tone = 'primary',
   requirePassword = true,
   withNote,
+  blocked,
   onSubmit,
   onFailed,
   onClose,
@@ -63,7 +66,7 @@ export function PasswordDialog({
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
     setTouched(true);
-    if (missing || pending) return;
+    if (missing || pending || blocked) return;
     setPending(true);
     setError(null);
     try {
@@ -94,7 +97,7 @@ export function PasswordDialog({
           <Button onClick={onClose} disabled={pending}>
             {t('common.cancel')}
           </Button>
-          <Button variant={tone === 'danger' ? 'danger' : 'primary'} loading={pending} onClick={() => void submit()}>
+          <Button variant={tone === 'danger' ? 'danger' : 'primary'} loading={pending} disabled={blocked} onClick={() => void submit()}>
             {confirmLabel}
           </Button>
         </>

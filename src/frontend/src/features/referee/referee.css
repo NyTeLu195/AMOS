@@ -734,3 +734,13 @@
   margin: 0;
   font-size: var(--fs-sm);
 }
+
+/* Sign for Camp Selection (ADR-049) */
+.ref-section-title { margin: 0; font-size: 15px; font-weight: 600; }
+.ref-signs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.ref-sign {
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);
+}
+.ref-sign--done { border-color: var(--color-success, #2f9e6b); }
+.ref-sign__img { min-height: 56px; display: flex; align-items: center; justify-content: center; background: #fff; border-radius: var(--radius-sm); }

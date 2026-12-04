@@ -39,6 +39,12 @@ export const en = {
     hidePassword: 'Hide password',
   },
   ui: {
+    signature: {
+      area: 'Signature area',
+      placeholder: 'Sign here',
+      clear: 'Clear',
+      required: 'A signature is required.',
+    },
     confirmDialog: {
       reasonLabel: 'Reason',
       reasonPlaceholder: 'Why is this action needed? The reason is recorded in the audit log.',

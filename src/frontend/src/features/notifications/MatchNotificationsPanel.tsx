@@ -37,7 +37,9 @@ export function MatchNotificationsPanel({ matchId, categories, className }: Matc
     const all = query.data?.items ?? [];
     const needsAck = (n: NotificationDto) => n.requiresAcknowledgement && !n.acknowledgedAt;
     const relevant = categories ? all.filter((n) => categories.has(n.category) || needsAck(n)) : all;
-    const scoped = onlyMatch && matchId ? relevant.filter((n) => n.matchId === matchId) : relevant;
+    // Notifications awaiting acknowledgement always show, even of another match (e.g. a match prepared while
+    // this one is played, ADR-049).
+    const scoped = onlyMatch && matchId ? relevant.filter((n) => n.matchId === matchId || needsAck(n)) : relevant;
     return [...scoped.filter(needsAck), ...scoped.filter((n) => !needsAck(n))].slice(0, 50);
   }, [query.data, onlyMatch, matchId, categories]);
   const pending = items.filter((n) => n.requiresAcknowledgement && !n.acknowledgedAt).length;

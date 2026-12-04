@@ -85,7 +85,8 @@ export function TeamMatchRoom({ snapshot, teamId, receivedAt, canAct, roster, ro
   const gbp = snapshot.globalBanPick;
 
   let stateAlert: { tone: 'info' | 'warning' | 'success'; text: string } | null = null;
-  if (match.status === 'WaitingForTeams') stateAlert = { tone: 'info', text: t('teamWorkspace.room.waitingStart') };
+  if (match.status === 'Preparing') stateAlert = { tone: 'info', text: t('teamWorkspace.room.prepared') };
+  else if (match.status === 'WaitingForTeams') stateAlert = { tone: 'info', text: t('teamWorkspace.room.waitingStart') };
   else if (match.status === 'PendingFinalization') stateAlert = { tone: 'success', text: t('teamWorkspace.room.pendingFinalization') };
   else if (match.status === 'Completed') stateAlert = { tone: 'success', text: t('teamWorkspace.room.completed') };
   else if (game?.status === 'Ready' && !running) stateAlert = { tone: 'info', text: t('teamWorkspace.room.readyNext', { number: game.gameNumber }) };

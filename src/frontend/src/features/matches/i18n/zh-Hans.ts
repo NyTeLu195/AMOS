@@ -4,7 +4,7 @@ export const zhHans: MatchesMessages = {
   matches: {
     status: {
       Scheduled: '已排期',
-      Preparing: '准备中',
+      Preparing: '已准备',
       WaitingForTeams: '等待队伍',
       InProgress: '进行中',
       PendingFinalization: '待确认结果',
@@ -350,6 +350,11 @@ export const zhHans: MatchesMessages = {
     MATCH_TEAM_NOT_IN_MATCH: '该队伍不在本场比赛中。',
     MATCH_TEAM_ACCOUNT_MISSING: '该队伍尚无队伍账号，请先创建再分配电脑。',
     MATCH_ANOTHER_ACTIVE: '已有另一场比赛正在进行。同一时间只能有一场进行中的比赛。',
+    MATCH_TEAM_IN_ANOTHER_MATCH: '本场比赛的一支队伍仍在另一场未结束的比赛中（{{matchCode}}）。请先结束该场比赛。',
+    CAMP_SIGNATURE_REQUIRED: '确认前请先完成选边签名。',
+    CAMP_SIGNATURE_MISSING: '比赛开始前两队必须完成第 1 局选边签名（或使用强制开始）。',
+    CAMP_SIGNATURE_INVALID: '无法读取签名，请清除后重新签名。',
+    CAMP_SIGNATURE_NOT_FOUND: '该局该队伍尚无签名。',
     MATCH_NOT_EDITABLE: '此处仅可编辑已排期或已延期的比赛，且不能更改赛季。已开始的比赛请使用审批流程。',
     MATCH_REFEREE_NOT_ASSIGNED: '你未被指派为本赛事的裁判。',
     MATCH_TEAMS_NOT_JOINED: '两支队伍都必须进入比赛房间后才能开始比赛（或使用强制开始）。',

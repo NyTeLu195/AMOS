@@ -4,12 +4,14 @@ import { Button, Card, DataTable, EmptyState, ErrorState, Input, LoadingState, t
 import { useFormat } from '@/i18n/helpers';
 import {
   MatchStatusBadge,
+  UPCOMING_MATCH_STATUSES,
   TeamLogo,
   useCurrentMatch,
   useMatch,
   useMatchLabels,
   useMatches,
   type Guid,
+  type MatchStatus,
   type MatchSummaryDto,
 } from '@/features/matches';
 import { normalizeText } from '../logic';
@@ -31,6 +33,8 @@ function Teams({ m }: { m: MatchSummaryDto }) {
  * Match picker (§16, §45.1): the active match first (only one system-wide), then the scheduled matches of the
  * tournaments assigned to this Referee (the server filters by assignment).
  */
+const UPCOMING: MatchStatus[] = [...UPCOMING_MATCH_STATUSES];
+
 export function MatchPicker({ onOpen }: { onOpen: (matchId: Guid) => void }) {
   const { t } = useTranslation();
   const labels = useMatchLabels();
@@ -38,7 +42,8 @@ export function MatchPicker({ onOpen }: { onOpen: (matchId: Guid) => void }) {
   const [search, setSearch] = useState('');
   const current = useCurrentMatch();
   const active = useMatch(current.data ?? null);
-  const scheduled = useMatches({ status: 'Scheduled', pageSize: 100 });
+  // Prepared matches stay listed: they can be prepared while another is run (ADR-049).
+  const scheduled = useMatches({ status: UPCOMING, pageSize: 100 });
 
   const rows = useMemo(() => {
     const q = normalizeText(search);

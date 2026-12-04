@@ -252,12 +252,22 @@ công bố. Tạo giai đoạn vòng tròn (Competition Engine) cho 4 đội, si
 **UAT-22 – Audit Log**: Admin/Trưởng trọng tài lọc Audit Log theo trận/người thao tác.
 - Mong đợi: các thao tác quan trọng (đăng nhập, Force Start, Override, xử phạt, duyệt…) đều có người, thời điểm, lý do; không có mật khẩu/token.
 
-**UAT-23 – Biên bản trận đấu (in / PDF)**: Trưởng trọng tài vào Giải đấu → giải AIC → Tổng quan → "Biên bản trận đấu",
+**UAT-22b – Biên bản trận đấu (in / PDF)**: Trưởng trọng tài vào Giải đấu → giải AIC → Tổng quan → "Biên bản trận đấu",
 tải ảnh đầu biên bản (ảnh ngang), sửa tên giải trên biên bản. Đánh xong một trận BO3 có thay người ở ván 2, bấm "Kết thúc
 trận", rồi "Biên bản trận đấu".
 - Mong đợi: tab mới có Match Report của 2 đội (3 cột ván, bên Xanh/Đỏ, ban/pick đúng lượt chính thức, thắng/thua, tỉ số) và
   Replacement Report chỉ của đội đã thay người (Game 2: Out / In). Ảnh đầu và tên giải đúng cấu hình. "In" mở hộp thoại in
   khổ A4, mỗi biên bản một trang; "Tải PDF" tải một file gồm đủ các trang. Trận BO5/BO7 có 5/7 cột ván.
+
+**UAT-22c – Chuẩn bị trận khi trận khác đang đấu, ký chọn sân (ADR-049)**: trong khi trận A đang đấu, mở trận B (Bàn
+trọng tài → Danh sách trận) và Chuẩn bị trận. Ở thẻ "Ký chọn sân — Ván 1", đưa máy cho đại diện từng đội ký, bấm Lưu.
+- Mong đợi: trận B ở trạng thái "Đã chuẩn bị", 2 đội của trận B vào được phòng trận B; nút "Chuẩn bị bắt đầu" khoá ("Đang có
+  trận khác hoạt động") đến khi trận A kết thúc. OBS vẫn hiện trận A, tab Lịch thi đấu sắp tới có trận B ở đầu.
+- Sau khi trận A kết thúc, bấm "Chuẩn bị bắt đầu" ở trận B: trạng thái "Chờ các đội", OBS chuyển sang trận B, rồi Bắt đầu.
+- Bật "Bắt buộc ký chọn sân" (Cài đặt trận): "Chuẩn bị bắt đầu" chỉ mở khi 2 đội đã ký ván 1; ở ván 2+ đội không bấm được
+  Xác nhận khi chưa ký. Tắt: ký không bắt buộc.
+- Sau trận, Biên bản trận đấu: ô "Sign for Camp Selection" của từng ván có chữ ký đúng đội (In và Tải PDF đều có);
+  ván do trọng tài xác nhận hộ / hết giờ ghi "(Referee)" / "(Time out)".
 
 ## 4. Mẫu ghi lỗi
 

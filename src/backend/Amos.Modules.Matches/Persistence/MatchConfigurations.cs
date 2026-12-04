@@ -166,6 +166,20 @@ internal sealed class TeamConfirmationConfiguration : IEntityTypeConfiguration<T
     }
 }
 
+internal sealed class CampSignatureConfiguration : IEntityTypeConfiguration<CampSignature>
+{
+    public void Configure(EntityTypeBuilder<CampSignature> b)
+    {
+        b.ToTable("CampSignatures", Schema.Name);
+        b.HasOne<Match>().WithMany().HasForeignKey(x => x.MatchId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Game>().WithMany().HasForeignKey(x => x.GameId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Team>().WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.GameId, x.TeamId }).IsUnique();
+        b.HasIndex(x => x.MatchId);
+        b.Property(x => x.FilePath).HasMaxLength(512).IsRequired();
+    }
+}
+
 internal sealed class SubstitutionRecordConfiguration : IEntityTypeConfiguration<SubstitutionRecord>
 {
     public void Configure(EntityTypeBuilder<SubstitutionRecord> b)

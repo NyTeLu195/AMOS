@@ -83,6 +83,10 @@ public static class StatisticFields
 /// Teams re-enter their account password to Confirm side / lineup between games (§25.1, default true). Optional
 /// parameter so snapshots and defaults stored before the setting existed keep requiring the password.
 /// </param>
+/// <param name="CampSignatureRequired">
+/// Both teams must sign the camp (side) selection of every game before it can go on: Game 1 on the referee desk after
+/// Prepare, Game 2+ in the team confirmation (ADR-049, default false). Signatures always show on the Match Report.
+/// </param>
 public sealed record MatchSettings(
     int BestOf,
     int ConfirmationTimeLimitSeconds,
@@ -99,7 +103,8 @@ public sealed record MatchSettings(
     int? MaxSubstitutionsPerMatch,
     IReadOnlyDictionary<string, StatisticRequirement> GameStatistics,
     RankingSettings Ranking,
-    bool TeamConfirmationPassword = true)
+    bool TeamConfirmationPassword = true,
+    bool CampSignatureRequired = false)
 {
     public bool UnlimitedSubstitutions => MaxSubstitutionsPerGame is null && MaxSubstitutionsPerMatch is null;
 
@@ -138,7 +143,8 @@ public sealed record MatchSettings(
         MaxSubstitutionsPerMatch: null,
         GameStatistics: StatisticFields.All.ToDictionary(f => f, f => StatisticRequirement.Optional),
         Ranking: new RankingSettings(RankingPointsMode.PerMatchWin, 1, 0, [], TieBreakerCriteria.Default),
-        TeamConfirmationPassword: true);
+        TeamConfirmationPassword: true,
+        CampSignatureRequired: false);
 
 
     public void Validate()
@@ -175,6 +181,7 @@ public sealed record SettingsOverride
     public int? OverrideConfirmationTimeLimitSeconds { get; init; }
     public bool? OverridePasswordConfirmation { get; init; }
     public bool? TeamConfirmationPassword { get; init; }
+    public bool? CampSignatureRequired { get; init; }
     public bool? GlobalBanPickEnabled { get; init; }
     public DraftValidationMode? DraftValidationMode { get; init; }
     public IReadOnlyList<DraftStep>? DraftSequence { get; init; }
@@ -206,6 +213,7 @@ public sealed record SettingsOverride
             OverrideConfirmationTimeLimitSeconds = OverrideConfirmationTimeLimitSeconds ?? b.OverrideConfirmationTimeLimitSeconds,
             OverridePasswordConfirmation = OverridePasswordConfirmation ?? b.OverridePasswordConfirmation,
             TeamConfirmationPassword = TeamConfirmationPassword ?? b.TeamConfirmationPassword,
+            CampSignatureRequired = CampSignatureRequired ?? b.CampSignatureRequired,
             GlobalBanPickEnabled = GlobalBanPickEnabled ?? b.GlobalBanPickEnabled,
             DraftValidationMode = DraftValidationMode ?? b.DraftValidationMode,
             DraftSequence = DraftSequence ?? b.DraftSequence,

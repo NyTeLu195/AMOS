@@ -63,6 +63,7 @@ def main():
 
     print("Play the only game (BO1) without K/D/A, then end the match")
     ref.post(f"/api/matches/{mid}/prepare", {"teamASide": "Blue", "teamALineup": lineup(teams[0]), "teamBLineup": lineup(teams[1])}, expect=204)
+    ref.post(f"/api/matches/{mid}/ready", expect=204)  # Prepared → Waiting for teams (ADR-049)
     ref.post(f"/api/matches/{mid}/start", {"force": True, "reason": R}, expect=204)
     live = ref.get(f"/api/matches/{mid}/live")
     game_id, attempt_id = live["currentGameId"], live["currentAttemptId"]

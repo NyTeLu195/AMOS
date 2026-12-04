@@ -5,7 +5,7 @@ export const en = {
   matches: {
     status: {
       Scheduled: 'Scheduled',
-      Preparing: 'Preparing',
+      Preparing: 'Prepared',
       WaitingForTeams: 'Waiting for teams',
       InProgress: 'In progress',
       PendingFinalization: 'Pending finalization',
@@ -351,6 +351,11 @@ export const en = {
     MATCH_TEAM_NOT_IN_MATCH: 'This team does not play in the match.',
     MATCH_TEAM_ACCOUNT_MISSING: 'The team has no Team account yet. Create it before assigning a machine.',
     MATCH_ANOTHER_ACTIVE: 'Another match is already active. Only one match can be active at a time.',
+    MATCH_TEAM_IN_ANOTHER_MATCH: 'A team of this match is still in another open match ({{matchCode}}). Finish that match first.',
+    CAMP_SIGNATURE_REQUIRED: 'Sign the camp selection before confirming.',
+    CAMP_SIGNATURE_MISSING: 'Both teams must sign the camp selection of Game 1 before the match starts (or use Force Start).',
+    CAMP_SIGNATURE_INVALID: 'The signature could not be read. Clear it and sign again.',
+    CAMP_SIGNATURE_NOT_FOUND: 'No signature for this game and team.',
     MATCH_NOT_EDITABLE: 'Only scheduled or postponed matches can be edited here, and the season cannot change. Use the approval workflow for started matches.',
     MATCH_REFEREE_NOT_ASSIGNED: 'You are not assigned as referee for this tournament.',
     MATCH_TEAMS_NOT_JOINED: 'Both teams must join the match room before the match can start (or use Force Start).',

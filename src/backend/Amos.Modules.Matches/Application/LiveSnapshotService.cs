@@ -116,6 +116,7 @@ public sealed class LiveSnapshotService(
         var confirmation = await ConfirmationViewAsync(match, current, viewer, now, ct);
         var overrides = await db.Set<OverrideRequest>().AsNoTracking().Where(o => o.MatchId == matchId && o.Status == OverrideStatus.Pending).ToListAsync(ct);
         var substitutions = await db.Set<SubstitutionRecord>().AsNoTracking().Where(s => s.MatchId == matchId).ToListAsync(ct);
+        var campSignatures = await db.Set<CampSignature>().AsNoTracking().Where(s => s.MatchId == matchId).ToListAsync(ct);
 
         // §41.3: on Cloud, data of a tournament operated by a Local Server is a replica – viewers get its freshness.
         var dataFreshness = await freshness.ForTournamentAsync(match.TournamentId, ct);
@@ -131,7 +132,7 @@ public sealed class LiveSnapshotService(
             {
                 settings.BestOf, settings.GlobalBanPickEnabled, draftValidationMode = settings.DraftValidationMode.ToString(),
                 settings.ConfirmationTimeLimitSeconds, settings.MaxSubstitutionsPerGame, settings.MaxSubstitutionsPerMatch, settings.UnlimitedSubstitutions,
-                settings.OverridePasswordConfirmation, settings.TeamConfirmationPassword, decidingGame = settings.DecidingGame, gameStatistics = settings.GameStatistics,
+                settings.OverridePasswordConfirmation, settings.TeamConfirmationPassword, settings.CampSignatureRequired, decidingGame = settings.DecidingGame, gameStatistics = settings.GameStatistics,
                 draftSequence = settings.DraftSequence,
             },
             match.ForceStarted,
@@ -149,6 +150,8 @@ public sealed class LiveSnapshotService(
                 canRespond = viewer.IsTeam && viewer.TeamId == o.OpponentTeamId,
             }).ToList(),
             substitutions = substitutions.GroupBy(s => s.TeamId).ToDictionary(g => g.Key, g => g.Count()),
+            // Who signed the camp selection of which game (the image itself: GET /api/games/{id}/camp-signatures/{teamId}).
+            campSignatures = campSignatures.Select(s => new { s.GameId, s.TeamId, source = s.Source.ToString(), s.SignedAt }).ToList(),
             connections = viewer.IsReferee ? await ConnectionsAsync(match, ct) : null,
         };
     }
@@ -233,20 +236,37 @@ public sealed class LiveSnapshotService(
         }).ToList();
     }
 
-    /// <summary>The match the caller should land on: active match (staff/OBS) or own team's active match.</summary>
-    public async Task<Guid?> CurrentMatchIdAsync(CancellationToken ct)
+    /// <summary>
+    /// The match the caller should land on (§17.1) and the match being played (holds the single-active lock).
+    /// Since ADR-049 matches can be prepared (Preparing) while another is run: the match holding the lock (Waiting for
+    /// teams / In progress) comes first, then the prepared match due first (schedule, then preparation time); a team lands
+    /// on its own open match.
+    /// </summary>
+    public async Task<(Guid? Current, Guid? Live)> CurrentMatchAsync(CancellationToken ct)
     {
-        var active = await db.Set<Match>().AsNoTracking().Where(m => m.OperationLock == true).Select(m => new { m.Id, m.TeamAId, m.TeamBId, m.TournamentId }).FirstOrDefaultAsync(ct);
-        if (active is null) return null;
+        var open = await db.Set<Match>().AsNoTracking()
+            .Where(m => m.Status == MatchStatus.Preparing || m.Status == MatchStatus.WaitingForTeams || m.Status == MatchStatus.InProgress
+                || m.Status == MatchStatus.PendingFinalization)
+            .OrderByDescending(m => m.OperationLock == true).ThenBy(m => m.Status == MatchStatus.Preparing)
+            .ThenBy(m => m.ScheduledStartTime ?? m.PreparedAt).ThenBy(m => m.PreparedAt)
+            .Select(m => new { m.Id, m.TeamAId, m.TeamBId, m.TournamentId, Locked = m.OperationLock == true }).ToListAsync(ct);
+        if (open.Count == 0) return (null, null);
         if (currentUser.HasPermission(Permissions.TeamParticipate) && currentUser.IsInRole(Roles.Team))
         {
             var team = await tournaments.GetTeamByAccountAsync(currentUser.RequireUserId(), ct);
-            return team is not null && (team.Id == active.TeamAId || team.Id == active.TeamBId) ? active.Id : null;
+            var own = team is null ? null : open.FirstOrDefault(m => m.TeamAId == team.Id || m.TeamBId == team.Id);
+            return (own?.Id, own is { Locked: true } ? own.Id : null);
         }
-        if (currentUser.IsLeadOrAdmin() || currentUser.HasPermission(Permissions.MatchesViewLive) && currentUser.IsInRole(Roles.Obs)) return active.Id;
-        if (currentUser.HasPermission(Permissions.MatchesOperate) && await tournaments.IsRefereeAssignedAsync(currentUser.RequireUserId(), active.TournamentId, ct))
-            return active.Id;
-        return null;
+        var staff = currentUser.IsLeadOrAdmin() || currentUser.HasPermission(Permissions.MatchesViewLive) && currentUser.IsInRole(Roles.Obs);
+        var visible = new List<(Guid Id, bool Locked)>();
+        foreach (var m in open)
+        {
+            if (staff || currentUser.HasPermission(Permissions.MatchesOperate) && await tournaments.IsRefereeAssignedAsync(currentUser.RequireUserId(), m.TournamentId, ct))
+                visible.Add((m.Id, m.Locked));
+        }
+        if (visible.Count == 0) return (null, null);
+        Guid? played = visible.Any(v => v.Locked) ? visible.First(v => v.Locked).Id : null;
+        return (visible[0].Id, played);
     }
 }
 

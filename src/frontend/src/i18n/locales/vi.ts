@@ -37,6 +37,12 @@ export const vi: Messages = {
     hidePassword: 'Ẩn mật khẩu',
   },
   ui: {
+    signature: {
+      area: 'Khung ký tên',
+      placeholder: 'Ký tên tại đây',
+      clear: 'Xoá',
+      required: 'Cần ký tên.',
+    },
     confirmDialog: {
       reasonLabel: 'Lý do',
       reasonPlaceholder: 'Vì sao cần thực hiện thao tác này? Lý do sẽ được ghi vào Audit Log.',

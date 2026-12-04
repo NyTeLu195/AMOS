@@ -4,7 +4,7 @@ export const th: MatchesMessages = {
   matches: {
     status: {
       Scheduled: 'กำหนดการแล้ว',
-      Preparing: 'กำลังเตรียมการ',
+      Preparing: 'เตรียมแล้ว',
       WaitingForTeams: 'รอทีม',
       InProgress: 'กำลังแข่งขัน',
       PendingFinalization: 'รอสรุปผล',
@@ -350,6 +350,11 @@ export const th: MatchesMessages = {
     MATCH_TEAM_NOT_IN_MATCH: 'ทีมนี้ไม่ได้แข่งในแมตช์นี้',
     MATCH_TEAM_ACCOUNT_MISSING: 'ทีมยังไม่มีบัญชีทีม กรุณาสร้างบัญชีทีมก่อนกำหนดเครื่อง',
     MATCH_ANOTHER_ACTIVE: 'มีแมตช์อื่นกำลังดำเนินอยู่ สามารถมีแมตช์ที่ดำเนินอยู่ได้ครั้งละหนึ่งแมตช์เท่านั้น',
+    MATCH_TEAM_IN_ANOTHER_MATCH: 'ทีมหนึ่งของแมตช์นี้ยังอยู่ในแมตช์อื่นที่ยังไม่จบ ({{matchCode}}) โปรดจบแมตช์นั้นก่อน',
+    CAMP_SIGNATURE_REQUIRED: 'ต้องลงชื่อเลือกฝั่งก่อนยืนยัน',
+    CAMP_SIGNATURE_MISSING: 'ทั้งสองทีมต้องลงชื่อเลือกฝั่งเกม 1 ก่อนเริ่มแมตช์ (หรือใช้เริ่มแบบบังคับ)',
+    CAMP_SIGNATURE_INVALID: 'อ่านลายเซ็นไม่ได้ โปรดล้างแล้วลงชื่อใหม่',
+    CAMP_SIGNATURE_NOT_FOUND: 'ยังไม่มีลายเซ็นของทีมสำหรับเกมนี้',
     MATCH_NOT_EDITABLE: 'แก้ไขได้ที่นี่เฉพาะแมตช์ที่กำหนดการแล้วหรือเลื่อนออกไป และไม่สามารถเปลี่ยนซีซันได้ สำหรับแมตช์ที่เริ่มแล้วให้ใช้ขั้นตอนการอนุมัติ',
     MATCH_REFEREE_NOT_ASSIGNED: 'คุณไม่ได้รับมอบหมายให้เป็นกรรมการของทัวร์นาเมนต์นี้',
     MATCH_TEAMS_NOT_JOINED: 'ทั้งสองทีมต้องเข้าห้องแข่งขันก่อนเริ่มแมตช์ (หรือใช้การบังคับเริ่ม)',

@@ -65,6 +65,7 @@ def main():
     tb, _ = login(a.base, users["teamb"]["userName"], pw, devs[1])
     lu = lambda k, sub=None: [{"position": pos[i], "playerId": (players[k][5] if sub == i else players[k][i])} for i in range(5)]
     ref.post(f"/api/matches/{mid}/prepare", {"teamASide": "Blue", "teamALineup": lu("teama"), "teamBLineup": lu("teamb")}, expect=204)
+    ref.post(f"/api/matches/{mid}/ready", expect=204)  # Prepared → Waiting for teams (ADR-049)
     ref.post(f"/api/matches/{mid}/start", {"force": True, "reason": "test"}, expect=204)
 
     used = set()

@@ -36,6 +36,7 @@ export interface Capabilities {
 
 export interface CommandGates {
   prepare: Gate;
+  readyToStart: Gate;
   start: Gate;
   forceStart: Gate;
   editDraft: Gate;
@@ -54,14 +55,14 @@ export interface CommandGates {
 export interface GateContext {
   snapshot: LiveSnapshot;
   caps: Capabilities;
-  /** Active match id system-wide (GET /api/matches/current); undefined while loading. */
-  activeMatchId: Guid | null | undefined;
+  /** The match being played system-wide (holds the single-active lock, GET /api/matches/current); undefined while loading. */
+  liveMatchId: Guid | null | undefined;
   /** Both teams joined the match room (connections). */
   bothJoined: boolean;
 }
 
 /** Every Referee command with its allowed / disabled reason for the current snapshot (§19). */
-export function computeGates({ snapshot, caps, activeMatchId, bothJoined }: GateContext): CommandGates {
+export function computeGates({ snapshot, caps, liveMatchId, bothJoined }: GateContext): CommandGates {
   const m = snapshot.match;
   const game = currentGame(snapshot);
   const attempt = currentAttempt(snapshot);
@@ -72,12 +73,27 @@ export function computeGates({ snapshot, caps, activeMatchId, bothJoined }: Gate
   const needs = (cap: boolean, gate: () => Gate): Gate => (cap ? gate() : no('noPermission'));
 
   const prepare = needs(caps.operate, () => {
-    if (m.status !== 'Scheduled') return no('notScheduled');
-    if (activeMatchId && activeMatchId !== m.id) return no('anotherActive');
+    // Another match may be played meanwhile: Prepare (and Game 1 signing) is allowed, Start waits (ADR-049).
+    return m.status !== 'Scheduled' ? no('notScheduled') : OK;
+  });
+
+  // Prepared → Waiting for teams: this match becomes the one being run, once the other has ended; Game 1 camp
+  // selection signed on the desk when the settings require it (ADR-049).
+  const readyToStart = needs(caps.operate, () => {
+    if (m.status !== 'Preparing') return no('notPrepared');
+    if (liveMatchId && liveMatchId !== m.id) return no('anotherActive');
+    if (snapshot.settings?.campSignatureRequired && game) {
+      const signed = (snapshot.campSignatures ?? []).filter((s) => s.gameId === game.id).length;
+      if (signed < 2) return no('signaturesMissing');
+    }
     return OK;
   });
 
-  const startBase = (): Gate => (m.status !== 'WaitingForTeams' ? no('notWaitingForTeams') : OK);
+  const startBase = (): Gate => {
+    if (m.status !== 'WaitingForTeams') return no('notWaitingForTeams');
+    if (liveMatchId && liveMatchId !== m.id) return no('anotherActive');
+    return OK;
+  };
   const start = needs(caps.operate, () => {
     const g = startBase();
     if (!g.ok) return g;
@@ -167,6 +183,7 @@ export function computeGates({ snapshot, caps, activeMatchId, bothJoined }: Gate
 
   return {
     prepare,
+    readyToStart,
     start,
     forceStart,
     editDraft,

@@ -4,7 +4,7 @@ export const zhHant: MatchesMessages = {
   matches: {
     status: {
       Scheduled: '已排程',
-      Preparing: '準備中',
+      Preparing: '已準備',
       WaitingForTeams: '等待隊伍',
       InProgress: '進行中',
       PendingFinalization: '待確認結果',
@@ -350,6 +350,11 @@ export const zhHant: MatchesMessages = {
     MATCH_TEAM_NOT_IN_MATCH: '該隊伍不在本場比賽中。',
     MATCH_TEAM_ACCOUNT_MISSING: '該隊伍尚無隊伍帳號，請先建立再分配電腦。',
     MATCH_ANOTHER_ACTIVE: '已有另一場比賽正在進行。同一時間只能有一場進行中的比賽。',
+    MATCH_TEAM_IN_ANOTHER_MATCH: '本場比賽的一支隊伍仍在另一場未結束的比賽中（{{matchCode}}）。請先結束該場比賽。',
+    CAMP_SIGNATURE_REQUIRED: '確認前請先完成選邊簽名。',
+    CAMP_SIGNATURE_MISSING: '比賽開始前兩隊必須完成第 1 局選邊簽名（或使用強制開始）。',
+    CAMP_SIGNATURE_INVALID: '無法讀取簽名，請清除後重新簽名。',
+    CAMP_SIGNATURE_NOT_FOUND: '該局該隊伍尚無簽名。',
     MATCH_NOT_EDITABLE: '此處僅能編輯已排程或已延期的比賽，且不可變更賽季。已開始的比賽請使用審核流程。',
     MATCH_REFEREE_NOT_ASSIGNED: '您未被指派為此賽事的裁判。',
     MATCH_TEAMS_NOT_JOINED: '兩支隊伍都必須進入比賽房間後才能開始比賽（或使用強制開始）。',

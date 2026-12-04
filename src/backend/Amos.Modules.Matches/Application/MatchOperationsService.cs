@@ -61,6 +61,15 @@ public sealed class MatchOperationsService(
             if (await suspensions.IsTeamSuspendedAsync(match.SeasonId, teamId, now, ct))
                 throw new BusinessRuleException(MatchErrors.TeamSuspended, new Dictionary<string, object?> { ["teamId"] = teamId });
 
+        // Prepare does not take the single-active lock ("Ready to start" does, ADR-049): the next match can be prepared
+        // while another one is played, but a team never sits in two open matches at once.
+        var busy = await db.Set<Match>().AsNoTracking()
+            .Where(m => m.Id != match.Id && (m.Status == MatchStatus.Preparing || m.Status == MatchStatus.WaitingForTeams
+                || m.Status == MatchStatus.InProgress || m.Status == MatchStatus.PendingFinalization)
+                && (m.TeamAId == match.TeamAId || m.TeamBId == match.TeamAId || m.TeamAId == match.TeamBId || m.TeamBId == match.TeamBId))
+            .Select(m => m.Code).FirstOrDefaultAsync(ct);
+        if (busy is not null) throw new BusinessRuleException(MatchErrors.TeamInAnotherMatch, new Dictionary<string, object?> { ["matchCode"] = busy });
+
         var namesA = await access.ValidateLineupAsync(match, match.TeamAId, r.TeamALineup, suspensions, now, ct);
         var namesB = await access.ValidateLineupAsync(match, match.TeamBId, r.TeamBLineup, suspensions, now, ct);
         if (r.TeamALineup.Select(l => l.PlayerId).Intersect(r.TeamBLineup.Select(l => l.PlayerId)).Any())
@@ -77,8 +86,7 @@ public sealed class MatchOperationsService(
         match.TeamASnapshotJson = SettingsJson.Serialize(Snapshot(teams[match.TeamAId]));
         match.TeamBSnapshotJson = SettingsJson.Serialize(Snapshot(teams[match.TeamBId]));
 
-        match.Status = MatchStatus.WaitingForTeams;
-        match.OperationLock = true;
+        match.Status = MatchStatus.Preparing;
         match.PreparedAt = now;
         match.PreparedBy = currentUser.UserId;
 
@@ -99,14 +107,40 @@ public sealed class MatchOperationsService(
         await access.PublishToTeamAccountsAsync(match, MatchEvents.Prepared, payload, ct);
         await access.NotifyAsync(match, NotificationCategory.StartingLineup, NotificationSeverity.Important, "notifications.match.prepared",
             new { matchCode = match.Code }, obsAcknowledgement: true, includeTeams: true, ct);
+        access.PublishOperations(match, MatchEvents.Updated);
 
+        await db.SaveChangesAsync(ct);
+    }
+
+    // ------------------------------------------------------------------ Ready to start (ADR-049)
+    /// <summary>
+    /// Prepared → Waiting for teams: this match becomes the one being run (single-active lock, §15), so OBS follows it.
+    /// Only once the previous match has ended; Game 1 camp selection must be signed when the settings require it.
+    /// </summary>
+    public async Task ReadyToStartAsync(Guid matchId, CancellationToken ct)
+    {
+        var match = await access.GetMatchAsync(matchId, ct);
+        await access.EnsureCanOperateAsync(match, Permissions.MatchesOperate, ct);
+        if (match.Status != MatchStatus.Preparing) throw new BusinessRuleException(MatchErrors.InvalidState, new Dictionary<string, object?> { ["status"] = match.Status.ToString() });
+        if (await db.Set<Match>().AnyAsync(m => m.Id != match.Id && m.OperationLock == true, ct))
+            throw new ConflictException(MatchErrors.AnotherMatchActive);
+        var game = await db.Set<Game>().FirstAsync(g => g.MatchId == matchId && g.GameNumber == 1, ct);
+        if (MatchAccess.Settings(match).CampSignatureRequired && await db.Set<CampSignature>().CountAsync(s => s.GameId == game.Id, ct) < 2)
+            throw new BusinessRuleException(MatchErrors.CampSignatureMissing);
+
+        match.Status = MatchStatus.WaitingForTeams;
+        match.OperationLock = true;
+        audit.Log(AuditActions.MatchReadyToStart, nameof(Match), match.Id, null, null, scope: new AuditScope(match.TournamentId, match.Id, game.Id));
+        var payload = new { matchId = match.Id, status = match.Status.ToString() };
+        access.PublishAll(match, MatchEvents.Updated, payload);
+        access.PublishOperations(match, MatchEvents.Updated);
         try
         {
             await db.SaveChangesAsync(ct);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation("UX_Matches_SingleActive"))
         {
-            // Two referees preparing different matches at the same time: the database lets only one win (§15, §52).
+            // Two referees making different matches ready at the same time: the database lets only one win (§15, §52).
             throw new ConflictException(MatchErrors.AnotherMatchActive);
         }
     }
@@ -117,6 +151,9 @@ public sealed class MatchOperationsService(
         var match = await access.GetMatchAsync(matchId, ct);
         await access.EnsureCanOperateAsync(match, r.Force ? Permissions.MatchesForceStart : Permissions.MatchesOperate, ct);
         if (match.Status != MatchStatus.WaitingForTeams) throw new BusinessRuleException(MatchErrors.InvalidState);
+        // The lock is taken by "Ready to start" (ADR-049); kept here for matches made ready before that step existed.
+        if (await db.Set<Match>().AnyAsync(m => m.Id != match.Id && m.OperationLock == true, ct))
+            throw new ConflictException(MatchErrors.AnotherMatchActive);
 
         var joinedTeams = await db.Set<MatchRoomPresence>().Where(p => p.MatchId == matchId && p.TeamId != null)
             .Select(p => p.TeamId!.Value).Distinct().ToListAsync(ct);
@@ -131,6 +168,7 @@ public sealed class MatchOperationsService(
 
         var game = await db.Set<Game>().FirstAsync(g => g.MatchId == matchId && g.GameNumber == 1, ct);
         match.Status = MatchStatus.InProgress;
+        match.OperationLock = true;
         match.ActualStartTime = clock.UtcNow;
         var attempt = await CreateAttemptAsync(match, game, null, ct);
 
@@ -145,7 +183,15 @@ public sealed class MatchOperationsService(
                 blueTeamName = game.BlueTeamId == match.TeamAId ? teamAName : teamBName,
                 redTeamName = game.RedTeamId == match.TeamAId ? teamAName : teamBName,
             }, obsAcknowledgement: false, includeTeams: true, ct);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation("UX_Matches_SingleActive"))
+        {
+            // Two referees starting different matches at the same time: the database lets only one win (§15, §52).
+            throw new ConflictException(MatchErrors.AnotherMatchActive);
+        }
     }
 
     // ------------------------------------------------------------------ End Game (§23)

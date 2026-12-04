@@ -13,8 +13,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Amos.Modules.Matches.Application;
 
 public sealed record TeamSelectionRequest(DraftSide? Side, IReadOnlyList<LineupEntry> Lineup);
-/// <summary>Password: required when settings.TeamConfirmationPassword (default), otherwise ignored.</summary>
-public sealed record TeamConfirmRequest(string? Password, DraftSide? Side, IReadOnlyList<LineupEntry> Lineup);
+/// <summary>
+/// Password: required when settings.TeamConfirmationPassword (default), otherwise ignored. Signature: the camp
+/// selection signature (PNG data URL), required when settings.CampSignatureRequired (ADR-049).
+/// </summary>
+public sealed record TeamConfirmRequest(string? Password, DraftSide? Side, IReadOnlyList<LineupEntry> Lineup, string? Signature = null);
 public sealed record RefereeAssistRequest(Guid TeamId, DraftSide? Side, IReadOnlyList<LineupEntry> Lineup, string Reason);
 
 /// <summary>
@@ -27,6 +30,7 @@ public sealed class ConfirmationService(
     IPasswordReauthenticator reauth,
     IParticipantSuspensionChecker suspensions,
     IMatchPenaltyEffects penalties,
+    CampSignatureService signatures,
     IAuditLogger audit,
     ICurrentUser currentUser,
     IClock clock)
@@ -58,6 +62,11 @@ public sealed class ConfirmationService(
         await EnsureOpenAsync(window, match, ct);
         var tc = await db.Set<TeamConfirmation>().FirstAsync(t => t.WindowId == windowId && t.TeamId == teamId, ct);
         if (tc.Status != TeamConfirmationStatus.Pending) throw new ConflictException(MatchErrors.ConfirmationAlreadyConfirmed);
+        if (string.IsNullOrWhiteSpace(r.Signature))
+        {
+            if (MatchAccess.Settings(match).CampSignatureRequired) throw new BusinessRuleException(MatchErrors.CampSignatureRequired);
+        }
+        else await signatures.SaveFromTeamAsync(match, game.Id, teamId, r.Signature, ct);
 
         await ApplyConfirmationAsync(match, game, window, tc, r.Side, r.Lineup, assisted: false, reason: null, ct);
         try

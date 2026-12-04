@@ -2,7 +2,7 @@
  * Pure helpers of the season competition overview: stage kinds, rounds, Swiss records and bracket round keys.
  * The backend stays authoritative (standings, bracket); these only arrange what it returns.
  */
-import { ACTIVE_MATCH_STATUSES, toUtcMs, type MatchStatus, type MatchSummaryDto } from '@/features/matches';
+import { RUNNING_MATCH_STATUSES, toUtcMs, type MatchStatus, type MatchSummaryDto } from '@/features/matches';
 import type { StageDto } from '@/features/tournaments/types';
 import { BRACKET_STAGE_TYPES } from '../format';
 
@@ -22,7 +22,7 @@ export function stageKind(type: string | undefined): StageKind {
 /** Matches that are not played any more (finished one way or another). */
 const CLOSED_STATUSES: readonly MatchStatus[] = ['Completed', 'Cancelled'];
 
-export const isLive = (m: MatchSummaryDto) => ACTIVE_MATCH_STATUSES.includes(m.status);
+export const isLive = (m: MatchSummaryDto) => RUNNING_MATCH_STATUSES.includes(m.status);
 export const isClosed = (m: MatchSummaryDto) => CLOSED_STATUSES.includes(m.status);
 
 /** A completed match with a winner that counts for records (voided results are ignored). */

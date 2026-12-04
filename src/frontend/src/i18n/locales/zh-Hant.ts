@@ -37,6 +37,12 @@ export const zhHant: Messages = {
     hidePassword: '隱藏密碼',
   },
   ui: {
+    signature: {
+      area: '簽名區',
+      placeholder: '在此簽名',
+      clear: '清除',
+      required: '需要簽名。',
+    },
     confirmDialog: {
       reasonLabel: '原因',
       reasonPlaceholder: '為什麼需要執行此操作？原因將記錄於稽核日誌。',

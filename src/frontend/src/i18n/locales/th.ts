@@ -37,6 +37,12 @@ export const th: Messages = {
     hidePassword: 'ซ่อนรหัสผ่าน',
   },
   ui: {
+    signature: {
+      area: 'พื้นที่ลงชื่อ',
+      placeholder: 'ลงชื่อที่นี่',
+      clear: 'ล้าง',
+      required: 'ต้องลงชื่อ',
+    },
     confirmDialog: {
       reasonLabel: 'เหตุผล',
       reasonPlaceholder: 'ทำไมต้องดำเนินการนี้? เหตุผลจะถูกบันทึกไว้ในบันทึกการตรวจสอบ',

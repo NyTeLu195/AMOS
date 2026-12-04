@@ -12,6 +12,7 @@ import { toUtcMs } from './time';
 import {
   MATCH_EVENT_NAMES,
   MatchEvents,
+  type CurrentMatchResponse,
   type Guid,
   type HeroDto,
   type HeroInfo,
@@ -255,6 +256,21 @@ export function useLiveMatch(matchId: Guid | null | undefined, options: UseLiveM
  * prepared (pushed to team accounts directly) or completed.
  */
 export function useCurrentMatch(options: { enabled?: boolean } = {}) {
+  return useCurrentMatchQuery(options, selectCurrent);
+}
+
+/**
+ * The match being played (holds the single-active lock; since ADR-049 taken at Start, so other matches can be
+ * prepared meanwhile). Same request as useCurrentMatch.
+ */
+export function useLiveMatchId(options: { enabled?: boolean } = {}) {
+  return useCurrentMatchQuery(options, selectLive);
+}
+
+const selectCurrent = (r: CurrentMatchResponse) => r.matchId;
+const selectLive = (r: CurrentMatchResponse) => r.liveMatchId ?? null;
+
+function useCurrentMatchQuery(options: { enabled?: boolean }, select: (r: CurrentMatchResponse) => Guid | null) {
   const enabled = options.enabled ?? true;
   const queryClient = useQueryClient();
   const invalidate = useDebounced(() => void queryClient.invalidateQueries({ queryKey: matchKeys.current }), 200);
@@ -264,7 +280,7 @@ export function useCurrentMatch(options: { enabled?: boolean } = {}) {
     queryFn: matchesApi.current,
     enabled,
     refetchInterval: 30_000,
-    select: (r) => r.matchId,
+    select,
   });
 }
 
@@ -567,4 +583,29 @@ export function useHeroCatalog(options: { enabled?: boolean } = {}): HeroCatalog
       error: query.error,
     };
   }, [query.data, query.isLoading, query.error, language]);
+}
+
+/**
+ * Object URL of a camp selection signature (ADR-049), loaded with the bearer token; null while loading / absent.
+ * `signedAt` is part of the key so a new signature replaces the old image. The URL is revoked on change / unmount.
+ */
+export function useCampSignatureUrl(gameId: Guid | null | undefined, teamId: Guid | null | undefined, signedAt: string | null | undefined) {
+  const enabled = !!gameId && !!teamId && !!signedAt;
+  const query = useQuery({
+    queryKey: ['matches', 'camp-signature', gameId, teamId, signedAt],
+    queryFn: () => matchesApi.campSignature(gameId!, teamId!),
+    enabled,
+    staleTime: Infinity,
+  });
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!query.data) {
+      setUrl(null);
+      return;
+    }
+    const next = URL.createObjectURL(query.data);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [query.data]);
+  return enabled ? url : null;
 }

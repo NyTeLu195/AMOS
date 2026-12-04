@@ -6,8 +6,8 @@ import { useFormat } from '@/i18n/helpers';
 
 const PAGE_SIZE = 20;
 
-/** Match history (Completed) or upcoming schedule (Scheduled) for the OBS match selector (§36). */
-export function ObsMatchList({ status, onSelect, selectedId }: { status: MatchStatus; onSelect: (id: string) => void; selectedId: string | null }) {
+/** Match history (Completed) or upcoming schedule (Scheduled + prepared) for the OBS match selector (§36). */
+export function ObsMatchList({ status, onSelect, selectedId }: { status: 'Completed' | MatchStatus[]; onSelect: (id: string) => void; selectedId: string | null }) {
   const { t } = useTranslation();
   const labels = useMatchLabels();
   const fmt = useFormat();

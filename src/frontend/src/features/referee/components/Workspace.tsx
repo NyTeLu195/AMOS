@@ -21,7 +21,7 @@ import {
   substitutionsSincePreviousGame,
   teamName,
   useConnections,
-  useCurrentMatch,
+  useLiveMatchId,
   useHeroCatalog,
   useLiveMatch,
   DataFreshnessBanner,
@@ -37,6 +37,7 @@ import {
 import { useHeroDtos, useRefereeCommand } from '../hooks';
 import { computeGates, previousGame, type CommandGates, type Gate } from '../logic';
 import { ActionTile, CommandButton, type ActionTone } from './CommandButton';
+import { CampSignaturePanel } from './CampSignaturePanel';
 import { ConfirmationPanel } from './ConfirmationPanel';
 import { DraftEditor } from './DraftEditor';
 import { EndGameDialog } from './EndGameDialog';
@@ -88,7 +89,7 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
 
   const active = snapshot ? ACTIVE_MATCH_STATUSES.includes(snapshot.match.status) : false;
   const connections = useConnections(matchId, { enabled: active });
-  const current = useCurrentMatch();
+  const liveMatchId = useLiveMatchId();
   const catalog = useHeroCatalog();
   const heroDtos = useHeroDtos();
   const roster = useMatchRosters(matchId);
@@ -109,6 +110,7 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
   const resetPreview = useMatchResetPreview(matchId, { enabled: resettable });
 
   const start = useRefereeCommand(matchId, (args: { force: boolean; reason: string | null }) => matchesApi.start(matchId, args), 'referee.toast.started');
+  const readyToStart = useRefereeCommand(matchId, () => matchesApi.readyToStart(matchId), 'referee.toast.readyToStart');
   const nextGame = useRefereeCommand(matchId, () => matchesApi.nextGame(matchId), 'referee.toast.nextGame');
   const endMatch = useRefereeCommand(matchId, () => matchesApi.end(matchId), 'referee.toast.matchEnded');
   const attemptForSave = currentAttempt(snapshot);
@@ -137,7 +139,7 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
   const game = currentGame(snapshot);
   const attempt = currentAttempt(snapshot);
   const bothJoined = !!connections.data && connections.data.length === 2 && connections.data.every((c) => c.joined);
-  const gates = computeGates({ snapshot, caps, activeMatchId: current.data, bothJoined });
+  const gates = computeGates({ snapshot, caps, liveMatchId: liveMatchId.data, bothJoined });
   const prev = previousGame(snapshot);
   const penaltyDecision = !!game && !!prev && !!prev.officialResultSource && prev.officialResultSource !== 'Played' && gates.sideDecision.ok;
   const canEditStats = caps.operate && ['InProgress', 'PendingFinalization', 'Completed'].includes(m.status);
@@ -168,7 +170,9 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
 
       <div className="ref-layout">
         <div className="ref-main">
-          {current.data && current.data !== m.id && m.status === 'Scheduled' && <Alert tone="warning">{t('referee.anotherActiveAlert')}</Alert>}
+          {liveMatchId.data && liveMatchId.data !== m.id && (m.status === 'Scheduled' || m.status === 'Preparing') && (
+            <Alert tone="warning">{t('referee.anotherActiveAlert')}</Alert>
+          )}
           <Stage
             snapshot={snapshot}
             game={game}
@@ -185,6 +189,9 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
             onNextGame={() => void nextGame.run(undefined)}
             nextPending={nextGame.isPending}
             onEndMatch={() => setDialog('endMatch')}
+            canSign={caps.operate}
+            onReadyToStart={() => void readyToStart.run(undefined)}
+            readying={readyToStart.isPending}
           />
 
           {penaltyDecision && game && prev && (
@@ -219,6 +226,8 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
           <Card title={t('referee.controls.title')}>
             <Controls
               gates={gates}
+              onReadyToStart={() => void readyToStart.run(undefined)}
+              readying={readyToStart.isPending}
               onStart={() => void start.run({ force: false, reason: null })}
               starting={start.isPending}
               onNextGame={() => void nextGame.run(undefined)}
@@ -308,15 +317,15 @@ function useNameRef(snapshot: LiveSnapshot | undefined) {
   return ref;
 }
 
-type ActionKey = 'start' | 'forceStart' | 'saveDraft' | 'endGame' | 'nextGame' | 'override' | 'sideDecision' | 'remake' | 'endMatch';
+type ActionKey = 'readyToStart' | 'start' | 'forceStart' | 'saveDraft' | 'endGame' | 'nextGame' | 'override' | 'sideDecision' | 'remake' | 'endMatch';
 
 /** Main actions in lifecycle order: the first available one is offered as "Next step". */
-const NEXT_STEP_ORDER: readonly ActionKey[] = ['start', 'saveDraft', 'endGame', 'nextGame', 'endMatch'];
+const NEXT_STEP_ORDER: readonly ActionKey[] = ['readyToStart', 'start', 'saveDraft', 'endGame', 'nextGame', 'endMatch'];
 
 const ACTION_GROUPS: readonly { key: 'match' | 'game' | 'sides'; actions: readonly ActionKey[] }[] = [
   { key: 'game', actions: ['saveDraft', 'endGame', 'nextGame', 'remake'] },
   { key: 'sides', actions: ['override', 'sideDecision'] },
-  { key: 'match', actions: ['start', 'forceStart', 'endMatch'] },
+  { key: 'match', actions: ['readyToStart', 'start', 'forceStart', 'endMatch'] },
 ];
 
 /**
@@ -325,6 +334,8 @@ const ACTION_GROUPS: readonly { key: 'match' | 'game' | 'sides'; actions: readon
  */
 function Controls({
   gates,
+  onReadyToStart,
+  readying,
   onStart,
   starting,
   onNextGame,
@@ -332,6 +343,8 @@ function Controls({
   onDialog,
 }: {
   gates: CommandGates;
+  onReadyToStart: () => void;
+  readying: boolean;
   onStart: () => void;
   starting: boolean;
   onNextGame: () => void;
@@ -340,6 +353,7 @@ function Controls({
 }) {
   const { t } = useTranslation();
   const actions: Record<ActionKey, { gate: Gate; icon: IconName; tone: ActionTone; loading?: boolean; run: () => void }> = {
+    readyToStart: { gate: gates.readyToStart, icon: 'chevronRight', tone: 'primary', loading: readying, run: onReadyToStart },
     start: { gate: gates.start, icon: 'whistle', tone: 'primary', loading: starting, run: onStart },
     forceStart: { gate: gates.forceStart, icon: 'alert', tone: 'warning', run: () => onDialog('forceStart') },
     saveDraft: { gate: gates.saveDraft, icon: 'check', tone: 'primary', run: () => onDialog('saveDraft') },
@@ -408,10 +422,14 @@ interface StageProps {
   onNextGame: () => void;
   nextPending: boolean;
   onEndMatch: () => void;
+  /** Matches.Operate: may record camp selection signatures (ADR-049). */
+  canSign: boolean;
+  onReadyToStart: () => void;
+  readying: boolean;
 }
 
 /** The main area for the current lifecycle stage (§19). */
-function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, heroesLoading, connections, onDialog, onStart, starting, onNextGame, nextPending, onEndMatch }: StageProps) {
+function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, heroesLoading, connections, onDialog, onStart, starting, onNextGame, nextPending, onEndMatch, canSign, onReadyToStart, readying }: StageProps) {
   const { t } = useTranslation();
   const labels = useMatchLabels();
   const m = snapshot.match;
@@ -429,6 +447,27 @@ function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, hero
     case 'Cancelled':
       return <Alert tone="warning">{t('referee.stage.notOperable', { status: labels.matchStatus(m.status) })}</Alert>;
     case 'Preparing':
+      // Prepared (ADR-049): teams are in the room and sign Game 1 here; "Ready to start" makes it the match being run.
+      return (
+        <Card title={t('referee.prepared.title')} subtitle={t('referee.prepared.subtitle')}>
+          <div className="stack">
+            <ConnectionPanel
+              connections={connections.data ?? snapshot.connections}
+              match={m}
+              loading={connections.isLoading}
+              error={connections.error}
+              onRetry={() => void connections.refetch()}
+            />
+            {game && plannedLineups()}
+            {game && <CampSignaturePanel snapshot={snapshot} game={game} canSign={canSign} />}
+            <div className="ref-actions-row">
+              <CommandButton gate={gates.readyToStart} variant="primary" icon="chevronRight" block={false} loading={readying} onClick={onReadyToStart}>
+                {t('referee.actions.readyToStart')}
+              </CommandButton>
+            </div>
+          </div>
+        </Card>
+      );
     case 'WaitingForTeams':
       return (
         <Card title={t('referee.room.title')} subtitle={t('referee.room.subtitle')}>
@@ -441,6 +480,7 @@ function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, hero
               onRetry={() => void connections.refetch()}
             />
             {game && plannedLineups()}
+            {game && <CampSignaturePanel snapshot={snapshot} game={game} canSign={canSign} />}
             <div className="ref-actions-row">
               <CommandButton gate={gates.start} variant="primary" icon="whistle" block={false} loading={starting} onClick={onStart}>
                 {t('referee.actions.start')}
@@ -481,6 +521,7 @@ function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, hero
               <div className="subtle">{t('referee.between.noSideChooser')}</div>
             )}
             {plannedLineups()}
+            <CampSignaturePanel snapshot={snapshot} game={game} canSign={canSign} />
             {Object.keys(snapshot.substitutions).length > 0 && (
               <div className="subtle">
                 {t('referee.between.substitutions')}:{' '}

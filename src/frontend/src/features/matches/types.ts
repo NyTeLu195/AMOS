@@ -26,8 +26,12 @@ export const MATCH_STATUSES = [
 ] as const;
 export type MatchStatus = (typeof MATCH_STATUSES)[number];
 
-/** Statuses of an active match (OperationLock held, Match Room open). */
-export const ACTIVE_MATCH_STATUSES: readonly MatchStatus[] = ['WaitingForTeams', 'InProgress', 'PendingFinalization'];
+/** Statuses of an open match (Match Room open, from Prepare). The lock is held from Ready to start (ADR-049). */
+export const ACTIVE_MATCH_STATUSES: readonly MatchStatus[] = ['Preparing', 'WaitingForTeams', 'InProgress', 'PendingFinalization'];
+/** Statuses of the match being run (holds the single-active lock, ADR-049). */
+export const RUNNING_MATCH_STATUSES: readonly MatchStatus[] = ['WaitingForTeams', 'InProgress', 'PendingFinalization'];
+/** Upcoming lists (OBS schedule, referee picker): scheduled and prepared matches. */
+export const UPCOMING_MATCH_STATUSES: readonly MatchStatus[] = ['Scheduled', 'Preparing', 'WaitingForTeams'];
 /** Statuses editable through scheduling (§9.3). */
 export const EDITABLE_MATCH_STATUSES: readonly MatchStatus[] = ['Scheduled', 'Postponed'];
 
@@ -166,6 +170,8 @@ export interface MatchSettings {
   overridePasswordConfirmation: boolean;
   /** Teams re-enter their password to Confirm side / lineup (default true). */
   teamConfirmationPassword: boolean;
+  /** Both teams must sign the camp selection of every game (ADR-049, default false). */
+  campSignatureRequired: boolean;
   globalBanPickEnabled: boolean;
   draftValidationMode: DraftValidationMode;
   draftSequence: DraftStep[];
@@ -189,6 +195,7 @@ export interface SettingsOverride {
   overrideConfirmationTimeLimitSeconds?: number | null;
   overridePasswordConfirmation?: boolean | null;
   teamConfirmationPassword?: boolean | null;
+  campSignatureRequired?: boolean | null;
   globalBanPickEnabled?: boolean | null;
   draftValidationMode?: DraftValidationMode | null;
   draftSequence?: DraftStep[] | null;
@@ -254,7 +261,8 @@ export interface MatchListFilter {
   seasonId?: Guid;
   stageId?: Guid;
   teamId?: Guid;
-  status?: MatchStatus;
+  /** One status, or several (sent comma-separated). */
+  status?: MatchStatus | readonly MatchStatus[];
   /** ISO UTC, compared with scheduledStartTime (>=). */
   from?: IsoDateTime;
   /** ISO UTC, compared with scheduledStartTime (<=). */
@@ -408,6 +416,14 @@ export interface TimerControlRequest {
   reason: string;
 }
 
+/** A team's signature on the camp (side) selection of a game (ADR-049); image at GET /api/games/{gameId}/camp-signatures/{teamId}. */
+export interface CampSignatureView {
+  gameId: Guid;
+  teamId: Guid;
+  source: 'Team' | 'Referee';
+  signedAt: IsoDateTime;
+}
+
 export interface TeamSelectionRequest {
   side: DraftSide | null;
   lineup: LineupEntry[];
@@ -418,6 +434,8 @@ export interface TeamConfirmRequest {
   password: string | null;
   side: DraftSide | null;
   lineup: LineupEntry[];
+  /** Camp selection signature (PNG data URL); required when settings.campSignatureRequired (ADR-049). */
+  signature?: string | null;
 }
 
 export interface RefereeAssistRequest {
@@ -464,7 +482,10 @@ export interface TimerView {
 }
 
 export interface CurrentMatchResponse {
+  /** The match the caller lands on: the match being played, else the prepared match due first (own match for a team). */
   matchId: Guid | null;
+  /** The match being played (holds the single-active lock, taken at Start since ADR-049), if the caller may see it. */
+  liveMatchId: Guid | null;
 }
 
 /** RosterMemberType (Tournaments). */
@@ -564,6 +585,8 @@ export interface LiveSettings {
   overridePasswordConfirmation: boolean;
   /** Teams re-enter their password to Confirm side / lineup (default true). */
   teamConfirmationPassword: boolean;
+  /** Both teams sign the camp selection of every game (ADR-049). Missing in snapshots older than the setting. */
+  campSignatureRequired?: boolean;
   decidingGame: DecidingGameSettings;
   gameStatistics: GameStatisticsSettings;
   draftSequence: DraftStep[];
@@ -757,6 +780,8 @@ export interface LiveSnapshot {
   pendingOverrides: PendingOverrideView[];
   /** Counted substitutions per team id. */
   substitutions: Record<Guid, number>;
+  /** Who signed the camp selection of which game (ADR-049). */
+  campSignatures?: CampSignatureView[];
   /** Referee only. */
   connections: TeamConnection[] | null;
 }

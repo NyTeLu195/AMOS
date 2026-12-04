@@ -37,6 +37,12 @@ export const id: Messages = {
     hidePassword: 'Sembunyikan kata sandi',
   },
   ui: {
+    signature: {
+      area: 'Area tanda tangan',
+      placeholder: 'Tanda tangan di sini',
+      clear: 'Hapus',
+      required: 'Tanda tangan wajib diisi.',
+    },
     confirmDialog: {
       reasonLabel: 'Alasan',
       reasonPlaceholder: 'Mengapa tindakan ini diperlukan? Alasan akan dicatat di log audit.',

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, ConnectionIndicator, EmptyState, ErrorState, LoadingState, PageHeader, Tabs } from '@/components/ui';
-import { useCurrentMatch } from '@/features/matches';
+import { UPCOMING_MATCH_STATUSES, useCurrentMatch, type MatchStatus } from '@/features/matches';
 import { useRealtimeState } from '@/lib/realtime/RealtimeProvider';
 import { ObsLiveView } from './components/ObsLiveView';
 import { ObsMatchList } from './components/ObsMatchList';
@@ -10,6 +10,8 @@ import { ObsNotificationsPanel } from './components/ObsNotificationsPanel';
 import './obs.css';
 
 type ObsTab = 'live' | 'history' | 'schedule';
+/** Upcoming = scheduled + prepared (a match can be prepared while another is run, ADR-049). */
+const UPCOMING: MatchStatus[] = [...UPCOMING_MATCH_STATUSES];
 const TABS: ObsTab[] = ['live', 'history', 'schedule'];
 
 /**
@@ -175,7 +177,7 @@ export default function ObsWorkspacePage() {
           </aside>
         </div>
       ) : (
-        <ObsMatchList key={tab} status={tab === 'history' ? 'Completed' : 'Scheduled'} onSelect={selectMatch} selectedId={pinned} />
+        <ObsMatchList key={tab} status={tab === 'history' ? 'Completed' : UPCOMING} onSelect={selectMatch} selectedId={pinned} />
       )}
 
     </div>

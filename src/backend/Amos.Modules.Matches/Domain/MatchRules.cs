@@ -23,6 +23,7 @@ public static class MatchErrors
     public const string TeamNotInMatch = "MATCH_TEAM_NOT_IN_MATCH";
     public const string TeamAccountMissing = "MATCH_TEAM_ACCOUNT_MISSING";
     public const string AnotherMatchActive = "MATCH_ANOTHER_ACTIVE";
+    public const string TeamInAnotherMatch = "MATCH_TEAM_IN_ANOTHER_MATCH";
     public const string NotEditable = "MATCH_NOT_EDITABLE";
     public const string RefereeNotAssigned = "MATCH_REFEREE_NOT_ASSIGNED";
     public const string TeamsNotJoined = "MATCH_TEAMS_NOT_JOINED";
@@ -73,6 +74,10 @@ public static class MatchErrors
     public const string ConfirmationExpired = "CONFIRMATION_EXPIRED";
     public const string ConfirmationAlreadyConfirmed = "CONFIRMATION_ALREADY_CONFIRMED";
     public const string ConfirmationSideNotAllowed = "CONFIRMATION_SIDE_NOT_ALLOWED";
+    public const string CampSignatureRequired = "CAMP_SIGNATURE_REQUIRED";
+    public const string CampSignatureMissing = "CAMP_SIGNATURE_MISSING";
+    public const string CampSignatureInvalid = "CAMP_SIGNATURE_INVALID";
+    public const string CampSignatureNotFound = "CAMP_SIGNATURE_NOT_FOUND";
     public const string TimerInvalidAction = "TIMER_INVALID_ACTION";
 
     public const string OverrideNotFound = "OVERRIDE_NOT_FOUND";

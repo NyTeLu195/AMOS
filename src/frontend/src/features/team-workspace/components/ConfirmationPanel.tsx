@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, ErrorAlert, Modal, Select, useToast } from '@/components/ui';
+import { Alert, Badge, Button, ErrorAlert, Modal, Select, SignaturePad, useToast } from '@/components/ui';
 import {
   Countdown,
   LineupView,
@@ -129,8 +129,13 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
   );
   // §25.1 password re-authentication, unless the match settings turn it off (default on).
   const requirePassword = snapshot.settings?.teamConfirmationPassword ?? true;
-  const confirm = useMatchCommand(match.id, (body: { windowId: Guid; password: string | null; side: DraftSide | null; lineup: ReturnType<typeof toEntries> }) =>
-    matchesApi.confirm(body.windowId, { password: body.password, side: body.side, lineup: body.lineup }),
+  // Camp selection signature, shown on the Match Report (ADR-049); required when the match settings say so.
+  const requireSignature = snapshot.settings?.campSignatureRequired ?? false;
+  const [signature, setSignature] = useState<string | null>(null);
+  const confirm = useMatchCommand(
+    match.id,
+    (body: { windowId: Guid; password: string | null; side: DraftSide | null; lineup: ReturnType<typeof toEntries>; signature: string | null }) =>
+      matchesApi.confirm(body.windowId, { password: body.password, side: body.side, lineup: body.lineup, signature: body.signature }),
   );
 
   if (!cw || !game || cw.gameId !== game.id || !own) return null;
@@ -432,6 +437,7 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
           disabled={!!problem || overGame || overMatch}
           onClick={() => {
             confirmedRef.current = false;
+            setSignature(null);
             setStep('password');
           }}
           className="tw-confirm__button"
@@ -485,10 +491,11 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
         message={t('teamWorkspace.confirmation.confirmMessage')}
         confirmLabel={t('teamWorkspace.confirmation.confirm')}
         requirePassword={requirePassword}
+        blocked={requireSignature && !signature}
         onClose={() => setStep(confirmedRef.current ? 'closed' : 'form')}
         onFailed={(e) => toast.error(errorText(e))}
         onSubmit={async (password) => {
-          await confirm.mutateAsync({ windowId: cw.id, password: requirePassword ? password : null, side: sideToSend, lineup: entries });
+          await confirm.mutateAsync({ windowId: cw.id, password: requirePassword ? password : null, side: sideToSend, lineup: entries, signature });
           confirmedRef.current = true;
           setDirty(false);
           toast.success(t('teamWorkspace.confirmation.confirmedToast'));
@@ -497,6 +504,13 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
         <div className="tw-confirm-summary">
           {brief}
           <LineupView lineup={entries} playerNames={allNames} replacements={Object.fromEntries(swaps.map((s) => [s.inId, nameOf(s.outId)]))} />
+          <SignaturePad
+            label={t('teamWorkspace.confirmation.signLabel')}
+            hint={requireSignature ? t('teamWorkspace.confirmation.signHintRequired') : t('teamWorkspace.confirmation.signHintOptional')}
+            invalid={requireSignature}
+            height={160}
+            onChange={setSignature}
+          />
           <Alert tone="warning">{t('teamWorkspace.confirmation.finalWarning')}</Alert>
         </div>
       </PasswordDialog>

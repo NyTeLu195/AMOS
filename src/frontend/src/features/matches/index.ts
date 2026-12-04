@@ -14,7 +14,8 @@
  *        → { snapshot, isLoading, isFetching, error, receivedAt, refetch, lastEventSequence }
  *        Joins the match room, refetches the role-filtered snapshot ~100 ms after any MatchEvents event of the
  *        match, and on reconnect/out-of-order. Never patch the snapshot from event payloads.
- *    useCurrentMatch({ enabled? })                    → query whose data is the active matchId | null (§17.1).
+ *    useCurrentMatch({ enabled? })                    → query whose data is the matchId to land on | null (§17.1).
+ *    useLiveMatchId({ enabled? })                     → the match being played (single-active lock) | null (ADR-049).
  *    useConnections(matchId, { enabled?, pollMs? })   Referee team connections (event + 10 s poll).
  *    useMatchOverrides(matchId)                       Override history.
  *    useMatchRosters(matchId, { enabled? })           GET /api/matches/{id}/rosters → query + { byTeam, names }

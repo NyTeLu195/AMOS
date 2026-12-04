@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import i18n from 'i18next';
+import { useCampSignatureUrl } from '@/features/matches';
 import { apiBase } from '@/lib/api/config';
 import { DEFAULT_REPLACEMENT_NOTE } from '../defaults';
 import type { MatchReportDto, ReportGameDto, ReportTeamDto } from '../types';
@@ -142,6 +143,17 @@ function Page({ children, compact }: { children: ReactNode; compact?: boolean })
  * MATCH REPORT of one team (template "[AIC 2026] MATCH REPORT"): one column per game of the Best Of, sides, side
  * selection signature, bans, picks, result per game, technical problems, behaviour, final result, score and signatures.
  */
+/** The team's signature on the camp selection of a game, or why there is none (ADR-049). */
+function CampSignCell({ game, teamId }: { game: ReportGameDto | undefined; teamId: string }) {
+  const sign = game?.campSigns?.find((s) => s.teamId === teamId);
+  const url = useCampSignatureUrl(sign?.signed ? game!.gameId : null, teamId, sign?.signedAt);
+  if (!sign) return null;
+  if (sign.signed) return url ? <img className="mr-sign-img" src={url} alt="" /> : null;
+  if (sign.confirmation === 'TimedOut') return <span className="mr-sign-note">(Time out)</span>;
+  if (sign.confirmation === 'RefereeAssisted') return <span className="mr-sign-note">(Referee)</span>;
+  return null;
+}
+
 export function MatchReportSheet({ report: r, team }: { report: MatchReportDto; team: ReportTeamDto }) {
   const games = Array.from({ length: Math.max(r.bestOf, r.games.length) }, (_, i) => i + 1);
   const game = (n: number) => r.games.find((g) => g.gameNumber === n);
@@ -208,7 +220,9 @@ export function MatchReportSheet({ report: r, team }: { report: MatchReportDto; 
           <tr className="mr-sign-row">
             <th>Sign for Camp Selection</th>
             {games.map((n) => (
-              <td key={n} />
+              <td key={n} className="mr-center">
+                <CampSignCell game={game(n)} teamId={team.id} />
+              </td>
             ))}
           </tr>
           {Array.from({ length: bans }, (_, i) => (

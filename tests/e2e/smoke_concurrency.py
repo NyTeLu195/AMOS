@@ -72,18 +72,23 @@ def main():
     r1, _ = login(a.base, users["ref1"]["userName"], pw)
     r2, _ = login(a.base, users["ref2"]["userName"], pw)
 
-    print("Two referees prepare two matches simultaneously")
+    print("Two referees prepare two matches, then make them ready simultaneously")
+    # Since ADR-049 Prepare does not take the single-active lock: both matches can be prepared, only one can be made
+    # ready to start (Waiting for teams).
+    r1.post(f"/api/matches/{m1['id']}/prepare", {"teamASide": "Blue", "teamALineup": lineups["t1"], "teamBLineup": lineups["t2"]}, expect=204)
+    r2.post(f"/api/matches/{m2['id']}/prepare", {"teamASide": "Blue", "teamALineup": lineups["t3"], "teamBLineup": lineups["t4"]}, expect=204)
+    check(True, "a second match can be prepared while another is open (ADR-049)")
     res = parallel(
-        lambda: r1.call("POST", f"/api/matches/{m1['id']}/prepare", {"teamASide": "Blue", "teamALineup": lineups["t1"], "teamBLineup": lineups["t2"]}),
-        lambda: r2.call("POST", f"/api/matches/{m2['id']}/prepare", {"teamASide": "Blue", "teamALineup": lineups["t3"], "teamBLineup": lineups["t4"]}))
+        lambda: r1.call("POST", f"/api/matches/{m1['id']}/ready"),
+        lambda: r2.call("POST", f"/api/matches/{m2['id']}/ready"))
     ok = [x for x in res if not isinstance(x, AssertionError)]
     err = [x for x in res if isinstance(x, AssertionError)]
-    check(len(ok) == 1 and len(err) == 1 and "MATCH_ANOTHER_ACTIVE" in str(err[0]), "exactly one match activated (§15, §52)")
-    active = admin.get("/api/matches/current")["matchId"]
+    check(len(ok) == 1 and len(err) == 1 and "MATCH_ANOTHER_ACTIVE" in str(err[0]), "exactly one match made ready to start (§15, §52)")
+    active = admin.get("/api/matches/current")["liveMatchId"]
     winner_ref = r1 if active == m1["id"] else r2
     ta, tb = ("t1", "t2") if active == m1["id"] else ("t3", "t4")
-
     winner_ref.post(f"/api/matches/{active}/start", {"force": True, "reason": "test"}, expect=204)
+
     heroes = [h["id"] for h in admin.get("/api/heroes")]
     live = winner_ref.get(f"/api/matches/{active}/live")
     att = live["currentAttemptId"]

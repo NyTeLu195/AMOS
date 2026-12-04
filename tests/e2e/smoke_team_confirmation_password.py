@@ -76,6 +76,7 @@ def main():
 
     print("Play game 1")
     ref.post(f"/api/matches/{mid}/prepare", {"teamASide": "Blue", "teamALineup": lineup("teama"), "teamBLineup": lineup("teamb")}, expect=204)
+    ref.post(f"/api/matches/{mid}/ready", expect=204)  # Prepared → Waiting for teams (ADR-049)
     ref.post(f"/api/matches/{mid}/start", {"force": True, "reason": R}, expect=204)
     live = ref.get(f"/api/matches/{mid}/live")
     attempt_id = live["currentAttemptId"]

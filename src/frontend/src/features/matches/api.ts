@@ -58,7 +58,7 @@ export const matchesApi = {
       seasonId: filter.seasonId,
       stageId: filter.stageId,
       teamId: filter.teamId,
-      status: filter.status,
+      status: typeof filter.status === 'string' ? filter.status : filter.status?.join(','),
       from: filter.from,
       to: filter.to,
       page: filter.page ?? 1,
@@ -92,8 +92,10 @@ export const matchesApi = {
   rosters: (id: Guid) => api.get<MatchTeamRoster[]>(`/api/matches/${enc(id)}/rosters`),
 
   // ---------------------------------------------------------------- Lifecycle (Matches.Operate)
-  /** POST /api/matches/{id}/prepare — Scheduled → WaitingForTeams; creates Game 1 + settings snapshot. */
+  /** POST /api/matches/{id}/prepare — Scheduled → Preparing ("Prepared"); creates Game 1 + settings snapshot. */
   prepare: (id: Guid, body: PrepareMatchRequest, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/prepare`, body, options),
+  /** POST /api/matches/{id}/ready — Preparing → WaitingForTeams; takes the single-active lock (ADR-049). */
+  readyToStart: (id: Guid, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/ready`, {}, options),
   /** POST /api/matches/{id}/start — WaitingForTeams → InProgress. `force` needs Matches.ForceStart + reason. */
   start: (id: Guid, body: StartMatchRequest, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/start`, body, options),
   /** POST /api/matches/{id}/next-game — starts the next attempt once the confirmation window is closed. */
@@ -146,6 +148,11 @@ export const matchesApi = {
   /** POST /api/confirmations/{windowId}/confirm — Team Confirm with password re-authentication (rate limited). */
   confirm: (windowId: Guid, body: TeamConfirmRequest, options?: CommandOptions) =>
     api.post(`/api/confirmations/${enc(windowId)}/confirm`, body, options),
+  /** PUT /api/games/{gameId}/camp-signatures/{teamId} — Referee desk: a team signs the camp selection (ADR-049). */
+  signCamp: (gameId: Guid, teamId: Guid, signature: string, options?: CommandOptions) =>
+    api.put(`/api/games/${enc(gameId)}/camp-signatures/${enc(teamId)}`, { signature }, options),
+  /** GET /api/games/{gameId}/camp-signatures/{teamId} — the signature PNG (protected). */
+  campSignature: (gameId: Guid, teamId: Guid) => api.blob(`/api/games/${enc(gameId)}/camp-signatures/${enc(teamId)}`),
   /** POST /api/confirmations/{windowId}/assist — Referee Override Case 1 (Matches.Override). */
   assist: (windowId: Guid, body: RefereeAssistRequest, options?: CommandOptions) =>
     api.post(`/api/confirmations/${enc(windowId)}/assist`, body, options),

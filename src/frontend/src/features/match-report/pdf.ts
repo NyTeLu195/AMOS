@@ -8,6 +8,9 @@ export async function downloadReportPdf(pages: HTMLElement[], fileName: string):
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
   const pageW = pdf.internal.pageSize.getWidth();
   const pageH = pdf.internal.pageSize.getHeight();
+  // Logos and signatures (ADR-049) load on their own: wait for those still loading so they are captured.
+  const images = pages.flatMap((p) => Array.from(p.querySelectorAll('img')));
+  await Promise.all(images.map((img) => (img.complete ? Promise.resolve() : img.decode().catch(() => undefined))));
 
   for (const [index, page] of pages.entries()) {
     const canvas = await html2canvas(page, {

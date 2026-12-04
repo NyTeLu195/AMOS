@@ -50,7 +50,19 @@ export interface ReportDraftActionDto {
   forfeited: boolean;
 }
 
+/** "Sign for Camp Selection" of one team in one game (ADR-049). */
+export interface ReportCampSignDto {
+  teamId: Guid;
+  /** Image at GET /api/games/{gameId}/camp-signatures/{teamId}. */
+  signed: boolean;
+  source: 'Team' | 'Referee' | null;
+  signedAt: IsoDateTime | null;
+  /** Why an unsigned confirmation was taken: the referee entered it, or time ran out. */
+  confirmation: 'RefereeAssisted' | 'TimedOut' | null;
+}
+
 export interface ReportGameDto {
+  gameId: Guid;
   gameNumber: number;
   status: string;
   blueTeamId: Guid;
@@ -60,6 +72,7 @@ export interface ReportGameDto {
   resultSource: string | null;
   attempts: number;
   draft: ReportDraftActionDto[];
+  campSigns: ReportCampSignDto[];
 }
 
 export interface ReportIncidentDto {

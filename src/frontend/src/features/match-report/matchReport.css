@@ -223,3 +223,8 @@
     page-break-after: auto;
   }
 }
+
+/* Camp selection signatures (ADR-049): fit inside the 13 mm row. */
+.mr-sign-row td { padding: 1mm; }
+.mr-sign-img { display: block; margin: 0 auto; max-width: 100%; max-height: 11mm; object-fit: contain; }
+.mr-sign-note { font-size: 9pt; font-style: italic; color: #444; }

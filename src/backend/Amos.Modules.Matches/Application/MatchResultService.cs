@@ -111,7 +111,7 @@ public sealed class MatchResultService(
                 x.ClosedAt = clock.UtcNow;
             }
 
-            if (match.Status is MatchStatus.WaitingForTeams or MatchStatus.InProgress)
+            if (match.Status is MatchStatus.Preparing or MatchStatus.WaitingForTeams or MatchStatus.InProgress)
                 match.Status = MatchStatus.PendingFinalization; // the Referee still performs End Match (§35)
             else if (match.Status is MatchStatus.Scheduled or MatchStatus.Postponed)
             {

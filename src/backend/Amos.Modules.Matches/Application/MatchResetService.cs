@@ -83,6 +83,7 @@ public sealed class MatchResetService(
             await RemoveAsync(db.Set<PlayerGameStatistics>().Where(x => attemptIds.Contains(x.AttemptId)), ct);
             await RemoveAsync(db.Set<TeamGameStatistics>().Where(x => attemptIds.Contains(x.AttemptId)), ct);
             await RemoveAsync(db.Set<SubstitutionRecord>().Where(x => x.MatchId == match.Id), ct);
+            await RemoveAsync(db.Set<CampSignature>().Where(x => x.MatchId == match.Id), ct);
             await RemoveAsync(db.Set<TeamConfirmation>().Where(x => windowIds.Contains(x.WindowId)), ct);
             await RemoveAsync(db.Set<OverrideRequest>().Where(x => x.MatchId == match.Id), ct);
             await RemoveAsync(db.Set<ChangeRequest>().Where(x => x.MatchId == match.Id || (x.GameId != null && gameIds.Contains(x.GameId.Value))), ct);

@@ -17,6 +17,7 @@ public sealed class MatchesModule : IModule
         services.AddScoped<MatchOperationsService>();
         services.AddScoped<DraftService>();
         services.AddScoped<ConfirmationService>();
+        services.AddScoped<CampSignatureService>();
         services.AddScoped<OverrideService>();
         services.AddScoped<LiveSnapshotService>();
         services.AddScoped<ChangeRequestService>();

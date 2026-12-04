@@ -4,7 +4,7 @@ export const vi: MatchesMessages = {
   matches: {
     status: {
       Scheduled: 'Đã lên lịch',
-      Preparing: 'Đang chuẩn bị',
+      Preparing: 'Đã chuẩn bị',
       WaitingForTeams: 'Chờ các đội',
       InProgress: 'Đang diễn ra',
       PendingFinalization: 'Chờ chốt kết quả',
@@ -350,6 +350,11 @@ export const vi: MatchesMessages = {
     MATCH_TEAM_NOT_IN_MATCH: 'Đội này không thi đấu trong trận.',
     MATCH_TEAM_ACCOUNT_MISSING: 'Đội chưa có tài khoản đội. Hãy tạo tài khoản đội trước khi gán máy.',
     MATCH_ANOTHER_ACTIVE: 'Đang có một trận đấu khác diễn ra. Mỗi thời điểm chỉ có thể có một trận đấu hoạt động.',
+    MATCH_TEAM_IN_ANOTHER_MATCH: 'Một đội của trận này vẫn đang ở trận khác chưa kết thúc ({{matchCode}}). Hãy kết thúc trận đó trước.',
+    CAMP_SIGNATURE_REQUIRED: 'Cần ký chọn sân trước khi xác nhận.',
+    CAMP_SIGNATURE_MISSING: 'Hai đội phải ký chọn sân ván 1 trước khi bắt đầu trận (hoặc dùng Bắt đầu cưỡng chế).',
+    CAMP_SIGNATURE_INVALID: 'Không đọc được chữ ký. Hãy xoá và ký lại.',
+    CAMP_SIGNATURE_NOT_FOUND: 'Chưa có chữ ký của đội cho ván này.',
     MATCH_NOT_EDITABLE: 'Chỉ có thể sửa ở đây các trận đã lên lịch hoặc tạm hoãn, và không được đổi mùa giải. Với trận đã bắt đầu, hãy dùng quy trình phê duyệt.',
     MATCH_REFEREE_NOT_ASSIGNED: 'Bạn không được phân công làm trọng tài cho giải đấu này.',
     MATCH_TEAMS_NOT_JOINED: 'Cả hai đội phải vào phòng thi đấu trước khi trận đấu bắt đầu (hoặc dùng Bắt đầu cưỡng chế).',

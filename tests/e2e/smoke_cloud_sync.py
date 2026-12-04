@@ -198,6 +198,7 @@ def main():
     lobs, _ = login(a.local, users["obs"]["userName"], pw)
     lineup = lambda key: [{"position": positions[i], "playerId": players[key][i]} for i in range(5)]
     lref.post(f"/api/matches/{mid}/prepare", {"teamASide": "Blue", "teamALineup": lineup("teama"), "teamBLineup": lineup("teamb")}, expect=204)
+    lref.post(f"/api/matches/{mid}/ready", expect=204)  # Prepared → Waiting for teams (ADR-049)
     lref.post(f"/api/matches/{mid}/start", {"force": True, "reason": "Sync test"}, expect=204)
     live = lref.get(f"/api/matches/{mid}/live")
     attempt_id = live["currentAttemptId"]

@@ -75,6 +75,7 @@ def main():
 
     print("Start: game 1 sides in the start notification")
     ref.post(f"/api/matches/{mid}/prepare", {"teamASide": "Blue", "teamALineup": lineup("teama"), "teamBLineup": lineup("teamb")}, expect=204)
+    ref.post(f"/api/matches/{mid}/ready", expect=204)  # Prepared → Waiting for teams (ADR-049)
     ref.post(f"/api/matches/{mid}/start", {"force": True, "reason": R}, expect=204)
     started = [n for n in obs_items() if n["messageKey"] == "notifications.match.started"]
     check(len(started) == 1 and started[0]["parameters"]["blueTeamName"] == short["teama"] and started[0]["parameters"]["redTeamName"] == short["teamb"],

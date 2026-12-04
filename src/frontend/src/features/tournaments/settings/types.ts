@@ -94,6 +94,8 @@ export interface MatchSettings {
   overridePasswordConfirmation: boolean;
   /** Teams re-enter their password to Confirm side / lineup between games (§25.1). */
   teamConfirmationPassword: boolean;
+  /** Both teams sign the camp selection of every game (ADR-049). */
+  campSignatureRequired: boolean;
   globalBanPickEnabled: boolean;
   draftValidationMode: DraftValidationMode;
   draftSequence: DraftStep[];
@@ -119,6 +121,7 @@ export interface SettingsOverride {
   overrideConfirmationTimeLimitSeconds?: number | null;
   overridePasswordConfirmation?: boolean | null;
   teamConfirmationPassword?: boolean | null;
+  campSignatureRequired?: boolean | null;
   globalBanPickEnabled?: boolean | null;
   draftValidationMode?: DraftValidationMode | null;
   draftSequence?: DraftStep[] | null;
@@ -155,6 +158,7 @@ export const TECHNICAL_DEFAULT: MatchSettings = {
   overrideConfirmationTimeLimitSeconds: 60,
   overridePasswordConfirmation: true,
   teamConfirmationPassword: true,
+  campSignatureRequired: false,
   globalBanPickEnabled: false,
   draftValidationMode: 'Strict',
   draftSequence: STANDARD_SEQUENCE,

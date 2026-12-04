@@ -26,7 +26,11 @@ public sealed class MatchesController(
 
     /// <summary>The active match for the caller (auto-join after login, §17.1).</summary>
     [HttpGet("current")]
-    public async Task<object> Current(CancellationToken ct) => new { matchId = await live.CurrentMatchIdAsync(ct) };
+    public async Task<object> Current(CancellationToken ct)
+    {
+        var (current, played) = await live.CurrentMatchAsync(ct);
+        return new { matchId = current, liveMatchId = played };
+    }
 
     [HttpGet("{id:guid}")]
     public Task<MatchSummaryDto> Get(Guid id, CancellationToken ct) => schedule.GetAsync(id, ct);
@@ -80,6 +84,11 @@ public sealed class MatchesController(
     [HttpPost("{id:guid}/prepare")]
     [RequirePermission(Permissions.MatchesOperate)]
     public async Task<IActionResult> Prepare(Guid id, [FromBody] PrepareMatchRequest r, CancellationToken ct) { await operations.PrepareAsync(id, r, ct); return NoContent(); }
+
+    /// <summary>Prepared → Waiting for teams (takes the single-active lock, ADR-049).</summary>
+    [HttpPost("{id:guid}/ready")]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public async Task<IActionResult> Ready(Guid id, CancellationToken ct) { await operations.ReadyToStartAsync(id, ct); return NoContent(); }
 
     [HttpPost("{id:guid}/start")]
     [RequirePermission(Permissions.MatchesOperate)]
@@ -151,8 +160,26 @@ public sealed class MatchesController(
 }
 
 [Route("api/games")]
-public sealed class GamesController(MatchOperationsService operations) : AmosControllerBase
+public sealed class GamesController(MatchOperationsService operations, CampSignatureService signatures) : AmosControllerBase
 {
+    /// <summary>Referee desk: a team signs its camp (side) selection of a game not played yet (Game 1 after Prepare, ADR-049).</summary>
+    [HttpPut("{id:guid}/camp-signatures/{teamId:guid}")]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public async Task<IActionResult> Sign(Guid id, Guid teamId, [FromBody] CampSignatureRequest r, CancellationToken ct)
+    {
+        await signatures.RecordByRefereeAsync(id, teamId, r, ct);
+        return NoContent();
+    }
+
+    /// <summary>The signature PNG (Referees of the match, or the signing team while the match is open).</summary>
+    [HttpGet("{id:guid}/camp-signatures/{teamId:guid}")]
+    public async Task<IActionResult> Signature(Guid id, Guid teamId, CancellationToken ct)
+    {
+        var (stream, contentType) = await signatures.OpenAsync(id, teamId, ct);
+        Response.Headers.CacheControl = "private, no-store";
+        return File(stream, contentType);
+    }
+
     [HttpPost("{id:guid}/end")]
     [RequirePermission(Permissions.MatchesOperate)]
     public async Task<IActionResult> End(Guid id, [FromBody] EndGameRequest r, CancellationToken ct) { await operations.EndGameAsync(id, r, ct); return NoContent(); }

@@ -196,6 +196,16 @@ export function MatchSettingsEditor({ value, effective, onChange, readOnly, mode
           />,
         )}
         {row(
+          'campSignatureRequired',
+          onOff(base.campSignatureRequired),
+          <BoolSelect
+            label={t('tournaments.settings.fields.campSignatureRequired')}
+            value={merged.campSignatureRequired}
+            disabled={disabled}
+            onChange={(v) => patch({ campSignatureRequired: v })}
+          />,
+        )}
+        {row(
           'overridePasswordConfirmation',
           onOff(base.overridePasswordConfirmation),
           <BoolSelect
@@ -373,6 +383,7 @@ export function MatchSettingsSummary({ settings, heroNames }: { settings: MatchS
     ['confirmationTimeLimitSeconds', seconds(settings.confirmationTimeLimitSeconds)],
     ['overrideConfirmationTimeLimitSeconds', seconds(settings.overrideConfirmationTimeLimitSeconds)],
     ['teamConfirmationPassword', onOff(settings.teamConfirmationPassword)],
+    ['campSignatureRequired', onOff(settings.campSignatureRequired)],
     ['overridePasswordConfirmation', onOff(settings.overridePasswordConfirmation)],
     ['globalBanPickEnabled', onOff(settings.globalBanPickEnabled)],
     ['draftValidationMode', t(`tournaments.settings.enums.validationMode.${settings.draftValidationMode}`)],
