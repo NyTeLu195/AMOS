@@ -66,7 +66,7 @@ export default function DesktopPage() {
   // is signed in, and through the poll otherwise (the app runs each command id once).
   useEffect(() => {
     if (!a?.valid) return;
-    sendPolicy({ enforceLock: a.enforceLock, lockAfterSeconds: a.lockAfterSeconds });
+    sendPolicy({ enforceLock: a.enforceLock, lockAfterSeconds: a.lockAfterSeconds, recordScreen: a.recordScreen ?? true });
     if (a.command) sendCommand(a.command);
   }, [a]);
   useRealtimeEvent('desktop.command', (data) => {

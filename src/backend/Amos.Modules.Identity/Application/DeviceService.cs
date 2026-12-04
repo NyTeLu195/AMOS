@@ -30,7 +30,8 @@ public sealed record DeviceStatusResult(bool Valid, string? Status, string? Name
 /// </summary>
 public sealed record DeviceAssignmentResult(bool Valid, string? Status, string? Name, string? Code, string? Room,
     bool Assigned, Guid? UserId, string? DisplayName, DateTime? AssignedAt, bool PinConfigured,
-    bool EnforceLock = true, int LockAfterSeconds = DesktopSettings.DefaultLockAfterSeconds, DesktopCommandDto? Command = null);
+    bool EnforceLock = true, int LockAfterSeconds = DesktopSettings.DefaultLockAfterSeconds, DesktopCommandDto? Command = null,
+    bool RecordScreen = true);
 
 public sealed record DesktopPinStatus(bool Configured, DateTime? UpdatedAt, Guid? UpdatedBy);
 
@@ -153,7 +154,8 @@ public sealed class DeviceService(
         var pin = !string.IsNullOrEmpty(settings?.PinHash);
         var enforce = settings?.EnforceLock ?? true;
         var lockAfter = settings?.LockAfterSeconds ?? DesktopSettings.DefaultLockAfterSeconds;
-        if (device is null) return new DeviceAssignmentResult(false, null, null, null, null, false, null, null, null, pin, enforce, lockAfter);
+        var record = settings?.RecordScreen ?? true;
+        if (device is null) return new DeviceAssignmentResult(false, null, null, null, null, false, null, null, null, pin, enforce, lockAfter, RecordScreen: record);
         var now = clock.UtcNow;
         var active = device.Status == DeviceStatus.Active;
         var desktop = active && device.DeviceType == DeviceType.TeamDesktop;
@@ -163,13 +165,14 @@ public sealed class DeviceService(
         var assigned = user is not null && user.Status == UserStatus.Active;
         return new DeviceAssignmentResult(active, device.Status.ToString(), device.Name, device.Code, device.AssignedRoom,
             assigned, assigned ? user!.Id : null, assigned ? user!.DisplayName : null, assigned ? device.AssignedAt : null, pin,
-            enforce, lockAfter, desktop ? presence.PendingCommand(device.Id, now) : null);
+            enforce, lockAfter, desktop ? presence.PendingCommand(device.Id, now) : null, record);
     }
 
     public async Task<DesktopPolicyDto> GetPolicyAsync(CancellationToken ct)
     {
         var s = await db.Set<DesktopSettings>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == DesktopSettings.SingletonId, ct);
-        return new DesktopPolicyDto(s?.EnforceLock ?? true, s?.LockAfterSeconds ?? DesktopSettings.DefaultLockAfterSeconds, s?.PolicyUpdatedAt, s?.PolicyUpdatedBy);
+        return new DesktopPolicyDto(s?.EnforceLock ?? true, s?.LockAfterSeconds ?? DesktopSettings.DefaultLockAfterSeconds, s?.PolicyUpdatedAt, s?.PolicyUpdatedBy,
+            s?.RecordScreen ?? true);
     }
 
     public async Task<DesktopPolicyDto> SetPolicyAsync(SetDesktopPolicyRequest request, CancellationToken ct)
@@ -178,18 +181,19 @@ public sealed class DeviceService(
             throw new ValidationException(IdentityErrors.DesktopLockDelayInvalid, new Dictionary<string, object?> { ["max"] = DesktopSettings.MaxLockAfterSeconds });
         var s = await db.Set<DesktopSettings>().FirstOrDefaultAsync(x => x.Id == DesktopSettings.SingletonId, ct);
         if (s is null) db.Set<DesktopSettings>().Add(s = new DesktopSettings());
-        var old = new { s.EnforceLock, s.LockAfterSeconds };
-        if (old.EnforceLock != request.EnforceLock || old.LockAfterSeconds != request.LockAfterSeconds)
+        var old = new { s.EnforceLock, s.LockAfterSeconds, s.RecordScreen };
+        if (old.EnforceLock != request.EnforceLock || old.LockAfterSeconds != request.LockAfterSeconds || old.RecordScreen != request.RecordScreen)
         {
             s.EnforceLock = request.EnforceLock;
             s.LockAfterSeconds = request.LockAfterSeconds;
+            s.RecordScreen = request.RecordScreen;
             s.PolicyUpdatedAt = clock.UtcNow;
             s.PolicyUpdatedBy = currentUser.UserId;
             audit.Log(AuditActions.ConfigurationChanged, nameof(DesktopSettings), DesktopSettings.SingletonId.ToString(),
-                old, new { s.EnforceLock, s.LockAfterSeconds });
+                old, new { s.EnforceLock, s.LockAfterSeconds, s.RecordScreen });
             await db.SaveChangesAsync(ct);
         }
-        return new DesktopPolicyDto(s.EnforceLock, s.LockAfterSeconds, s.PolicyUpdatedAt, s.PolicyUpdatedBy);
+        return new DesktopPolicyDto(s.EnforceLock, s.LockAfterSeconds, s.PolicyUpdatedAt, s.PolicyUpdatedBy, s.RecordScreen);
     }
 
     public async Task SendCommandAsync(Guid deviceId, string action, CancellationToken ct)

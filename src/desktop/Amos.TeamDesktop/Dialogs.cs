@@ -133,25 +133,35 @@ internal sealed class PinDialog : DialogBase
     }
 }
 
-/// <summary>Account with the Manage devices permission, used once to register the machine.</summary>
+/// <summary>
+/// AMOS account sign-in: once to register the machine (Manage devices), and to open the screen recordings (referee or
+/// above). The account is never stored.
+/// </summary>
 internal sealed class LoginDialog : DialogBase
 {
     public TextBox UserName { get; } = new();
     public TextBox Password { get; } = new() { UseSystemPasswordChar = true };
     private readonly Func<string, string, Task<string?>> _submit;
 
-    public LoginDialog(Func<string, string, Task<string?>> submit) : base("Đăng ký máy với máy chủ AMOS")
+    public LoginDialog(Func<string, string, Task<string?>> submit)
+        : this("Đăng ký máy với máy chủ AMOS",
+            "Đăng nhập bằng tài khoản có quyền Quản lý thiết bị (Trọng tài trưởng / Quản trị). Tài khoản chỉ dùng để đăng ký máy, không lưu lại.",
+            "Đăng ký", submit)
+    {
+    }
+
+    public LoginDialog(string title, string description, string okText, Func<string, string, Task<string?>> submit) : base(title)
     {
         _submit = submit;
         AddFullRow(new Label
         {
-            Text = "Đăng nhập bằng tài khoản có quyền Quản lý thiết bị (Trọng tài trưởng / Quản trị). Tài khoản chỉ dùng để đăng ký máy, không lưu lại.",
+            Text = description,
             AutoSize = true, MaximumSize = new Size(420, 0), Margin = new Padding(0, 0, 0, 8),
         });
         AddRow("Tài khoản", UserName);
         AddRow("Mật khẩu", Password);
         AddButtons();
-        Ok.Text = "Đăng ký";
+        Ok.Text = okText;
         Ok.Click += async (_, _) =>
         {
             Ok.Enabled = false;

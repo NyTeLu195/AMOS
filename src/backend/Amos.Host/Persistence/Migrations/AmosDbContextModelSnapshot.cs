@@ -1507,6 +1507,11 @@ namespace Amos.Host.Persistence.Migrations
                     b.Property<Guid?>("PolicyUpdatedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("RecordScreen")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.HasKey("Id");
 
                     b.ToTable("DesktopSettings", "iam");

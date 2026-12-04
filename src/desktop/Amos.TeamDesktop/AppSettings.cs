@@ -24,6 +24,12 @@ internal sealed class AppSettings
     /// <summary>Last reminder / lock policy of the server (kept so it applies before the page has loaded).</summary>
     public bool EnforceLock { get; set; } = true;
     public int LockAfterSeconds { get; set; } = 60;
+    /// <summary>Server policy: record the screen while the team confirms / answers a proposal (ADR-050).</summary>
+    public bool RecordScreen { get; set; } = true;
+    /// <summary>Recordings older than this are removed (days).</summary>
+    public int RecordingRetentionDays { get; set; } = 30;
+    /// <summary>Above this size the oldest recordings are removed (GB).</summary>
+    public double RecordingMaxGb { get; set; } = 20;
 
     /// <summary>
     /// Optional profile (environment variable AMOS_TEAMDESKTOP_PROFILE): separate settings and instance, so a second copy

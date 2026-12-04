@@ -111,6 +111,12 @@ public sealed class DesktopSettings
     /// <summary>Reminder period before the lock (0 = lock at once).</summary>
     public int LockAfterSeconds { get; set; } = DefaultLockAfterSeconds;
 
+    /// <summary>
+    /// True: the app records the whole screen while the team confirms its side / lineup or answers a referee proposal;
+    /// the videos stay on the strategy-room machine (ADR-050).
+    /// </summary>
+    public bool RecordScreen { get; set; } = true;
+
     public DateTime? PolicyUpdatedAt { get; set; }
     public Guid? PolicyUpdatedBy { get; set; }
 

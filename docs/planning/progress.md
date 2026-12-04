@@ -1,5 +1,20 @@
 # PROGRESS
 
+## 2026-12-04 – Ghi màn hình máy phòng chiến thuật khi đội xác nhận (ADR-050)
+
+- **AMOS Team Desktop** quay toàn bộ màn hình chính từ lúc đội phải xác nhận bên sân / đội hình hoặc trả lời đề xuất của
+  trọng tài đến 8 giây sau khi xong (thông báo chỉ cần "Đã đọc" không quay). Đội thấy "● Đang ghi màn hình" trên dải nhắc.
+- Ít tài nguyên: chỉ nhận khung khi màn hình đổi (DXGI; GDI khi Windows không cho), tối đa 15 khung/giây, 1 khung/giây khi
+  đứng yên; app tự đổi màu sang NV12, nén H.264 bằng bộ nén phần cứng (NVENC / Quick Sync / AMF nếu có). Đo trên máy dev
+  (1080p, GDI, NVENC): ~1,8% CPU khi màn hình đổi liên tục, ~4 MB/phút; màn hình đứng yên ~0,5 MB/phút.
+- MP4 phân mảnh: tắt app giữa chừng vẫn xem được phần đã ghi (đã thử). Mỗi khung có con trỏ chuột và nhãn máy · trận · ván ·
+  đội · giờ; file JSON kèm theo (trận, ván, đội, lý do, thời lượng, SHA-256).
+- Lưu `%ProgramData%\AMOS\TeamDesktop\Recordings`, tự xoá sau 30 ngày / quá 20 GB. Không gửi lên server.
+- Xem: khay hệ thống → **Xem bản ghi màn hình…** → đăng nhập tài khoản Trọng tài trở lên → danh sách (trận, ván, đội, nội
+  dung, thời lượng); mở bằng trình phát của Windows, cảnh báo nếu file bị sửa sau khi ghi.
+- Bật / tắt chung: Thiết bị → Nhắc và khóa máy phòng chiến thuật → "Ghi màn hình khi đội xác nhận" (mặc định bật; migration
+  `DesktopRecordScreen`). Tự kiểm tra bộ ghi trên máy: `AmosTeamDesktop.exe --record-test 20 C:\temp\test.mp4`.
+
 ## 2026-12-04 – Chuẩn bị trận khi trận khác đang đấu; ký chọn sân trên biên bản
 
 - **Luồng trận mới:** Chuẩn bị trận → **Đã chuẩn bị** (nhiều trận cùng lúc; 2 đội vào phòng ngay; ký ván 1 tại bàn

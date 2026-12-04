@@ -4,11 +4,14 @@
  *
  *   page → app  { type: 'credential.request' }                     ask for the machine credential (kept in memory only)
  *   app → page  { type: 'credential', deviceId, deviceSecret, machineName }
- *   page → app  { type: 'attention', required, reasons, since, deadline }
+ *   page → app  { type: 'attention', required, reasons, since, deadline, context }
  *                                                                   the team must act: the app brings the window up and
  *                                                                   reminds, then locks (policy); since / deadline: local
- *                                                                   epoch ms of the task start / time limit (or null)
- *   page → app  { type: 'policy', enforceLock, lockAfterSeconds }   reminder / lock policy (server setting)
+ *                                                                   epoch ms of the task start / time limit (or null);
+ *                                                                   context: match code, game number, team (recording
+ *                                                                   name and label, ADR-050)
+ *   page → app  { type: 'policy', enforceLock, lockAfterSeconds, recordScreen }
+ *                                                                   reminder / lock / screen recording policy (server setting)
  *   page → app  { type: 'command', id, action }                     referee desk: 'release' (unlock) / 'hide' (unlock + hide)
  *   page → app  { type: 'state', team, machine }                    tray tooltip (who is signed in on the machine)
  *   page → app  { type: 'window.request' }                          ask for the current window state
@@ -75,6 +78,13 @@ export function requestCredential(timeoutMs = 5_000): Promise<DesktopCredential 
   });
 }
 
+/** Match / game / team of the current tasks: names the app's screen recordings (ADR-050). */
+export interface AttentionContext {
+  matchCode: string | null;
+  gameNumber: number | null;
+  team: string | null;
+}
+
 /** When the current tasks started and must be done by (local epoch ms, this machine's clock); null when unknown. */
 export interface AttentionTiming {
   since: number | null;
@@ -87,23 +97,35 @@ let lastAttention = '';
  * Tells the app whether the team must act now (window up, reminder, then lock per policy) or the machine can be used
  * freely again.
  */
-export function setAttention(required: boolean, reasons: readonly AttentionReason[] = [], timing: AttentionTiming = { since: null, deadline: null }): void {
+export function setAttention(
+  required: boolean,
+  reasons: readonly AttentionReason[] = [],
+  timing: AttentionTiming = { since: null, deadline: null },
+  context: AttentionContext | null = null,
+): void {
   if (!isDesktopHost()) return;
-  const key = required ? `${reasons.join(',') || 'required'}|${timing.since ?? ''}|${timing.deadline ?? ''}` : '';
+  const key = required ? `${reasons.join(',') || 'required'}|${timing.since ?? ''}|${timing.deadline ?? ''}|${JSON.stringify(context)}` : '';
   if (key === lastAttention) return;
   lastAttention = key;
-  post({ type: 'attention', required, reasons, since: required ? timing.since : null, deadline: required ? timing.deadline : null });
+  post({
+    type: 'attention',
+    required,
+    reasons,
+    since: required ? timing.since : null,
+    deadline: required ? timing.deadline : null,
+    context: required ? context : null,
+  });
 }
 
 let lastPolicy = '';
 
-/** Reminder / lock policy of the strategy-room apps (server setting, from the assignment poll). */
-export function sendPolicy(policy: { enforceLock: boolean; lockAfterSeconds: number }): void {
+/** Reminder / lock / screen recording policy of the strategy-room apps (server setting, from the assignment poll). */
+export function sendPolicy(policy: { enforceLock: boolean; lockAfterSeconds: number; recordScreen: boolean }): void {
   if (!isDesktopHost()) return;
-  const key = `${policy.enforceLock}|${policy.lockAfterSeconds}`;
+  const key = `${policy.enforceLock}|${policy.lockAfterSeconds}|${policy.recordScreen}`;
   if (key === lastPolicy) return;
   lastPolicy = key;
-  post({ type: 'policy', enforceLock: policy.enforceLock, lockAfterSeconds: policy.lockAfterSeconds });
+  post({ type: 'policy', enforceLock: policy.enforceLock, lockAfterSeconds: policy.lockAfterSeconds, recordScreen: policy.recordScreen });
 }
 
 const sentCommands = new Set<string>();

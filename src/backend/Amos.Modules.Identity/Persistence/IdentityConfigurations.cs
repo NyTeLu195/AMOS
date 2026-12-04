@@ -77,6 +77,7 @@ internal sealed class DesktopSettingsConfiguration : IEntityTypeConfiguration<De
         // Defaults fill the existing row. Sentinel = the default itself, so an explicit false / 0 is still written on insert.
         b.Property(x => x.EnforceLock).HasDefaultValue(true).HasSentinel(true);
         b.Property(x => x.LockAfterSeconds).HasDefaultValue(DesktopSettings.DefaultLockAfterSeconds).HasSentinel(DesktopSettings.DefaultLockAfterSeconds);
+        b.Property(x => x.RecordScreen).HasDefaultValue(true).HasSentinel(true);
     }
 }
 

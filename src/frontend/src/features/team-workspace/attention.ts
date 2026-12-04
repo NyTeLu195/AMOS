@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { currentGame, toUtcMs, type Guid, type LiveSnapshot, type TimerView } from '@/features/matches';
 import { useNotifications } from '@/features/notifications';
-import { setAttention, type AttentionReason, type AttentionTiming } from '@/lib/desktop/host';
+import { setAttention, type AttentionContext, type AttentionReason, type AttentionTiming } from '@/lib/desktop/host';
 import { serverOffsetMs } from '@/lib/time/serverClock';
 
 export interface TeamAttention {
@@ -9,6 +9,8 @@ export interface TeamAttention {
   /** Server time (ms) the oldest pending task started, and the earliest time limit; null when unknown. */
   since: number | null;
   deadline: number | null;
+  /** Match / game / team (names the app's screen recordings). */
+  context: AttentionContext;
 }
 
 /** Start / time limit of a server timer (server clock, ms). */
@@ -44,14 +46,17 @@ export function useTeamAttention(snapshot: LiveSnapshot, teamId: Guid, canAct: b
   const deadline = ends.length > 0 ? Math.min(...ends) : null;
   const override = overrides.length > 0;
   const notice = notices.length > 0;
+  const matchCode = match.code;
+  const gameNumber = game?.gameNumber ?? null;
+  const team = teamId === match.teamAId ? match.teamAName : teamId === match.teamBId ? match.teamBName : null;
 
   return useMemo(() => {
     const reasons: AttentionReason[] = [];
     if (confirmation) reasons.push('confirmation');
     if (override) reasons.push('override');
     if (notice) reasons.push('notice');
-    return { reasons, since, deadline };
-  }, [confirmation, override, notice, since, deadline]);
+    return { reasons, since, deadline, context: { matchCode, gameNumber, team } };
+  }, [confirmation, override, notice, since, deadline, matchCode, gameNumber, team]);
 }
 
 /** Server time (ms) → this machine's clock, which the app compares with. */
@@ -61,11 +66,11 @@ const toLocal = (serverMs: number | null): number | null => (serverMs === null ?
  * Strategy-room app (ADR-047): the window comes up and reminds the team while it must act, then locks per the server
  * policy; released as soon as it is done.
  */
-export function useDesktopAttention({ reasons, since, deadline }: TeamAttention): void {
-  const key = `${reasons.join(',')}|${since ?? ''}|${deadline ?? ''}`;
+export function useDesktopAttention({ reasons, since, deadline, context }: TeamAttention): void {
+  const key = `${reasons.join(',')}|${since ?? ''}|${deadline ?? ''}|${JSON.stringify(context)}`;
   useEffect(() => {
     const timing: AttentionTiming = { since: toLocal(since), deadline: toLocal(deadline) };
-    setAttention(reasons.length > 0, reasons, timing);
+    setAttention(reasons.length > 0, reasons, timing, context);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   useEffect(() => () => setAttention(false), []);

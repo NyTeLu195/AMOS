@@ -10,7 +10,8 @@ namespace Amos.TeamDesktop;
 /// (confirmation, override answer, mandatory notice) the window comes up with a reminder banner; the team can still
 /// minimize or hide it. With the server policy "enforce", once the reminder period is over the machine locks: full screen,
 /// on top of every window, escape keys blocked, until the team is done (or the referee desk / PIN releases it). Closing
-/// the window only hides it (the app keeps running in the tray).
+/// the window only hides it (the app keeps running in the tray). While the team confirms / answers a referee proposal the
+/// whole screen is recorded on this machine (<see cref="RecordingManager"/>, ADR-050).
 /// </summary>
 internal sealed class MainForm : Form
 {
@@ -40,6 +41,7 @@ internal sealed class MainForm : Form
     private readonly KeyboardLock _keys = new();
     private readonly List<Form> _shields = [];
     private readonly Queue<string> _commandIds = new();
+    private readonly RecordingManager _recording;
 
     private bool _ready;
     private bool _exiting;
@@ -73,6 +75,7 @@ internal sealed class MainForm : Form
     public MainForm(AppSettings settings)
     {
         _settings = settings;
+        _recording = new RecordingManager(settings);
         Text = "AMOS Team Desktop";
         Icon = AppIcon.Create();
         StartPosition = FormStartPosition.CenterScreen;
@@ -135,7 +138,7 @@ internal sealed class MainForm : Form
     public void Reload()
     {
         if (!_ready) return;
-        ApplyAttention(false, [], null, null);
+        ApplyAttention(false, [], null, null, null);
         var server = _settings.ServerUri;
         if (server is null)
         {
@@ -199,17 +202,24 @@ internal sealed class MainForm : Form
                     : [];
                 var since = EpochMs(msg, "since");
                 var deadline = EpochMs(msg, "deadline");
+                var context = msg.TryGetProperty("context", out var cx) && cx.ValueKind == JsonValueKind.Object
+                    ? new RecordingContext(Str(cx, "tournament"), Str(cx, "matchCode"),
+                        cx.TryGetProperty("gameNumber", out var gn) && gn.TryGetInt32(out var gameNumber) ? gameNumber : null, Str(cx, "team"))
+                    : null;
                 Log.Write(required ? $"Attention required: {string.Join(",", reasons)} (since {since:HH:mm:ss}, deadline {deadline:HH:mm:ss})" : "Attention cleared");
-                ApplyAttention(required, reasons, since, deadline);
+                ApplyAttention(required, reasons, since, deadline, context);
                 break;
             case "policy":
                 var enforce = !msg.TryGetProperty("enforceLock", out var en) || en.ValueKind != JsonValueKind.False;
                 var after = msg.TryGetProperty("lockAfterSeconds", out var la) && la.TryGetInt32(out var sec) ? Math.Clamp(sec, 0, 3600) : 60;
-                if (enforce != _settings.EnforceLock || after != _settings.LockAfterSeconds)
+                var record = !msg.TryGetProperty("recordScreen", out var rsc) || rsc.ValueKind != JsonValueKind.False;
+                if (enforce != _settings.EnforceLock || after != _settings.LockAfterSeconds || record != _settings.RecordScreen)
                 {
-                    Log.Write($"Policy: enforce {enforce}, lock after {after}s");
+                    Log.Write($"Policy: enforce {enforce}, lock after {after}s, record screen {record}");
                     _settings.EnforceLock = enforce;
                     _settings.LockAfterSeconds = after;
+                    _settings.RecordScreen = record;
+                    _recording.Update(_attention, _reasons, null);
                     try
                     {
                         _settings.Save();
@@ -246,13 +256,17 @@ internal sealed class MainForm : Form
 
     // ------------------------------------------------------------------ reminder and lock
 
+    private static string? Str(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(v.GetString()) ? v.GetString() : null;
+
     private static DateTime? EpochMs(JsonElement msg, string name) =>
         msg.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out var ms) && ms > 0
             ? DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime
             : null;
 
-    private void ApplyAttention(bool required, string[] reasons, DateTime? since, DateTime? deadline)
+    private void ApplyAttention(bool required, string[] reasons, DateTime? since, DateTime? deadline, RecordingContext? context)
     {
+        _recording.Update(required, reasons, context);
         if (!required)
         {
             var had = _attention;
@@ -335,13 +349,21 @@ internal sealed class MainForm : Form
     private void Evaluate()
     {
         if (_exiting) return;
+        _recording.Tick();
         var now = DateTime.UtcNow;
         if (LockAt is { } at && now >= at) Lock();
         else Unlock();
 
         if (_attention)
         {
-            _bannerText.Text = BannerText(now);
+            var text = BannerText(now);
+            if (_recording.IsRecording)
+            {
+                // The team sees that its screen is being recorded.
+                var lines = text.Split('\n');
+                text = $"● Đang ghi màn hình · {lines[0]}\n● Screen recording · {lines[^1]}";
+            }
+            _bannerText.Text = text;
             _banner.BackColor = _locked ? LockColor : RemindColor;
             _bannerText.ForeColor = _locked ? Color.White : Color.FromArgb(28, 35, 51);
             _banner.Visible = true;
@@ -504,6 +526,7 @@ internal sealed class MainForm : Form
             return;
         }
         _keys.Dispose();
+        _recording.Shutdown();
         base.OnFormClosing(e);
     }
 

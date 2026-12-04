@@ -269,6 +269,15 @@ trọng tài → Danh sách trận) và Chuẩn bị trận. Ở thẻ "Ký ch�
 - Sau trận, Biên bản trận đấu: ô "Sign for Camp Selection" của từng ván có chữ ký đúng đội (In và Tải PDF đều có);
   ván do trọng tài xác nhận hộ / hết giờ ghi "(Referee)" / "(Time out)".
 
+**UAT-22d – Ghi màn hình máy phòng chiến thuật (ADR-050)**: trên máy phòng chiến thuật có app AMOS Team Desktop bản mới,
+cho đội xác nhận bên sân / đội hình một ván (và trả lời một đề xuất điều chỉnh của trọng tài).
+- Mong đợi: khi đội phải xác nhận, dải nhắc có "● Đang ghi màn hình"; khoảng 8 giây sau khi đội xác nhận thì dừng ghi.
+- Chuột phải biểu tượng AMOS ở khay hệ thống → "Xem bản ghi màn hình…": tài khoản Đội / OBS bị từ chối; tài khoản Trọng
+  tài đăng nhập được, danh sách có bản ghi đúng trận / ván / đội / nội dung; "Xem" mở video toàn màn hình (có con trỏ chuột
+  và nhãn máy · trận · ván · đội · giờ ở góc dưới phải).
+- Tắt "Ghi màn hình khi đội xác nhận" (Thiết bị): lần xác nhận sau không ghi. Bật lại để tiếp tục.
+- Theo dõi Task Manager trong lúc ghi: CPU của AmosTeamDesktop thấp (vài %).
+
 ## 4. Mẫu ghi lỗi
 
 | Trường | Nội dung |

@@ -22,6 +22,27 @@ stays) and **Ẩn cửa sổ** (unlock and hide to the tray). Commands reach the
 is signed in, otherwise with the next poll (≤ 3 s). When the task is done the window goes back to where it was (tray,
 minimized).
 
+## Screen recording (ADR-050)
+
+While the team must confirm side / lineup or answer a referee proposal, the app records the **whole primary screen**
+(not only its window) until 8 s after the team is done; a new task within those seconds continues the same file, a file
+never exceeds 15 min (the recording goes on in a new part). Mandatory notices alone are not recorded. The team sees
+"● Đang ghi màn hình" in the banner.
+
+- Capture: DXGI Desktop Duplication (frames only when the screen changes), GDI when Windows refuses it (virtual displays,
+  some dual-GPU machines). At most 15 frames/s, 1 frame/s while the screen is still. The app converts to NV12 itself and
+  Media Foundation encodes H.264 (hardware encoder when the GPU has one) into a fragmented MP4: a crash or power cut keeps
+  what was written. Mouse pointer and a label (machine · match · game · team · time) are drawn into each frame.
+- Files: `%ProgramData%\AMOS\TeamDesktop\Recordings\<date>\*.mp4`, each with a `.json` description (match, game, team,
+  reasons, duration, SHA-256). Removed after `RecordingRetentionDays` (30) or above `RecordingMaxGb` (20 GB), oldest
+  first (both in `settings.json`). Nothing is uploaded.
+- Viewing: tray menu → **Xem bản ghi màn hình…** → sign in with an AMOS account that is Referee, RefereeLead or Admin
+  (checked by the server, signed out at once, never stored; needs the server to be reachable). Videos open in the Windows
+  player; a changed file (SHA-256 mismatch) is reported first.
+- On / off for every machine: **Thiết bị → Nhắc và khóa máy phòng chiến thuật → Ghi màn hình khi đội xác nhận** (default on).
+- Self-test on a machine: `AmosTeamDesktop.exe --record-test 20 C:\temp\test.mp4` records 20 s and writes the result
+  (capture kind, frames, size) to `test.mp4.txt` and `app.log`.
+
 ## Build
 
 ```powershell
@@ -56,3 +77,5 @@ menu and send `app.log`.
 - Ctrl+Alt+Del and the Windows lock screen cannot be blocked by an app.
 - If "Mật khẩu khi đội xác nhận" is on, the team still types its password when confirming.
 - Offline, the PIN check falls back to the hash of the last PIN verified on that machine.
+- Screen recording cannot capture the secure desktop (UAC prompts, Ctrl+Alt+Del, lock screen): those moments are black.
+- Recordings stay on the machine: a Windows administrator of the machine can delete them (a changed file is detected).

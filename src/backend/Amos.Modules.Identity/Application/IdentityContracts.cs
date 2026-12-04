@@ -50,11 +50,12 @@ public sealed record StrategyRoomDevice(Guid Id, string Code, string Name, strin
 
 /// <summary>
 /// How the strategy-room apps make the team act (ADR-047), the same for every machine: the window comes up and reminds
-/// the team; with <c>EnforceLock</c>, after <c>LockAfterSeconds</c> the machine locks until the team is done.
+/// the team; with <c>EnforceLock</c>, after <c>LockAfterSeconds</c> the machine locks until the team is done. With
+/// <c>RecordScreen</c> the screen is recorded on the machine while the team confirms / answers (ADR-050).
 /// </summary>
-public sealed record DesktopPolicyDto(bool EnforceLock, int LockAfterSeconds, DateTime? UpdatedAt, Guid? UpdatedBy);
+public sealed record DesktopPolicyDto(bool EnforceLock, int LockAfterSeconds, DateTime? UpdatedAt, Guid? UpdatedBy, bool RecordScreen = true);
 
-public sealed record SetDesktopPolicyRequest(bool EnforceLock, int LockAfterSeconds);
+public sealed record SetDesktopPolicyRequest(bool EnforceLock, int LockAfterSeconds, bool RecordScreen = true);
 
 /// <summary>Strategy-room machines (AMOS Team Desktop): which account each one signs in as, per match (ADR-047).</summary>
 public interface IStrategyRoomDevices

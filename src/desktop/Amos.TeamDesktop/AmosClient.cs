@@ -20,6 +20,9 @@ internal sealed record RegisteredDevice(string Id, string Code, string Secret);
 
 internal enum PinCheck { Ok, Wrong, Offline, DeviceInvalid }
 
+/// <summary>Signed-in account: access token (to sign out right after) and roles.</summary>
+internal sealed record SignedInUser(string AccessToken, string UserName, string DisplayName, IReadOnlyList<string> Roles);
+
 /// <summary>The few AMOS endpoints the app calls itself; everything else happens in the web page.</summary>
 internal sealed class AmosClient : IDisposable
 {
@@ -42,11 +45,21 @@ internal sealed class AmosClient : IDisposable
         return await SendAsync<DeviceAssignment>(req, ct);
     }
 
-    public async Task<string> LoginAsync(string userName, string password, CancellationToken ct = default)
+    public async Task<string> LoginAsync(string userName, string password, CancellationToken ct = default) =>
+        (await SignInAsync(userName, password, ct)).AccessToken;
+
+    /// <summary>Password sign-in (no device credential: the account's own device policy applies).</summary>
+    public async Task<SignedInUser> SignInAsync(string userName, string password, CancellationToken ct = default)
     {
         using var req = new HttpRequestMessage(HttpMethod.Post, "api/auth/login") { Content = JsonContent.Create(new { userName, password }) };
         var result = await SendAsync<JsonElement>(req, ct);
-        return result.GetProperty("accessToken").GetString() ?? throw new AmosApiException(null, "No access token");
+        var token = result.GetProperty("accessToken").GetString() ?? throw new AmosApiException(null, "No access token");
+        var user = result.TryGetProperty("user", out var u) ? u : default;
+        string? Text(string name) => user.ValueKind == JsonValueKind.Object && user.TryGetProperty(name, out var v) ? v.GetString() : null;
+        var roles = user.ValueKind == JsonValueKind.Object && user.TryGetProperty("roles", out var r) && r.ValueKind == JsonValueKind.Array
+            ? r.EnumerateArray().Select(x => x.GetString() ?? "").ToArray()
+            : [];
+        return new SignedInUser(token, Text("userName") ?? userName, Text("displayName") ?? userName, roles);
     }
 
     public async Task LogoutAsync(string accessToken)

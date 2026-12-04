@@ -196,6 +196,8 @@ export interface DeviceAssignmentResult {
   /** Lock the machine once `lockAfterSeconds` have passed since the team got something to do (else only remind). */
   enforceLock: boolean;
   lockAfterSeconds: number;
+  /** Record the screen on the machine while the team confirms / answers a proposal (ADR-050). */
+  recordScreen: boolean;
   /** Last referee desk command (unlock / hide) for the app, handed out for a few seconds. */
   command: DesktopCommand | null;
 }
@@ -216,6 +218,8 @@ export type DesktopWindowState = 'locked' | 'reminding' | 'shown' | 'minimized' 
 export interface DesktopPolicy {
   enforceLock: boolean;
   lockAfterSeconds: number;
+  /** Screen recording of confirmations on the strategy-room machines (ADR-050). */
+  recordScreen: boolean;
   updatedAt: string | null;
   updatedBy: string | null;
 }
@@ -223,6 +227,7 @@ export interface DesktopPolicy {
 export interface SetDesktopPolicyRequest {
   enforceLock: boolean;
   lockAfterSeconds: number;
+  recordScreen: boolean;
 }
 
 /** GET /api/admin/devices/desktop-pin — shared referee PIN of the desktop app. */

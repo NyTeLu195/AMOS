@@ -1,8 +1,8 @@
 namespace Amos.TeamDesktop;
 
 /// <summary>
-/// Runs in the background (notification area). Menu: open AMOS, reload, settings (PIN), exit (PIN). First start without a
-/// server or registration opens the settings at once.
+/// Runs in the background (notification area). Menu: open AMOS, reload, screen recordings (AMOS account, referee or above),
+/// settings (PIN), exit (PIN). First start without a server or registration opens the settings at once.
 /// </summary>
 internal sealed class TrayContext : ApplicationContext
 {
@@ -26,6 +26,7 @@ internal sealed class TrayContext : ApplicationContext
         menu.Items.Add("Mở AMOS", null, (_, _) => _main.ShowFromTray());
         menu.Items.Add("Tải lại trang", null, (_, _) => _main.Reload());
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Xem bản ghi màn hình…", null, async (_, _) => await OpenRecordingsAsync());
         menu.Items.Add("Cài đặt…", null, async (_, _) => await OpenSettingsAsync());
         menu.Items.Add("Thoát", null, async (_, _) => await ExitAsync());
         _tray = new NotifyIcon { Icon = AppIcon.Small(), Text = "AMOS Team Desktop", ContextMenuStrip = menu, Visible = true };
@@ -115,6 +116,74 @@ internal sealed class TrayContext : ApplicationContext
             // Cache the PIN right away (works offline later) when the server has one.
             if (_settings.IsRegistered && _settings.ProtectedPinHash is null && await PinConfiguredAsync() == true)
                 await RequirePinAsync("Nhập PIN trọng tài một lần để máy dùng được PIN cả khi mất kết nối.");
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+    }
+
+    /// <summary>Roles that may watch the recordings of the strategy-room machine.</summary>
+    private static readonly string[] RecordingViewerRoles = ["Referee", "RefereeLead", "Admin"];
+
+    /// <summary>
+    /// Screen recordings of this machine (ADR-050): sign in with an AMOS account of a referee or above (checked by the
+    /// server, signed out at once, never stored), then the list opens.
+    /// </summary>
+    private async Task OpenRecordingsAsync()
+    {
+        if (_dialogOpen) return;
+        if (_settings.ServerUri is not { } server)
+        {
+            MessageBox.Show("Chưa cấu hình máy chủ AMOS: không đăng nhập được để xem bản ghi.", "AMOS Team Desktop", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        _dialogOpen = true;
+        try
+        {
+            string? viewer = null;
+            using (var login = new LoginDialog("Xem bản ghi màn hình",
+                       "Đăng nhập bằng tài khoản AMOS từ Trọng tài trở lên (Trọng tài, Trọng tài trưởng, Quản trị). Tài khoản không được lưu lại.",
+                       "Đăng nhập", async (user, password) =>
+                       {
+                           if (user.Length == 0 || password.Length == 0) return "Nhập tài khoản và mật khẩu.";
+                           using var client = new AmosClient(server);
+                           SignedInUser? signedIn = null;
+                           try
+                           {
+                               signedIn = await client.SignInAsync(user, password);
+                               if (!signedIn.Roles.Any(r => RecordingViewerRoles.Contains(r, StringComparer.OrdinalIgnoreCase)))
+                               {
+                                   Log.Write($"Recordings refused: {signedIn.UserName} ({string.Join(",", signedIn.Roles)})");
+                                   return "Tài khoản này không phải Trọng tài / Trọng tài trưởng / Quản trị.";
+                               }
+                               viewer = signedIn.DisplayName;
+                               Log.Write($"Recordings opened by {signedIn.UserName}");
+                               return null;
+                           }
+                           catch (AmosApiException e)
+                           {
+                               return e.Code switch
+                               {
+                                   "AUTH_INVALID_CREDENTIALS" => "Sai tài khoản hoặc mật khẩu.",
+                                   "AUTH_USER_DISABLED" => "Tài khoản đã bị khóa.",
+                                   "AUTH_DEVICE_REQUIRED" or "AUTH_DEVICE_ROLE_NOT_ALLOWED" =>
+                                       "Tài khoản này chỉ được đăng nhập từ máy đã đăng ký cho vai trò của nó (chính sách thiết bị).",
+                                   "RATE_LIMITED" => "Đăng nhập sai quá nhiều lần, thử lại sau một phút.",
+                                   _ when e.IsNetwork => $"Không kết nối được máy chủ AMOS (cần kết nối để kiểm tra tài khoản): {e.Message}",
+                                   _ => $"Không đăng nhập được: {e.Code ?? e.Message}",
+                               };
+                           }
+                           finally
+                           {
+                               if (signedIn is not null) await client.LogoutAsync(signedIn.AccessToken);
+                           }
+                       }))
+            {
+                if (login.ShowDialog() != DialogResult.OK || viewer is null) return;
+            }
+            using var form = new RecordingsForm(viewer);
+            form.ShowDialog();
         }
         finally
         {
