@@ -57,6 +57,33 @@
   border-color: var(--match-red-border);
 }
 
+/* Larger solid pill: the side where it must stand out (team confirmation, opponent information). */
+.side-badge--lg {
+  height: 26px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #fff;
+}
+
+.side-badge--lg::before {
+  width: 6px;
+  height: 6px;
+  opacity: 0.85;
+}
+
+.side-badge--lg.side-badge--blue {
+  background: var(--match-blue);
+  border-color: var(--match-blue);
+}
+
+.side-badge--lg.side-badge--red {
+  background: var(--match-red);
+  border-color: var(--match-red);
+}
+
 /* ------------------------------------------------------------------ Team logo */
 .team-logo {
   display: inline-flex;

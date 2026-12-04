@@ -6,7 +6,7 @@ import { CreateChangeRequestDialog } from '@/features/approvals';
 import { CreateIncidentDialog, CreatePenaltyDialog, RecordViolationDialog } from '@/features/discipline';
 import { useFormat } from '@/i18n/helpers';
 import { Permissions } from '@/lib/auth/permissions';
-import { useAcknowledgements, useNotificationText, type AcknowledgementStatusDto, type RecipientState } from '@/features/notifications';
+import { NotificationText, useAcknowledgements, type AcknowledgementStatusDto, type RecipientState } from '@/features/notifications';
 import { matchesApi, type Guid, type LiveSnapshot, type TeamViewRequest } from '@/features/matches';
 import { useRefereeCommand } from '../hooks';
 
@@ -109,7 +109,6 @@ export function AckMonitor({ matchId }: { matchId: Guid }) {
   const { t } = useTranslation();
   const { hasPermission } = useAuth();
   const fmt = useFormat();
-  const text = useNotificationText();
   const enabled = hasPermission(Permissions.NotificationsMonitor);
   const query = useAcknowledgements({ matchId, take: 30 }, { enabled, refetchInterval: 15_000 });
   const [showAll, setShowAll] = useState(false);
@@ -139,7 +138,9 @@ export function AckMonitor({ matchId }: { matchId: Guid }) {
                 {visible.map((n) => (
                   <li key={n.notificationId}>
                     <div className="row-between" style={{ gap: 6 }}>
-                      <span className="ref-ack__message">{text.text(n.messageKey, n.parameters)}</span>
+                      <span className="ref-ack__message">
+                        <NotificationText messageKey={n.messageKey} parameters={n.parameters} matchId={matchId} />
+                      </span>
                       {n.allAcknowledged ? <Icon name="check" size={14} /> : <Icon name="alert" size={14} />}
                     </div>
                     <div className="subtle">{fmt.dateTime(n.createdAt)}</div>

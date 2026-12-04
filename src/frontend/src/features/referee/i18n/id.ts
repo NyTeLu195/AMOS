@@ -246,7 +246,7 @@ export const id: RefereeMessages = {
       target: 'Tim yang diubah',
       side: 'Sisi tim ini',
       lineup: 'Susunan pemain',
-      nothingChanged: 'Ubah sisi atau susunan pemain.',
+      nothingChanged: 'Pilih sisi lain atau ubah susunan pemain.',
       submit: 'Kirim override',
       applyNow: 'Terapkan sekarang, tanpa persetujuan tim lawan',
       applyNowHint: 'Perubahan langsung berlaku saat dikirim; kedua tim dan OBS diberi tahu. Alasan disimpan di Audit Log.',

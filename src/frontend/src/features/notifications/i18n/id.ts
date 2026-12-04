@@ -98,7 +98,7 @@ export const id: NotificationsMessages = {
       sides: {
         chosen: 'Game {{gameNumber}}: {{teamName}} memilih {{side}}.',
         changed: 'Game {{gameNumber}}: {{teamName}} memilih {{side}}.',
-        refereeChanged: 'Game {{gameNumber}}: {{blueTeamName}} pindah ke {{side}} (penyesuaian wasit).',
+        refereeChanged: 'Game {{gameNumber}}: penyesuaian wasit – {{blueTeamName}} di {{side}}.',
       },
       lineup: {
         substituted: 'Game {{gameNumber}}: pergantian pemain {{teamName}} · {{details}}.',
@@ -107,8 +107,8 @@ export const id: NotificationsMessages = {
       },
       confirmation: {
         teamConfirmed: 'Game {{gameNumber}}: sebuah tim telah mengonfirmasi susunan pemain dan sisi.',
-        sideChanged: 'Game {{gameNumber}}: sisi berubah.',
-        sideChangedBy: 'Game {{gameNumber}}: {{teamName}} mengganti sisi.',
+        sideChanged: 'Game {{gameNumber}}: sisi dipilih.',
+        sideChangedBy: 'Game {{gameNumber}}: {{teamName}} memilih sisi.',
         substitutionBy: 'Game {{gameNumber}}: {{teamName}} melakukan pergantian pemain.',
         substitution: 'Game {{gameNumber}}: pergantian pemain dikonfirmasi.',
         timeout: 'Game {{gameNumber}}: waktu konfirmasi habis.',

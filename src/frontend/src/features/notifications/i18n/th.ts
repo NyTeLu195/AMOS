@@ -98,7 +98,7 @@ export const th: NotificationsMessages = {
       sides: {
         chosen: 'เกมที่ {{gameNumber}}: {{teamName}} เลือกฝั่ง{{side}}',
         changed: 'เกมที่ {{gameNumber}}: {{teamName}} เลือกฝั่ง{{side}}',
-        refereeChanged: 'เกมที่ {{gameNumber}}: {{blueTeamName}} ย้ายไปฝั่ง{{side}} (กรรมการปรับ)',
+        refereeChanged: 'เกมที่ {{gameNumber}}: กรรมการปรับ – {{blueTeamName}} อยู่ฝั่ง{{side}}',
       },
       lineup: {
         substituted: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนตัว · {{details}}',
@@ -107,8 +107,8 @@ export const th: NotificationsMessages = {
       },
       confirmation: {
         teamConfirmed: 'เกมที่ {{gameNumber}}: ทีมหนึ่งยืนยันรายชื่อผู้เล่นและฝั่งแล้ว',
-        sideChanged: 'เกมที่ {{gameNumber}}: มีการเปลี่ยนฝั่ง',
-        sideChangedBy: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนฝั่ง',
+        sideChanged: 'เกมที่ {{gameNumber}}: เลือกฝั่งแล้ว',
+        sideChangedBy: 'เกมที่ {{gameNumber}}: {{teamName}} เลือกฝั่งแล้ว',
         substitutionBy: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนตัวผู้เล่น',
         substitution: 'เกมที่ {{gameNumber}}: ยืนยันการเปลี่ยนตัวแล้ว',
         timeout: 'เกมที่ {{gameNumber}}: หมดเวลายืนยัน',

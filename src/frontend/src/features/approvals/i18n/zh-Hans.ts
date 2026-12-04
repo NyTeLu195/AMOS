@@ -39,7 +39,7 @@ export const zhHans: ApprovalsMessages = {
     },
     typeHints: {
       DraftEdit: '更正已保存 BP 中的英雄或选手对应关系。',
-      SideEdit: '互换某次对局的蓝方 / 红方。',
+      SideEdit: '重新选择某次对局的蓝方 / 红方。',
       LineupEdit: '更正战队在某次对局中派出的阵容；换人次数将重新统计。',
       GameResultEdit: '更正已进行对局的胜方（数据录入错误）。比赛比分将重新计算。',
       MatchResultEdit: '设置已结束比赛的官方比分。实际比分保持不变。',

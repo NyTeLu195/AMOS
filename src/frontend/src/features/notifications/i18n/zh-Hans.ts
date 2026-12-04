@@ -98,7 +98,7 @@ export const zhHans: NotificationsMessages = {
       sides: {
         chosen: '第 {{gameNumber}} 局：{{teamName}} 选择{{side}}方。',
         changed: '第 {{gameNumber}} 局：{{teamName}} 选择{{side}}方。',
-        refereeChanged: '第 {{gameNumber}} 局：{{blueTeamName}} 改为{{side}}方（裁判调整）。',
+        refereeChanged: '第 {{gameNumber}} 局：裁判调整 – {{blueTeamName}} 为{{side}}方。',
       },
       lineup: {
         substituted: '第 {{gameNumber}} 局：{{teamName}} 换人 · {{details}}。',
@@ -107,8 +107,8 @@ export const zhHans: NotificationsMessages = {
       },
       confirmation: {
         teamConfirmed: '第 {{gameNumber}} 局：一支队伍已确认出场阵容和阵营。',
-        sideChanged: '第 {{gameNumber}} 局：阵营已变更。',
-        sideChangedBy: '第 {{gameNumber}} 局：{{teamName}} 已变更阵营。',
+        sideChanged: '第 {{gameNumber}} 局：已选边。',
+        sideChangedBy: '第 {{gameNumber}} 局：{{teamName}} 已选边。',
         substitutionBy: '第 {{gameNumber}} 局：{{teamName}} 已换人。',
         substitution: '第 {{gameNumber}} 局：换人已确认。',
         timeout: '第 {{gameNumber}} 局：确认时间已超时。',

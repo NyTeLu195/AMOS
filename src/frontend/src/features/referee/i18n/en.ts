@@ -250,7 +250,7 @@ export const en = {
       target: 'Team to change',
       side: 'Side of this team',
       lineup: 'Lineup',
-      nothingChanged: 'Change the side or the lineup.',
+      nothingChanged: 'Choose another side or edit the lineup.',
       submit: 'Send override',
       applyNow: 'Apply now, without the opposing team’s acceptance',
       applyNowHint: 'The change takes effect as soon as it is sent; both teams and OBS are notified. The reason is stored in the Audit Log.',

@@ -42,7 +42,7 @@ export function NotificationItem({
       <div className="ntf-item__body">
         <div className="ntf-item__text">
           <span className="sr-only">{labels.severity(n.severity)}: </span>
-          <NotificationText messageKey={n.messageKey} parameters={n.parameters} />
+          <NotificationText messageKey={n.messageKey} parameters={n.parameters} matchId={n.matchId} />
         </div>
         <div className="ntf-item__meta">
           <span>{fmt.dateTime(asUtc(n.createdAt))}</span>

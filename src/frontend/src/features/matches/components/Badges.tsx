@@ -32,12 +32,12 @@ export function TimerStatusBadge({ status }: { status: TimerStatus }) {
   return <Badge tone={TIMER_STATUS_TONE[status] ?? 'neutral'}>{labels.timerStatus(status)}</Badge>;
 }
 
-/** Blue / Red side pill with the side color. `long` shows "Blue side" instead of "Blue". */
-export function SideBadge({ side, long }: { side: DraftSide | null | undefined; long?: boolean }) {
+/** Blue / Red side pill with the side color. `long` shows "Blue side" instead of "Blue"; `size="lg"` is a solid, larger pill. */
+export function SideBadge({ side, long, size }: { side: DraftSide | null | undefined; long?: boolean; size?: 'lg' }) {
   const { t } = useTranslation();
   if (!side) return null;
   return (
-    <span className={`side-badge side-badge--${side === 'Blue' ? 'blue' : 'red'}`}>
+    <span className={`side-badge side-badge--${side === 'Blue' ? 'blue' : 'red'}${size === 'lg' ? ' side-badge--lg' : ''}`}>
       {long ? t(`matches.side.${side}`) : t(`matches.sideShort.${side}`)}
     </span>
   );

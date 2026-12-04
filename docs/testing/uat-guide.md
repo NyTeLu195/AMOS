@@ -115,9 +115,9 @@ Cần 4 người/máy: Trọng tài (`ref1…`), Đội PHX, Đội TGR (đã đ
   sai bị từ chối; khi cả hai xác nhận, Game 2 sẵn sàng với bên/đội hình mới.
 
 **UAT-10b – Đối thủ xác nhận đã nhận thông tin**
-1. Ở UAT-10, đội thua đổi bên sân và/hoặc một đội thay người rồi xác nhận.
-- Mong đợi: máy của **đội còn lại** hiện khung cảnh báo màu vàng ở đầu phòng thi đấu ("TGR đã đổi bên sân cho ván 2 – TGR
-  chơi Bên Xanh, đội bạn chơi Bên Đỏ" / "PHX đã thay người cho ván 2 – Trợ thủ: A → B") với nút **Đã nhận thông tin**;
+1. Ở UAT-10, đội thua chọn bên sân và/hoặc một đội thay người rồi xác nhận.
+- Mong đợi: máy của **đội còn lại** hiện popup "Thông tin từ đối thủ" ("TGR chọn bên sân · Ván 2 – TGR [BÊN XANH] · Đội
+  bạn [BÊN ĐỎ]" / "PHX thay người · Ván 2 – SP · IN B · OUT A") với nút **Đã nhận thông tin**;
   bấm xong khung biến mất trên mọi máy của đội đó. OBS cũng nhận thông báo cần xác nhận. Trọng tài: khung "Xác nhận đã
   nhận thông tin (OBS & đội)" hiển thị từng tài khoản đã/chưa xác nhận. Đội tự đổi thì không nhận yêu cầu xác nhận.
 
@@ -142,7 +142,7 @@ Cần 4 người/máy: Trọng tài (`ref1…`), Đội PHX, Đội TGR (đã đ
 (giữ đội hình/bên cũ), ghi nhận đội quá hạn, Trọng tài thấy cảnh báo.
 
 **UAT-14 – Trọng tài hỗ trợ (Assist) và Override**: Trọng tài xác nhận thay một đội (Assist, có lý do); tạo Override
-thay đổi bên/đội hình sau khi đã xác nhận → đội đối phương chấp nhận/từ chối; để Override hết hạn.
+điều chỉnh bên sân/đội hình sau khi đã xác nhận → đội đối phương chấp nhận/từ chối; để Override hết hạn.
 - Mong đợi: mọi thao tác có lý do và hiện trong Audit Log; Override chỉ có hiệu lực khi đối phương chấp nhận.
 
 **UAT-15 – Remake**: Remake ván đang chơi (lỗi kỹ thuật) → Draft mới, số ván chính thức không tăng; Remake có Draft giữ nguyên.
@@ -166,10 +166,10 @@ Trưởng trọng tài duyệt; thử xử thua ván/xử thua trận/Walkover.
 - Mong đợi: chưa xác nhận không chặn trọng tài bắt đầu ván tiếp theo.
 
 **UAT-20b – Màn hình OBS gọn (ADR-044)**
-1. Chơi một trận BO3 có đổi bên sân, giữ nguyên bên sân và thay người giữa các ván.
-- Mong đợi: khung Thông báo của OBS chỉ có: bắt đầu trận, "Ván N: X chọn bên Đỏ" (giữ nguyên bên hay đổi
-  bên: OBS và đội còn lại đều phải bấm "Đã nhận thông tin"; đội còn lại thấy "X giữ nguyên bên sân cho ván N" hoặc
-  "X đã đổi bên sân cho ván N"), "Ván N: X thay người · Rừng: B IN · A OUT" (cần xác nhận), kết thúc trận kèm tỉ số. Không
+1. Chơi một trận BO3: đội được quyền chọn bên sân lúc chọn bên khác ván trước, lúc chọn như ván trước; có thay người giữa các ván.
+- Mong đợi: khung Thông báo của OBS chỉ có: bắt đầu trận, "Ván N: X chọn bên Đỏ" (mọi lần chọn bên: OBS và đội còn
+  lại đều phải bấm "Đã nhận thông tin"; đội còn lại thấy "X chọn bên sân · Ván N" – không dùng chữ "đổi bên"),
+  "Ván N: X thay người · Rừng: B IN · A OUT" (cần xác nhận), kết thúc trận kèm tỉ số. Không
   còn thông báo bắt đầu/kết thúc ván, đồng hồ, override…; không còn khung "Thay đổi gần đây".
 2. Đầu màn OBS gọn (một hàng): tỉ số màu đen nằm giữa hai thẻ đội, dưới là "Thể thức BO3 · Ván N"; mỗi thẻ đội chỉ một
    hàng huy hiệu (bên sân, trạng thái xác nhận); đồng hồ xác nhận là thanh mỏng. Khung **Đội hình xuất phát**: mỗi đội một
@@ -223,9 +223,9 @@ chép `AmosTeamDesktop.exe` sang máy thử (cần WebView2 Runtime – có sẵ
 - Mong đợi: trong vài giây app tự đăng nhập tài khoản đội A, không hỏi mật khẩu; chấm xanh "Trực tuyến"; thẻ Kết nối của đội liệt kê máy.
 4. Bàn trọng tài → thẻ Máy phòng chiến thuật → mở **Nhắc và khóa máy**: bật "Bắt buộc xác nhận mới dùng tiếp máy", khóa sau 30 giây, Lưu.
    Bấm X để ẩn app xuống khay, mở Chrome/YouTube. Trọng tài mở cửa sổ xác nhận cho ván.
-- Mong đợi: app tự hiện lại phía trước (cửa sổ thường) với dải vàng "Đội cần xác nhận đội hình / bên sân · còn … · máy sẽ khóa sau …";
+- Mong đợi: app tự hiện lại phía trước (cửa sổ thường) với dải vàng 2 dòng Việt/Anh "Đội cần xác nhận bên sân và đội hình · còn … · máy khóa sau …" / "Your team must confirm side and lineup · … left · computer locks in …";
   đội vẫn thu nhỏ được (nút trên taskbar nháy, bong bóng ở khay nhắc mỗi 30 giây). Bàn trọng tài hiện "Đang nhắc đội".
-  Hết 30 giây → app bật toàn màn hình, nằm trên Chrome, dải đỏ "Đội cần … trước khi tiếp tục dùng máy"; Alt+Tab, phím Windows
+  Hết 30 giây → app bật toàn màn hình, nằm trên Chrome, dải đỏ 2 dòng "Đội cần … để dùng lại máy" / "Your team must … to use this computer again"; Alt+Tab, phím Windows
   không thoát được; màn hình phụ bị che; bàn trọng tài hiện "Đang khóa máy". Đội xác nhận xong → app về khay như trước.
   Tương tự khi có điều chỉnh cần chấp nhận hoặc thông báo cần xác nhận đã đọc.
 4b. Trong lúc máy đang khóa, trọng tài bấm **Mở khóa** ở bàn trọng tài.

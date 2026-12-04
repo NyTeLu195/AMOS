@@ -100,7 +100,7 @@ export const en = {
       sides: {
         chosen: 'Game {{gameNumber}}: {{teamName}} chose {{side}}.',
         changed: 'Game {{gameNumber}}: {{teamName}} chose {{side}}.',
-        refereeChanged: 'Game {{gameNumber}}: {{blueTeamName}} moved to {{side}} (referee adjustment).',
+        refereeChanged: 'Game {{gameNumber}}: referee adjustment – {{blueTeamName}} on {{side}}.',
       },
       lineup: {
         substituted: 'Game {{gameNumber}}: {{teamName}} substitution · {{details}}.',
@@ -109,8 +109,8 @@ export const en = {
       },
       confirmation: {
         teamConfirmed: 'Game {{gameNumber}}: a team confirmed its lineup and side.',
-        sideChanged: 'Game {{gameNumber}}: sides changed.',
-        sideChangedBy: 'Game {{gameNumber}}: {{teamName}} changed side.',
+        sideChanged: 'Game {{gameNumber}}: side chosen.',
+        sideChangedBy: 'Game {{gameNumber}}: {{teamName}} chose a side.',
         substitutionBy: 'Game {{gameNumber}}: {{teamName}} made a substitution.',
         substitution: 'Game {{gameNumber}}: substitution confirmed.',
         timeout: 'Game {{gameNumber}}: the confirmation window timed out.',

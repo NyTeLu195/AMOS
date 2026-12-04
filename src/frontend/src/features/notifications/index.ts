@@ -18,5 +18,5 @@ export { formatNotificationMessage, notificationTranslationKey, severityTone, se
 export { playCriticalBeep, useSoundEnabled } from './sound';
 export * from './types';
 export { NotificationItem } from './NotificationItem';
-export { NotificationText, SideChip, SubstitutionLine } from './NotificationText';
+export { NotificationText, SideChip, SubstitutionLine, TeamTag } from './NotificationText';
 export { MatchNotificationsPanel, type MatchNotificationsPanelProps } from './MatchNotificationsPanel';

@@ -39,7 +39,7 @@ export const zhHant: ApprovalsMessages = {
     },
     typeHints: {
       DraftEdit: '修正已儲存禁選中的英雄或選手對應。',
-      SideEdit: '交換某次對局嘗試的藍方／紅方。',
+      SideEdit: '重新選擇某次對局嘗試的藍方／紅方。',
       LineupEdit: '修正隊伍在某次對局嘗試中派出的陣容；換人次數將重新計算。',
       GameResultEdit: '修正已進行對局的勝方（資料輸入錯誤）。比賽比分將重新計算。',
       MatchResultEdit: '設定已結束比賽的正式比分。實際比分維持實際對局結果。',

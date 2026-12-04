@@ -39,7 +39,7 @@ export const id: ApprovalsMessages = {
     },
     typeHints: {
       DraftEdit: 'Koreksi hero atau pemetaan pemain pada Ban/Pick yang sudah disimpan.',
-      SideEdit: 'Tukar sisi biru / merah pada suatu percobaan game.',
+      SideEdit: 'Pilih ulang sisi biru / merah pada suatu percobaan game.',
       LineupEdit: 'Koreksi lineup yang diturunkan tim pada suatu percobaan game; pergantian pemain dihitung ulang.',
       GameResultEdit: 'Koreksi pemenang game yang sudah dimainkan (kesalahan input data). Skor pertandingan dihitung ulang.',
       MatchResultEdit: 'Tetapkan skor resmi pertandingan yang sudah selesai. Skor aktual tetap sesuai yang dimainkan.',

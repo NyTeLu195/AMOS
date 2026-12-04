@@ -1,5 +1,23 @@
 # PROGRESS
 
+## 2026-12-04 – Form xác nhận và thông báo đối thủ: nổi bật bên sân và IN / OUT, câu chữ gọn; cảnh báo app song ngữ
+
+- Form xác nhận (trang đội / app phòng chiến thuật): khung tóm tắt "Phe của đội" (nhãn Bên Xanh / Bên Đỏ đặc, to; thẻ
+  "Đổi phe" khi đổi) và "Thay người" (vị trí · IN người vào · OUT người ra). Cùng tóm tắt ở thanh trạng thái, popup xác nhận
+  cuối và khi đã xác nhận (so với đội hình ván trước). Bảng đội hình: dòng đổi người có viền, người ra gạch tên + OUT, người
+  vào có IN và ô chọn viền xanh; cột "Ván N".
+- Câu chữ ngắn hơn ở 6 ngôn ngữ ("Lưu nháp", "Hoàn tác", "Chọn đủ 5 vị trí"…); bỏ các câu trùng với khung tóm tắt.
+- Popup "Thông tin từ đối thủ" (đội nhận thông tin): cùng kiểu — "X chọn bên sân · Ván N" với 2 nhãn màu to (bên của
+  đối thủ / bên của đội bạn), thay người hiện vị trí · IN · OUT như form xác nhận (dùng chung `SwapChips`).
+- Thuật ngữ: đội **chọn** bên sân, không còn "đổi bên / đổi phe / switch side" ở mọi màn hình và thông báo (6 ngôn ngữ);
+  thay đổi của trọng tài gọi là "điều chỉnh". Form xác nhận gắn thẻ "Đội bạn chọn" khi đội có quyền chọn bên.
+- Thông báo có tên đội (chọn bên, thay người, trọng tài điều chỉnh, bắt đầu / kết thúc trận) hiện logo đội cạnh tên: chuông
+  thông báo, khung Thông báo (OBS / đội), popup "Thông tin từ đối thủ" và khung theo dõi xác nhận ở bàn trọng tài. Logo lấy
+  từ trận của thông báo (`TeamTag`); tên không thuộc trận đó giữ dạng chữ.
+- App: dải nhắc (vàng) và dải khóa (đỏ), màn hình phụ, bong bóng khay có 2 dòng Việt / Anh.
+- Kiểm thử: type-check; xem form (đang mở / không đổi / đã xác nhận, vi + en) và popup thông báo đối thủ (vi + en) bằng snapshot thật của trận dev trong một
+  trang xem thử tạm (đã xóa); app thật với trang giả lập chụp dải vàng và dải đỏ.
+
 ## 2026-12-03 – Máy phòng chiến thuật: nhắc trước, khóa sau (cấu hình được), mở khóa / ẩn từ bàn trọng tài
 
 - App: khi đội có việc, cửa sổ tự hiện lên (kể cả đang ẩn ở khay / thu nhỏ) với dải vàng nhắc (việc, thời gian còn lại, lúc

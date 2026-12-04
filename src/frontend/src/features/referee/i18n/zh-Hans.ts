@@ -246,7 +246,7 @@ export const zhHans: RefereeMessages = {
       target: '要调整的队伍',
       side: '该队伍的阵营',
       lineup: '出场阵容',
-      nothingChanged: '请修改阵营或出场阵容。',
+      nothingChanged: '请选择其他阵营或修改阵容。',
       submit: '发送调整',
       applyNow: '立即应用，无需对手队伍同意',
       applyNowHint: '提交后立即生效；双方队伍和 OBS 会收到通知。原因会记录到审计日志。',

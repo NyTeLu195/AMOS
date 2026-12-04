@@ -107,6 +107,20 @@
 }
 
 /* Highlights in notification texts (ADR-044): chosen side, substitutions IN / OUT */
+/* Team name with its logo inside a message. */
+.ntf-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  vertical-align: middle;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.ntf-team .team-logo {
+  flex: none;
+}
+
 .ntf-chip {
   display: inline-block;
   padding: 0 6px;

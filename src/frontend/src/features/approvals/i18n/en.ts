@@ -40,7 +40,7 @@ export const en = {
     },
     typeHints: {
       DraftEdit: 'Correct heroes or player mapping of a saved Ban/Pick.',
-      SideEdit: 'Swap the blue / red sides of a game attempt.',
+      SideEdit: 'Choose the blue / red sides of a game attempt again.',
       LineupEdit: 'Correct the lineup a team fielded in a game attempt; substitutions are recounted.',
       GameResultEdit: 'Correct the winner of a played game (data-entry error). The match score is recalculated.',
       MatchResultEdit: 'Set the official score of a completed match. Actual scores stay as played.',

@@ -165,14 +165,18 @@
   gap: var(--space-3);
   flex-wrap: wrap;
   padding: var(--space-2) var(--space-4);
-  border: 2px solid var(--color-warning);
+  border: 1px solid var(--color-warning);
   border-radius: var(--radius-lg);
   background: var(--color-warning-soft);
 }
 
 .tw-notice-bar__text {
   flex: 1 1 auto;
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.tw-notice-bar .tw-notice__icon {
+  color: var(--color-warning);
 }
 
 .tw-section-title {
@@ -259,8 +263,113 @@
   font-weight: 600;
 }
 
+/* Changed row: a thin accent on the left and a faint tint, the chips carry the meaning. */
 .tw-lineup-editor__row--changed td {
-  background: var(--color-warning-soft);
+  background: var(--color-surface-2);
+}
+
+.tw-lineup-editor__row--changed td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.tw-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tw-pick .field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tw-pick--in .select {
+  border-color: var(--color-success);
+  font-weight: 600;
+}
+
+/* IN / OUT chips: soft pill, small caps tag, normal-weight name. */
+.tw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.tw-chip b {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+
+/* At a glance: own side + who comes in / goes out (form, confirm popup). */
+.tw-brief {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  gap: 10px var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+}
+
+.tw-brief__item {
+  display: contents;
+}
+
+.tw-brief__label {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.tw-brief__value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.tw-brief__tag {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.tw-brief__none {
+  font-size: var(--fs-sm);
+  color: var(--color-text-subtle);
+}
+
+.tw-swaps {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tw-swap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tw-swap__pos {
+  min-width: 30px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--color-text-subtle);
 }
 
 .tw-subs {
@@ -286,7 +395,7 @@
   gap: var(--space-2);
 }
 
-/* Opponent side / lineup change: the team confirms it received the information */
+/* Opponent side / lineup information: the team confirms it received it. Information, not a warning: calm card. */
 .tw-notices {
   display: grid;
   gap: var(--space-2);
@@ -298,33 +407,55 @@
   gap: var(--space-3);
   flex-wrap: wrap;
   padding: var(--space-3) var(--space-4);
-  border: 2px solid var(--color-warning);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
   border-radius: var(--radius-lg);
-  background: var(--color-warning-soft);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .tw-notice__icon {
-  color: var(--color-warning);
+  color: var(--color-primary);
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
 }
 
 .tw-notice__body {
   flex: 1 1 260px;
   min-width: 0;
   display: grid;
-  gap: 4px;
+  gap: 8px;
 }
 
 .tw-notice__title {
-  font-weight: 700;
-  font-size: var(--fs-lg);
+  font-weight: 600;
+  font-size: var(--fs-md);
 }
 
 .tw-notice__details {
   margin: 0;
-  padding-left: 1.2em;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.tw-notice__sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.tw-notice__side {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tw-notice__who {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
 }
 
 .tw-notice__hint {

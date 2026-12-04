@@ -246,7 +246,7 @@ export const vi: RefereeMessages = {
       target: 'Đội cần điều chỉnh',
       side: 'Bên sân của đội',
       lineup: 'Đội hình',
-      nothingChanged: 'Hãy thay đổi bên sân hoặc đội hình.',
+      nothingChanged: 'Hãy chọn bên sân khác hoặc sửa đội hình.',
       submit: 'Gửi điều chỉnh',
       applyNow: 'Áp dụng ngay, không cần đội đối phương chấp nhận',
       applyNowHint: 'Thay đổi có hiệu lực ngay khi gửi; cả hai đội và OBS nhận thông báo. Lý do được lưu vào Audit Log.',

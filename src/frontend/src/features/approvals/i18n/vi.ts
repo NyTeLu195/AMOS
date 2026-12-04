@@ -39,7 +39,7 @@ export const vi: ApprovalsMessages = {
     },
     typeHints: {
       DraftEdit: 'Sửa tướng hoặc việc gán tuyển thủ của lượt Cấm/Chọn đã lưu.',
-      SideEdit: 'Đổi bên Xanh / bên Đỏ của một lần đấu.',
+      SideEdit: 'Chọn lại bên Xanh / bên Đỏ cho một lần đấu.',
       LineupEdit: 'Sửa đội hình mà một đội đã sử dụng trong một lần đấu; số lần thay người được tính lại.',
       GameResultEdit: 'Sửa đội thắng của một ván đã thi đấu (do nhập sai dữ liệu). Tỉ số trận được tính lại.',
       MatchResultEdit: 'Đặt tỉ số chính thức cho một trận đã kết thúc. Tỉ số thực tế vẫn giữ theo kết quả thi đấu.',

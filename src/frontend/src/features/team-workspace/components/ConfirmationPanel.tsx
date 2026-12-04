@@ -31,13 +31,13 @@ import {
   optionsForPosition,
   plannedLineup,
   plannedSide,
-  sameLineup,
   substitutionBaseline,
   toDraft,
   toEntries,
   type LineupDraft,
 } from '../lineup';
 import { PasswordDialog } from './PasswordDialog';
+import { InChip, OutChip, SwapLine } from './SwapChips';
 
 export interface ConfirmationPanelProps {
   snapshot: LiveSnapshot;
@@ -82,6 +82,8 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
   const inherited = useMemo(() => plannedLineup(game, teamId), [game, teamId]);
   const baseline = useMemo(() => (game ? substitutionBaseline(snapshot, game, teamId) : []), [snapshot, game, teamId]);
   const players = useMemo(() => knownPlayers(snapshot, teamId, roster), [snapshot, teamId, roster]);
+  /** Every known name: snapshot lineups, roster (bench players), earlier lineups of the match. */
+  const allNames = useMemo(() => ({ ...Object.fromEntries(players.map((p) => [p.playerId, p.name])), ...names }), [players, names]);
   const currentSide = plannedSide(game, teamId);
 
   // ---------------------------------------------------------------- working selection (local until saved)
@@ -151,9 +153,46 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
   const perMatch = unlimited ? null : s?.maxSubstitutionsPerMatch ?? null;
   const overGame = perGame !== null && subs > perGame;
   const overMatch = perMatch !== null && countedBefore + subs > perMatch;
-  const changedFromInherited = !sameLineup(inherited, entries) || (own.canChooseSide && side !== currentSide);
 
   const problemText = problem ? t(`teamWorkspace.confirmation.problem.${problem}`) : null;
+
+  // ---------------------------------------------------------------- what the team gets: side + players in / out
+  const shownSide = confirmed ? (own.confirmedSide ?? currentSide) : editable ? (side ?? currentSide) : currentSide;
+  const shownLineup = confirmed ? (own.confirmedLineup ?? inherited) : entries;
+  const swaps = Object.entries(lineupSubstitutions(confirmed ? baseline : inherited, shownLineup))
+    .map(([inId, outId]) => ({ inId, outId, position: shownLineup.find((l) => l.playerId === inId)!.position }))
+    .sort((a, b) => PLAYER_POSITIONS.indexOf(a.position) - PLAYER_POSITIONS.indexOf(b.position));
+  const nameOf = (id: Guid) => allNames[id] ?? '?';
+  const sideView = (
+    <span className="tw-brief__value">
+      <SideBadge side={shownSide} long size="lg" />
+      {/* The side is a choice (never a "switch"): tag it when this team is the one choosing. */}
+      {own.canChooseSide && <span className="tw-brief__tag">{t('teamWorkspace.confirmation.sideChosen')}</span>}
+    </span>
+  );
+  const swapsView =
+    swaps.length === 0 ? (
+      <span className="tw-brief__none">{t('teamWorkspace.confirmation.noSubs')}</span>
+    ) : (
+      <span className="tw-swaps">
+        {swaps.map((s) => (
+          <SwapLine key={s.inId} position={s.position} playerIn={nameOf(s.inId)} playerOut={nameOf(s.outId)} />
+        ))}
+      </span>
+    );
+  /** At a glance: the side the team plays on and who comes in / goes out. */
+  const brief = (
+    <div className="tw-brief">
+      <div className="tw-brief__item">
+        <span className="tw-brief__label">{t('teamWorkspace.confirmation.yourSide')}</span>
+        {sideView}
+      </div>
+      <div className="tw-brief__item">
+        <span className="tw-brief__label">{t('teamWorkspace.confirmation.changes')}</span>
+        {swapsView}
+      </div>
+    </div>
+  );
 
   const setPlayer = (position: PlayerPosition, playerId: string) => {
     setDraft((d) => {
@@ -216,9 +255,11 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
   /** Popup body: side, lineup, limits, alerts. */
   const form = (
     <div className="stack">
-      <p className="subtle" style={{ margin: 0 }}>
-        {t('teamWorkspace.confirmation.subtitle')}
-      </p>
+      {editable && (
+        <p className="subtle" style={{ margin: 0 }}>
+          {t('teamWorkspace.confirmation.subtitle')}
+        </p>
+      )}
       {confirmed && (
         <div className="tw-confirmed" role="status">
           <span className="tw-confirmed__icon" aria-hidden="true">
@@ -239,13 +280,14 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
           <Countdown timer={cw.timer} receivedAt={receivedAt} size="lg" label={t('teamWorkspace.confirmation.timeLeft')} showBar />
         </div>
       )}
+      {brief}
 
       {/* ---------------------------------------------------------- Side */}
       <section className="stack-sm">
         <h3 className="tw-section-title">{t('teamWorkspace.confirmation.side')}</h3>
         {confirmed ? (
           <div className="row">
-            <SideBadge side={own.confirmedSide ?? currentSide} long />
+            <SideBadge side={own.confirmedSide ?? currentSide} long size="lg" />
             {!own.confirmedSide && <span className="subtle">{t('teamWorkspace.confirmation.sideUnchanged')}</span>}
           </div>
         ) : own.canChooseSide ? (
@@ -267,7 +309,7 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
           </>
         ) : (
           <div className="row">
-            <SideBadge side={currentSide} long />
+            <SideBadge side={currentSide} long size="lg" />
             <span className="subtle">
               {game.sideChooserTeamId && game.sideChooserTeamId !== teamId
                 ? t('teamWorkspace.confirmation.opponentChoosesSide', { team: teamName(match, game.sideChooserTeamId) })
@@ -288,7 +330,7 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
           )}
         </div>
         {confirmed ? (
-          <LineupView lineup={own.confirmedLineup ?? inherited} playerNames={names} />
+          <LineupView lineup={shownLineup} playerNames={allNames} replacements={Object.fromEntries(swaps.map((s) => [s.inId, nameOf(s.outId)]))} />
         ) : (
           <>
             <table className="tw-lineup-editor">
@@ -296,7 +338,7 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
                 <tr>
                   <th>{t('matches.lineup.position')}</th>
                   <th>{t('teamWorkspace.confirmation.currentPlayer')}</th>
-                  <th>{t('teamWorkspace.confirmation.nextPlayer')}</th>
+                  <th>{t('teamWorkspace.confirmation.nextPlayer', { number: game.gameNumber })}</th>
                 </tr>
               </thead>
               <tbody>
@@ -304,38 +346,43 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
                   const current = inherited.find((l) => l.position === position)?.playerId ?? null;
                   const selected = draft[position];
                   const changed = selected !== current;
+                  const goesOut = changed && !!current;
+                  const comesIn = changed && !!selected;
                   const options = optionsForPosition(position, inherited, players);
                   return (
                     <tr key={position} className={changed ? 'tw-lineup-editor__row--changed' : undefined}>
                       <td className="tw-lineup-editor__pos">{labels.position(position)}</td>
-                      <td>{current ? (names[current] ?? '?') : '—'}</td>
+                      <td>{!current ? '—' : goesOut ? <OutChip name={names[current] ?? '?'} /> : (names[current] ?? '?')}</td>
                       <td>
-                        <Select
-                          aria-label={labels.position(position)}
-                          value={selected ?? ''}
-                          disabled={!editable}
-                          onChange={(e) => setPlayer(position, e.target.value)}
-                          options={[
-                            { value: '', label: t('teamWorkspace.confirmation.choosePlayer') },
-                            ...options.map((p) => ({
-                              value: p.playerId,
-                              label: [
-                                p.name,
-                                p.playerId === current ? t('teamWorkspace.confirmation.continuing') : null,
-                                p.suspended
-                                  ? t('teamWorkspace.confirmation.suspended')
-                                  : p.eligible === false
-                                    ? t('teamWorkspace.confirmation.ineligible')
-                                    : p.inRoster === false
-                                      ? t('teamWorkspace.confirmation.notInRoster')
-                                      : null,
-                              ]
-                                .filter(Boolean)
-                                .join(' · '),
-                              disabled: !!p.suspended || p.eligible === false || p.inRoster === false,
-                            })),
-                          ]}
-                        />
+                        <div className={comesIn ? 'tw-pick tw-pick--in' : 'tw-pick'}>
+                          {comesIn && <InChip />}
+                          <Select
+                            aria-label={labels.position(position)}
+                            value={selected ?? ''}
+                            disabled={!editable}
+                            onChange={(e) => setPlayer(position, e.target.value)}
+                            options={[
+                              { value: '', label: t('teamWorkspace.confirmation.choosePlayer') },
+                              ...options.map((p) => ({
+                                value: p.playerId,
+                                label: [
+                                  p.name,
+                                  p.playerId === current ? t('teamWorkspace.confirmation.continuing') : null,
+                                  p.suspended
+                                    ? t('teamWorkspace.confirmation.suspended')
+                                    : p.eligible === false
+                                      ? t('teamWorkspace.confirmation.ineligible')
+                                      : p.inRoster === false
+                                        ? t('teamWorkspace.confirmation.notInRoster')
+                                        : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · '),
+                                disabled: !!p.suspended || p.eligible === false || p.inRoster === false,
+                              })),
+                            ]}
+                          />
+                        </div>
                       </td>
                     </tr>
                   );
@@ -407,10 +454,16 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
       <div className="tw-confirm-bar__body">
         <div className="tw-confirm-bar__state">{stateLine}</div>
         <span className="tw-confirm-bar__item">
-          <span className="muted">{t('teamWorkspace.confirmation.side')}:</span>
+          <span className="muted">{t('teamWorkspace.confirmation.yourSide')}:</span>
           {/* Unsaved / saved choice only while editable; otherwise the side that applies. */}
-          <SideBadge side={confirmed ? (own.confirmedSide ?? currentSide) : editable ? (side ?? currentSide) : currentSide} long />
+          {sideView}
         </span>
+        {(editable || confirmed) && swaps.length > 0 && (
+          <span className="tw-confirm-bar__item">
+            <span className="muted">{t('teamWorkspace.confirmation.changes')}:</span>
+            {swapsView}
+          </span>
+        )}
         {opponentState}
         <Button variant={editable ? 'primary' : undefined} icon={editable ? 'edit' : undefined} onClick={() => setStep('form')} className="tw-confirm-bar__open">
           {editable ? t('teamWorkspace.confirmation.openForm') : t('teamWorkspace.confirmation.viewDetails')}
@@ -442,22 +495,8 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
         }}
       >
         <div className="tw-confirm-summary">
-          {own.canChooseSide && (
-            <div className="row">
-              <span className="muted">{t('teamWorkspace.confirmation.side')}:</span>
-              <SideBadge side={side ?? currentSide} long />
-            </div>
-          )}
-          <LineupView
-            lineup={entries}
-            playerNames={Object.fromEntries(players.map((p) => [p.playerId, p.name]))}
-            replacements={Object.fromEntries(
-              Object.entries(lineupSubstitutions(inherited, entries)).map(([inId, outId]) => [inId, players.find((p) => p.playerId === outId)?.name ?? '?']),
-            )}
-          />
-          <div className="subtle">
-            {changedFromInherited ? t('teamWorkspace.confirmation.withChanges', { n: subs }) : t('teamWorkspace.confirmation.noChanges')}
-          </div>
+          {brief}
+          <LineupView lineup={entries} playerNames={allNames} replacements={Object.fromEntries(swaps.map((s) => [s.inId, nameOf(s.outId)]))} />
           <Alert tone="warning">{t('teamWorkspace.confirmation.finalWarning')}</Alert>
         </div>
       </PasswordDialog>

@@ -28,11 +28,12 @@ internal sealed class MainForm : Form
     /// <summary>While reminding with the window minimized / hidden: taskbar flash + tray balloon this often.</summary>
     private static readonly TimeSpan NudgeEvery = TimeSpan.FromSeconds(30);
 
-    private readonly Panel _banner = new() { Dock = DockStyle.Top, Height = 44, Visible = false, BackColor = LockColor };
+    // Two lines: Vietnamese, then English (teams from other countries use the same machines).
+    private readonly Panel _banner = new() { Dock = DockStyle.Top, Height = 58, Visible = false, BackColor = LockColor };
     private readonly Label _bannerText = new()
     {
         Dock = DockStyle.Fill, ForeColor = Color.White, TextAlign = ContentAlignment.MiddleCenter,
-        Font = new Font("Segoe UI", 12f, FontStyle.Bold),
+        Font = new Font("Segoe UI", 11.5f, FontStyle.Bold),
     };
     private readonly System.Windows.Forms.Timer _focusTimer = new() { Interval = 400 };
     private readonly System.Windows.Forms.Timer _tick = new() { Interval = 1000 };
@@ -413,21 +414,30 @@ internal sealed class MainForm : Form
         }
     }
 
-    private string BannerText(DateTime now)
+    /// <summary>Banner / tray text: a Vietnamese line, then the same in English.</summary>
+    private string BannerText(DateTime now) => BannerLine(now, english: false) + "\n" + BannerLine(now, english: true);
+
+    private string BannerLine(DateTime now, bool english)
     {
-        var parts = _reasons.Select(r => r switch
+        var parts = _reasons.Select(r => (r, english) switch
         {
-            "confirmation" => "xác nhận đội hình / bên sân",
-            "override" => "trả lời đề xuất điều chỉnh của trọng tài",
-            "notice" => "xác nhận thông báo",
+            ("confirmation", false) => "xác nhận bên sân và đội hình",
+            ("confirmation", true) => "confirm side and lineup",
+            ("override", false) => "trả lời đề xuất của trọng tài",
+            ("override", true) => "answer the referee's proposal",
+            ("notice", false) => "xác nhận đã đọc thông báo",
+            ("notice", true) => "acknowledge the notice",
             _ => r,
         });
         var what = string.Join(", ", parts);
-        var head = string.IsNullOrEmpty(what) ? "Đội cần thao tác" : $"Đội cần {what}";
-        if (_locked) head += " trước khi tiếp tục dùng máy";
+        var head = english
+            ? (string.IsNullOrEmpty(what) ? "Your team has something to do" : $"Your team must {what}")
+            : (string.IsNullOrEmpty(what) ? "Đội cần thao tác" : $"Đội cần {what}");
+        if (_locked) head += english ? " to use this computer again" : " để dùng lại máy";
         var text = new List<string> { head };
-        if (_deadline is { } d && d > now) text.Add($"còn {Clock(d - now)}");
-        if (!_locked && LockAt is { } at && at > now) text.Add($"máy sẽ khóa sau {Clock(at - now)}");
+        if (_deadline is { } d && d > now) text.Add(english ? $"{Clock(d - now)} left" : $"còn {Clock(d - now)}");
+        if (!_locked && LockAt is { } at && at > now)
+            text.Add(english ? $"computer locks in {Clock(at - now)}" : $"máy khóa sau {Clock(at - now)}");
         return string.Join(" · ", text);
     }
 
@@ -453,7 +463,7 @@ internal sealed class MainForm : Form
             shield.Controls.Add(new Label
             {
                 Dock = DockStyle.Fill, ForeColor = Color.White, TextAlign = ContentAlignment.MiddleCenter,
-                Font = new Font("Segoe UI", 20f, FontStyle.Bold), Text = "Đội cần thao tác trên màn hình chính",
+                Font = new Font("Segoe UI", 20f, FontStyle.Bold), Text = "Đội cần thao tác trên màn hình chính\nYour team must act on the main screen",
             });
             shield.Show();
             _shields.Add(shield);

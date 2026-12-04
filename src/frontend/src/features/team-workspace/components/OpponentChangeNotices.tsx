@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Icon, Modal, useToast } from '@/components/ui';
-import { teamName, type MatchSummaryDto } from '@/features/matches';
-import { SubstitutionLine, useAcknowledge, useNotifications, type NotificationDto } from '@/features/notifications';
+import { opponentOf, SideBadge, teamLogo, teamName, type DraftSide, type MatchSummaryDto } from '@/features/matches';
+import { TeamTag, useAcknowledge, useNotifications, type NotificationDto } from '@/features/notifications';
 import { useErrorText } from '@/i18n/helpers';
+import { SwapLine } from './SwapChips';
 
 /**
  * Side choices (changed or kept from the previous game) and lineup changes the opponent must acknowledge (ADR-044 keys,
@@ -11,6 +12,14 @@ import { useErrorText } from '@/i18n/helpers';
  */
 const SIDE_KEYS: ReadonlySet<string> = new Set(['notifications.sides.changed', 'notifications.sides.chosen', 'notifications.confirmation.sideChanged']);
 const LINEUP_KEYS: ReadonlySet<string> = new Set(['notifications.lineup.substituted', 'notifications.confirmation.substitution']);
+
+/** Placeholder for the team name in a translated title: replaced by the name with its logo. */
+const TEAM_TOKEN = 'team';
+
+/** Translated text with the team placeholder replaced by `team`. */
+function withTeam(text: string, team: ReactNode): ReactNode[] {
+  return text.split(TEAM_TOKEN).flatMap((part, i) => (i === 0 ? [part] : [<Fragment key={i}>{team}</Fragment>, part])).filter((p) => p !== '');
+}
 
 interface LineupChange {
   position: string;
@@ -27,7 +36,7 @@ export interface OpponentChangeNoticesProps {
 }
 
 /**
- * The opponent chose / changed its side or its lineup between games: this team must confirm it received the information
+ * The opponent chose its side or changed its lineup between games: this team must confirm it received the information
  * ("Đã nhận thông tin"). Shown as a popup (one entry per notice); when closed without answering, a bar keeps the count
  * with a button to reopen it. The referee follows the acknowledgement state (Notifications.Monitor). Kept fresh by the
  * global NotificationsListener (`notification.created` / `notification.acknowledged`).
@@ -76,24 +85,40 @@ export function OpponentChangeNotices({ match, suspended, onPopupChange }: Oppon
     const p = (n.parameters ?? {}) as Record<string, unknown>;
     const changedTeamId = typeof p.teamId === 'string' ? p.teamId : null;
     const team = (typeof p.teamName === 'string' && p.teamName) || (changedTeamId ? teamName(match, changedTeamId) : t('teamWorkspace.notices.opponent'));
+    const ownTeamId = changedTeamId === match.teamAId || changedTeamId === match.teamBId ? opponentOf(match, changedTeamId) : null;
+    // Team names with their logo (the changed team; this team for its own side).
+    const teamTag = changedTeamId ? <TeamTag name={team} logo={teamLogo(match, changedTeamId)} size={22} /> : team;
+    const ownTag = ownTeamId ? <TeamTag name={teamName(match, ownTeamId)} logo={teamLogo(match, ownTeamId)} size={22} /> : t('teamWorkspace.notices.ownTeam');
     const game = p.gameNumber ?? '?';
-    let title: string;
+    let title: ReactNode[];
     let details: ReactNode[] = [];
     if (SIDE_KEYS.has(n.messageKey)) {
-      const side = typeof p.side === 'string' ? p.side : changedTeamId && p.blueTeamId === changedTeamId ? 'Blue' : 'Red';
-      const ownSide = side === 'Blue' ? 'Red' : 'Blue';
-      const kept = n.messageKey === 'notifications.sides.chosen';
-      title = t(kept ? 'teamWorkspace.notices.sideKeptTitle' : 'teamWorkspace.notices.sideTitle', { team, game });
-      details = [t('teamWorkspace.notices.sideDetail', { team, side: t(`matches.side.${side}`), ownSide: t(`matches.side.${ownSide}`) })];
+      const side: DraftSide = p.side === 'Blue' || p.side === 'Red' ? p.side : changedTeamId && p.blueTeamId === changedTeamId ? 'Blue' : 'Red';
+      const ownSide: DraftSide = side === 'Blue' ? 'Red' : 'Blue';
+      // Every game the side is chosen (same as before or not): always "chose", never "switched".
+      title = withTeam(t('teamWorkspace.notices.sideTitle', { team: TEAM_TOKEN, game }), teamTag);
+      // Both sides as large colour pills: the opponent's, then the one this team plays.
+      details = [
+        <span className="tw-notice__sides">
+          <span className="tw-notice__side">
+            <span className="tw-notice__who">{teamTag}</span>
+            <SideBadge side={side} long size="lg" />
+          </span>
+          <span className="tw-notice__side">
+            <span className="tw-notice__who">{ownTag}</span>
+            <SideBadge side={ownSide} long size="lg" />
+          </span>
+        </span>,
+      ];
     } else {
-      title = t('teamWorkspace.notices.lineupTitle', { team, game });
+      title = withTeam(t('teamWorkspace.notices.lineupTitle', { team: TEAM_TOKEN, game }), teamTag);
       const changes = Array.isArray(p.changes) ? (p.changes as LineupChange[]) : [];
-      details = changes.map((c, i) => <SubstitutionLine key={i} position={c.position} playerIn={c.playerIn} playerOut={c.playerOut} />);
+      details = changes.map((c, i) => <SwapLine key={i} position={c.position} playerIn={c.playerIn ?? '?'} playerOut={c.playerOut ?? '?'} />);
       if (details.length === 0) details = [t('teamWorkspace.notices.lineupGeneric')];
     }
     return (
       <div key={n.id} className="tw-notice" role="alert">
-        <Icon name="alert" className="tw-notice__icon" />
+        <Icon name="info" className="tw-notice__icon" />
         <div className="tw-notice__body">
           <div className="tw-notice__title">{title}</div>
           <ul className="tw-notice__details">

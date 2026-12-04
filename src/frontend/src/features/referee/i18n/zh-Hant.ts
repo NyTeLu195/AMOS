@@ -246,7 +246,7 @@ export const zhHant: RefereeMessages = {
       target: '要調整的隊伍',
       side: '此隊伍的陣營',
       lineup: '出賽名單',
-      nothingChanged: '請變更陣營或出賽名單。',
+      nothingChanged: '請選擇其他陣營或修改出賽名單。',
       submit: '送出調整',
       applyNow: '立即套用，無需對手隊伍同意',
       applyNowHint: '送出後立即生效；雙方隊伍與 OBS 會收到通知。原因會記錄到稽核日誌。',

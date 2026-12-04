@@ -98,7 +98,7 @@ export const vi: NotificationsMessages = {
       sides: {
         chosen: 'Ván {{gameNumber}}: {{teamName}} chọn bên {{side}}.',
         changed: 'Ván {{gameNumber}}: {{teamName}} chọn bên {{side}}.',
-        refereeChanged: 'Ván {{gameNumber}}: {{blueTeamName}} sang bên {{side}} (trọng tài điều chỉnh).',
+        refereeChanged: 'Ván {{gameNumber}}: trọng tài điều chỉnh – {{blueTeamName}} ở bên {{side}}.',
       },
       lineup: {
         substituted: 'Ván {{gameNumber}}: {{teamName}} thay người · {{details}}.',
@@ -107,8 +107,8 @@ export const vi: NotificationsMessages = {
       },
       confirmation: {
         teamConfirmed: 'Ván {{gameNumber}}: một đội đã xác nhận đội hình và bên sân.',
-        sideChanged: 'Ván {{gameNumber}}: bên sân đã thay đổi.',
-        sideChangedBy: 'Ván {{gameNumber}}: {{teamName}} đã đổi bên sân.',
+        sideChanged: 'Ván {{gameNumber}}: đã chọn bên sân.',
+        sideChangedBy: 'Ván {{gameNumber}}: {{teamName}} đã chọn bên sân.',
         substitutionBy: 'Ván {{gameNumber}}: {{teamName}} đã thay người.',
         substitution: 'Ván {{gameNumber}}: đã xác nhận thay người.',
         timeout: 'Ván {{gameNumber}}: đã hết thời gian xác nhận.',
