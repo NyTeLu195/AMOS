@@ -130,6 +130,12 @@ public sealed class MatchOperationsService(
 
         match.Status = MatchStatus.WaitingForTeams;
         match.OperationLock = true;
+        // Ready to start also locks the selection when the referee did not confirm it before (ADR-051).
+        if (match.SelectionConfirmedAt is null)
+        {
+            match.SelectionConfirmedAt = clock.UtcNow;
+            match.SelectionConfirmedBy = currentUser.UserId;
+        }
         audit.Log(AuditActions.MatchReadyToStart, nameof(Match), match.Id, null, null, scope: new AuditScope(match.TournamentId, match.Id, game.Id));
         var payload = new { matchId = match.Id, status = match.Status.ToString() };
         access.PublishAll(match, MatchEvents.Updated, payload);
@@ -143,6 +149,51 @@ public sealed class MatchOperationsService(
             // Two referees making different matches ready at the same time: the database lets only one win (§15, §52).
             throw new ConflictException(MatchErrors.AnotherMatchActive);
         }
+    }
+
+    // ------------------------------------------------------------------ Confirm selection (ADR-051)
+    /// <summary>
+    /// Locks the Game 1 selection of a Prepared match once both teams signed (when required): signatures can no longer
+    /// be redone. Independent of the single-active lock, so it is done right after signing while another match is played.
+    /// </summary>
+    public async Task ConfirmSelectionAsync(Guid matchId, CancellationToken ct)
+    {
+        var match = await access.GetMatchAsync(matchId, ct);
+        await access.EnsureCanOperateAsync(match, Permissions.MatchesOperate, ct);
+        if (match.Status != MatchStatus.Preparing) throw new BusinessRuleException(MatchErrors.InvalidState, new Dictionary<string, object?> { ["status"] = match.Status.ToString() });
+        if (match.SelectionConfirmedAt is not null) throw new BusinessRuleException(MatchErrors.SelectionConfirmed);
+        var game = await db.Set<Game>().FirstAsync(g => g.MatchId == matchId && g.GameNumber == 1, ct);
+        var signatures = await db.Set<CampSignature>().CountAsync(s => s.GameId == game.Id, ct);
+        if (MatchAccess.Settings(match).CampSignatureRequired && signatures < 2)
+            throw new BusinessRuleException(MatchErrors.CampSignatureMissing);
+
+        match.SelectionConfirmedAt = clock.UtcNow;
+        match.SelectionConfirmedBy = currentUser.UserId;
+        audit.Log(AuditActions.MatchSelectionConfirmed, nameof(Match), match.Id, null, new { gameId = game.Id, signatures },
+            scope: new AuditScope(match.TournamentId, match.Id, game.Id));
+        var payload = new { matchId = match.Id, status = match.Status.ToString() };
+        access.PublishAll(match, MatchEvents.Updated, payload);
+        access.PublishOperations(match, MatchEvents.Updated);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Undoes "Confirm selection" while the match is still Prepared (e.g. a signature has to be redone); audited with the reason.</summary>
+    public async Task UnlockSelectionAsync(Guid matchId, string? reason, CancellationToken ct)
+    {
+        var match = await access.GetMatchAsync(matchId, ct);
+        await access.EnsureCanOperateAsync(match, Permissions.MatchesOperate, ct);
+        if (match.Status != MatchStatus.Preparing) throw new BusinessRuleException(MatchErrors.InvalidState, new Dictionary<string, object?> { ["status"] = match.Status.ToString() });
+        if (match.SelectionConfirmedAt is null) throw new BusinessRuleException(MatchErrors.SelectionNotConfirmed);
+        var why = Guard.NotBlank(reason, "reason", 1000);
+
+        var before = new { match.SelectionConfirmedAt, match.SelectionConfirmedBy };
+        match.SelectionConfirmedAt = null;
+        match.SelectionConfirmedBy = null;
+        audit.Log(AuditActions.MatchSelectionUnlocked, nameof(Match), match.Id, before, null, why, new AuditScope(match.TournamentId, match.Id));
+        var payload = new { matchId = match.Id, status = match.Status.ToString() };
+        access.PublishAll(match, MatchEvents.Updated, payload);
+        access.PublishOperations(match, MatchEvents.Updated);
+        await db.SaveChangesAsync(ct);
     }
 
     // ------------------------------------------------------------------ Start (§17.3)

@@ -96,6 +96,10 @@ export const matchesApi = {
   prepare: (id: Guid, body: PrepareMatchRequest, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/prepare`, body, options),
   /** POST /api/matches/{id}/ready — Preparing → WaitingForTeams; takes the single-active lock (ADR-049). */
   readyToStart: (id: Guid, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/ready`, {}, options),
+  /** POST /api/matches/{id}/confirm-selection — Preparing: locks Game 1 selection + signatures; not blocked by another match (ADR-051). */
+  confirmSelection: (id: Guid, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/confirm-selection`, {}, options),
+  /** POST /api/matches/{id}/unlock-selection — Preparing: undoes the confirmation; reason mandatory (audited). */
+  unlockSelection: (id: Guid, reason: string, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/unlock-selection`, { reason }, options),
   /** POST /api/matches/{id}/start — WaitingForTeams → InProgress. `force` needs Matches.ForceStart + reason. */
   start: (id: Guid, body: StartMatchRequest, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/start`, body, options),
   /** POST /api/matches/{id}/next-game — starts the next attempt once the confirmation window is closed. */

@@ -136,6 +136,8 @@ public sealed class LiveSnapshotService(
                 draftSequence = settings.DraftSequence,
             },
             match.ForceStarted,
+            // Game 1 selection locked on the desk (ADR-051).
+            match.SelectionConfirmedAt,
             // Panels the referee shows on the team workspace (display only).
             teamView = new { showGlobalBanPick = !match.TeamViewHideGlobalBanPick, showGames = !match.TeamViewHideGames, showDraft = !match.TeamViewHideDraft },
             games = gameViews,

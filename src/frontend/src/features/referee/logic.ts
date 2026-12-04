@@ -36,6 +36,8 @@ export interface Capabilities {
 
 export interface CommandGates {
   prepare: Gate;
+  confirmSelection: Gate;
+  unlockSelection: Gate;
   readyToStart: Gate;
   start: Gate;
   forceStart: Gate;
@@ -77,15 +79,29 @@ export function computeGates({ snapshot, caps, liveMatchId, bothJoined }: GateCo
     return m.status !== 'Scheduled' ? no('notScheduled') : OK;
   });
 
+  const signaturesMissing = (): boolean =>
+    !!snapshot.settings?.campSignatureRequired && !!game && (snapshot.campSignatures ?? []).filter((s) => s.gameId === game.id).length < 2;
+  const selectionConfirmed = !!snapshot.selectionConfirmedAt;
+
+  // Prepared: lock the Game 1 selection right after the teams signed, even while another match is played (ADR-051).
+  const confirmSelection = needs(caps.operate, () => {
+    if (m.status !== 'Preparing') return no('notPrepared');
+    if (selectionConfirmed) return no('selectionConfirmed');
+    if (signaturesMissing()) return no('signaturesMissing');
+    return OK;
+  });
+  const unlockSelection = needs(caps.operate, () => {
+    if (m.status !== 'Preparing') return no('notPrepared');
+    if (!selectionConfirmed) return no('selectionNotConfirmed');
+    return OK;
+  });
+
   // Prepared → Waiting for teams: this match becomes the one being run, once the other has ended; Game 1 camp
-  // selection signed on the desk when the settings require it (ADR-049).
+  // selection signed on the desk when the settings require it (ADR-049). Confirms the selection when not done yet.
   const readyToStart = needs(caps.operate, () => {
     if (m.status !== 'Preparing') return no('notPrepared');
     if (liveMatchId && liveMatchId !== m.id) return no('anotherActive');
-    if (snapshot.settings?.campSignatureRequired && game) {
-      const signed = (snapshot.campSignatures ?? []).filter((s) => s.gameId === game.id).length;
-      if (signed < 2) return no('signaturesMissing');
-    }
+    if (signaturesMissing()) return no('signaturesMissing');
     return OK;
   });
 
@@ -183,6 +199,8 @@ export function computeGates({ snapshot, caps, liveMatchId, bothJoined }: GateCo
 
   return {
     prepare,
+    confirmSelection,
+    unlockSelection,
     readyToStart,
     start,
     forceStart,

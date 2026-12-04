@@ -355,6 +355,8 @@ export const id: MatchesMessages = {
     CAMP_SIGNATURE_MISSING: 'Kedua tim harus menandatangani pemilihan sisi Game 1 sebelum pertandingan dimulai (atau gunakan Mulai paksa).',
     CAMP_SIGNATURE_INVALID: 'Tanda tangan tidak terbaca. Hapus dan tanda tangani lagi.',
     CAMP_SIGNATURE_NOT_FOUND: 'Belum ada tanda tangan untuk game dan tim ini.',
+    MATCH_SELECTION_CONFIRMED: 'Pilihan Game 1 sudah dikonfirmasi dan dikunci. Buka kunci (dengan alasan) terlebih dahulu untuk mengubah tanda tangan.',
+    MATCH_SELECTION_NOT_CONFIRMED: 'Pilihan Game 1 belum dikonfirmasi.',
     MATCH_NOT_EDITABLE: 'Hanya match terjadwal atau ditunda yang dapat diubah di sini, dan season tidak dapat diganti. Gunakan alur persetujuan untuk match yang sudah dimulai.',
     MATCH_REFEREE_NOT_ASSIGNED: 'Anda tidak ditugaskan sebagai wasit untuk turnamen ini.',
     MATCH_TEAMS_NOT_JOINED: 'Kedua tim harus bergabung ke room match sebelum match dimulai (atau gunakan Mulai Paksa).',

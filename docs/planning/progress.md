@@ -1,5 +1,14 @@
 # PROGRESS
 
+## 2026-12-04 – Xác nhận & khóa lựa chọn ván 1 khi trận khác đang đấu (ADR-051)
+
+- Trận **Đã chuẩn bị**: sau khi 2 đội ký ván 1 tại bàn, trọng tài bấm **Xác nhận & khóa lựa chọn**, bấm được cả khi trận khác
+  đang đấu (trước đây chỉ có "Chuẩn bị bắt đầu", bị chặn bởi trận kia). Đây cũng là "Bước tiếp theo" ở khung Điều khiển.
+- Đã khóa: ô ký ván 1 có nhãn "Đã khóa", ẩn nút Ký / Ký lại; server từ chối ký lại (`MATCH_SELECTION_CONFIRMED`). Hiện giờ
+  xác nhận. **Mở khóa lựa chọn** (kèm lý do, ghi Audit Log) khi cần ký lại, chỉ lúc trận còn Đã chuẩn bị.
+- "Chuẩn bị bắt đầu" giữ nguyên điều kiện (trận kia kết thúc, đủ chữ ký nếu bắt buộc) và tự khóa nếu chưa xác nhận.
+- Migration `MatchSelectionConfirmed` (`Matches.SelectionConfirmedAt/By`); Đặt lại trận (kiểm thử) xóa cả hai.
+
 ## 2026-12-04 – Ghi màn hình máy phòng chiến thuật khi đội xác nhận (ADR-050)
 
 - **AMOS Team Desktop** quay toàn bộ màn hình chính từ lúc đội phải xác nhận bên sân / đội hình hoặc trả lời đề xuất của

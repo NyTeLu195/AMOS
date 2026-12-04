@@ -7,7 +7,7 @@ export const vi: RefereeMessages = {
     syncing: 'Đang đồng bộ…',
     keepCurrent: 'Giữ nguyên',
     conflictRefreshed: 'Đã tải trạng thái mới nhất của trận đấu.',
-    anotherActiveAlert: 'Đang có một trận khác thi đấu. Vẫn chuẩn bị được trận này và cho 2 đội ký ván 1 ngay; "Chuẩn bị bắt đầu" mở khi trận kia kết thúc.',
+    anotherActiveAlert: 'Đang có một trận khác thi đấu. Vẫn chuẩn bị được trận này, cho 2 đội ký ván 1 và xác nhận khóa lựa chọn ngay; "Chuẩn bị bắt đầu" mở khi trận kia kết thúc.',
     picker: {
       subtitle: 'Chọn trận đấu cần điều hành. Trận đang hoạt động được hiển thị đầu tiên.',
       activeTitle: 'Trận đang hoạt động',
@@ -37,6 +37,8 @@ export const vi: RefereeMessages = {
     actions: {
       start: 'Bắt đầu trận',
       readyToStart: 'Chuẩn bị bắt đầu',
+      confirmSelection: 'Xác nhận & khóa lựa chọn',
+      unlockSelection: 'Mở khóa lựa chọn',
       forceStart: 'Bắt đầu cưỡng chế',
       saveDraft: 'Lưu Ban/Pick',
       endGame: 'Kết thúc ván',
@@ -51,6 +53,8 @@ export const vi: RefereeMessages = {
       notScheduled: 'Chỉ trận đã lên lịch mới có thể chuẩn bị.',
       anotherActive: 'Đang có trận khác hoạt động.',
       signaturesMissing: 'Hai đội phải ký chọn sân trước.',
+      selectionConfirmed: 'Lựa chọn đã được xác nhận và khóa.',
+      selectionNotConfirmed: 'Lựa chọn chưa được xác nhận.',
       notWaitingForTeams: 'Khả dụng sau khi Chuẩn bị bắt đầu và trước khi trận bắt đầu.',
       notPrepared: 'Khả dụng khi trận đã được chuẩn bị.',
       teamsNotJoined: 'Hai đội phải vào phòng trước (hoặc dùng Bắt đầu cưỡng chế).',
@@ -73,6 +77,8 @@ export const vi: RefereeMessages = {
     toast: {
       started: 'Trận đấu đã bắt đầu.',
       readyToStart: 'Trận đã sẵn sàng: đang chờ các đội.',
+      selectionConfirmed: 'Đã xác nhận và khóa lựa chọn ván 1.',
+      selectionUnlocked: 'Đã mở khóa: hai đội có thể ký lại.',
       nextGame: 'Đã bắt đầu ván tiếp theo.',
       matchEnded: 'Trận đấu đã kết thúc. Tài khoản hai đội đã bị đăng xuất.',
       draftSaved: 'Đã lưu Ban/Pick.',
@@ -130,10 +136,18 @@ export const vi: RefereeMessages = {
       byTeam: 'do đội ký',
       sign: 'Ký',
       resign: 'Ký lại',
+      locked: 'Đã khóa',
     },
     prepared: {
       title: 'Trận đã chuẩn bị',
-      subtitle: 'Các đội đã vào phòng được. Hai đội ký ván 1 tại đây, rồi bấm "Chuẩn bị bắt đầu" khi trận trước đã kết thúc.',
+      subtitle: 'Các đội đã vào phòng được. Hai đội ký ván 1 tại đây, bấm "Xác nhận & khóa lựa chọn" (làm được cả khi trận khác đang đấu), rồi bấm "Chuẩn bị bắt đầu" khi trận trước đã kết thúc.',
+    },
+    selection: {
+      confirmed: 'Đã xác nhận và khóa lựa chọn lúc {{time}}: bên sân, đội hình và chữ ký ván 1 không thể thay đổi nữa.',
+    },
+    unlockSelection: {
+      title: 'Mở khóa lựa chọn của trận {{code}}?',
+      message: 'Chữ ký ván 1 sẽ có thể ký lại. Lý do được lưu vào nhật ký kiểm toán.',
     },
     room: {
       title: 'Phòng thi đấu',

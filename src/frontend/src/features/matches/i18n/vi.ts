@@ -355,6 +355,8 @@ export const vi: MatchesMessages = {
     CAMP_SIGNATURE_MISSING: 'Hai đội phải ký chọn sân ván 1 trước khi bắt đầu trận (hoặc dùng Bắt đầu cưỡng chế).',
     CAMP_SIGNATURE_INVALID: 'Không đọc được chữ ký. Hãy xoá và ký lại.',
     CAMP_SIGNATURE_NOT_FOUND: 'Chưa có chữ ký của đội cho ván này.',
+    MATCH_SELECTION_CONFIRMED: 'Lựa chọn ván 1 đã được xác nhận và khóa. Mở khóa (kèm lý do) trước nếu cần ký lại.',
+    MATCH_SELECTION_NOT_CONFIRMED: 'Lựa chọn ván 1 chưa được xác nhận.',
     MATCH_NOT_EDITABLE: 'Chỉ có thể sửa ở đây các trận đã lên lịch hoặc tạm hoãn, và không được đổi mùa giải. Với trận đã bắt đầu, hãy dùng quy trình phê duyệt.',
     MATCH_REFEREE_NOT_ASSIGNED: 'Bạn không được phân công làm trọng tài cho giải đấu này.',
     MATCH_TEAMS_NOT_JOINED: 'Cả hai đội phải vào phòng thi đấu trước khi trận đấu bắt đầu (hoặc dùng Bắt đầu cưỡng chế).',

@@ -90,6 +90,15 @@ public sealed class MatchesController(
     [RequirePermission(Permissions.MatchesOperate)]
     public async Task<IActionResult> Ready(Guid id, CancellationToken ct) { await operations.ReadyToStartAsync(id, ct); return NoContent(); }
 
+    /// <summary>Prepared: locks the Game 1 selection and signatures (ADR-051); allowed while another match is played.</summary>
+    [HttpPost("{id:guid}/confirm-selection")]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public async Task<IActionResult> ConfirmSelection(Guid id, CancellationToken ct) { await operations.ConfirmSelectionAsync(id, ct); return NoContent(); }
+
+    [HttpPost("{id:guid}/unlock-selection")]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public async Task<IActionResult> UnlockSelection(Guid id, [FromBody] ReasonRequest r, CancellationToken ct) { await operations.UnlockSelectionAsync(id, r.Reason, ct); return NoContent(); }
+
     [HttpPost("{id:guid}/start")]
     [RequirePermission(Permissions.MatchesOperate)]
     public async Task<IActionResult> Start(Guid id, [FromBody] StartMatchRequest r, CancellationToken ct) { await operations.StartAsync(id, r, ct); return NoContent(); }

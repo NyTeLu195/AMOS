@@ -125,6 +125,8 @@ public static class AuditActions
     public const string ManualScheduling = "Match.ManualScheduling";
     public const string MatchPreparation = "Match.Preparation";
     public const string MatchReadyToStart = "Match.ReadyToStart";
+    public const string MatchSelectionConfirmed = "Match.SelectionConfirmed";
+    public const string MatchSelectionUnlocked = "Match.SelectionUnlocked";
     public const string CampSignature = "Match.CampSignature";
     public const string MatchStart = "Match.Start";
     public const string ForceStart = "Match.ForceStart";

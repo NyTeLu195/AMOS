@@ -59,7 +59,14 @@
 }
 
 /* Waiting / problem screen */
+.desktop-idle__lang {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-4);
+}
+
 .desktop-idle {
+  position: relative;
   min-height: 100vh;
   display: flex;
   flex-direction: column;

@@ -7,7 +7,7 @@ export const zhHans: RefereeMessages = {
     syncing: '同步中…',
     keepCurrent: '保持不变',
     conflictRefreshed: '已加载最新的比赛状态。',
-    anotherActiveAlert: '另一场比赛正在进行。仍可准备本场比赛并让两队现在签署第 1 局；该场结束后可"准备开始"。',
+    anotherActiveAlert: '另一场比赛正在进行。仍可准备本场比赛，让两队现在签署第 1 局并确认选择；该场结束后可"准备开始"。',
     picker: {
       subtitle: '选择要执裁的比赛。进行中的比赛优先显示。',
       activeTitle: '进行中的比赛',
@@ -37,6 +37,8 @@ export const zhHans: RefereeMessages = {
     actions: {
       start: '开始比赛',
       readyToStart: '准备开始',
+      confirmSelection: '确认并锁定选择',
+      unlockSelection: '解锁选择',
       forceStart: '强制开始',
       saveDraft: '保存 BP',
       endGame: '结束本局',
@@ -51,6 +53,8 @@ export const zhHans: RefereeMessages = {
       notScheduled: '只能准备已排期的比赛。',
       anotherActive: '另一场比赛正在进行。',
       signaturesMissing: '两队必须先完成选边签名。',
+      selectionConfirmed: '选择已确认并锁定。',
+      selectionNotConfirmed: '选择尚未确认。',
       notWaitingForTeams: '"准备开始"之后、比赛开始之前可用。',
       notPrepared: '比赛准备后可用。',
       teamsNotJoined: '两队必须先进入比赛房间（或使用强制开始）。',
@@ -73,6 +77,8 @@ export const zhHans: RefereeMessages = {
     toast: {
       started: '比赛已开始。',
       readyToStart: '比赛已准备开始：等待队伍。',
+      selectionConfirmed: '第 1 局的选择已确认并锁定。',
+      selectionUnlocked: '已解锁：两队可以重新签名。',
       nextGame: '下一局已开始。',
       matchEnded: '比赛已结束，两队账号已被登出。',
       draftSaved: 'BP 已保存。',
@@ -130,10 +136,18 @@ export const zhHans: RefereeMessages = {
       byTeam: '由队伍签署',
       sign: '签名',
       resign: '重新签名',
+      locked: '已锁定',
     },
     prepared: {
       title: '已准备的比赛',
-      subtitle: '队伍已可进入房间。两队在此签署第 1 局，上一场结束后按"准备开始"。',
+      subtitle: '队伍已可进入房间。两队在此签署第 1 局，按"确认并锁定选择"（另一场比赛进行时也可以），上一场结束后再按"准备开始"。',
+    },
+    selection: {
+      confirmed: '已于 {{time}} 确认并锁定选择：第 1 局的阵营、阵容和签名不能再更改。',
+    },
+    unlockSelection: {
+      title: '解锁 {{code}} 的选择？',
+      message: '第 1 局的签名可以重新签署。原因会记录在审计日志中。',
     },
     room: {
       title: '比赛房间',

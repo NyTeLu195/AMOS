@@ -18,7 +18,9 @@ export function CampSignaturePanel({ snapshot, game, canSign }: { snapshot: Live
   const [signing, setSigning] = useState<Guid | null>(null);
   const [value, setValue] = useState<string | null>(null);
   const sign = useRefereeCommand(m.id, (args: { teamId: Guid; signature: string }) => matchesApi.signCamp(game.id, args.teamId, args.signature), 'referee.signature.saved');
-  const editable = canSign && (game.status === 'Ready' || game.status === 'AwaitingConfirmation');
+  // Game 1 selection confirmed on the desk (ADR-051): signatures are final until the referee unlocks it.
+  const locked = game.gameNumber === 1 && !!snapshot.selectionConfirmedAt;
+  const editable = canSign && !locked && (game.status === 'Ready' || game.status === 'AwaitingConfirmation');
   const missing = [m.teamAId, m.teamBId].filter((id) => !signatures.some((s) => s.teamId === id)).length;
 
   const open = (teamId: Guid) => {
@@ -34,7 +36,10 @@ export function CampSignaturePanel({ snapshot, game, canSign }: { snapshot: Live
     <section className="stack-sm">
       <div className="row-between">
         <h3 className="ref-section-title">{t('referee.signature.title', { game: game.gameNumber })}</h3>
-        {required ? <Badge tone="warning">{t('referee.signature.required')}</Badge> : <Badge>{t('referee.signature.optional')}</Badge>}
+        <div className="row" style={{ gap: 6 }}>
+          {locked && <Badge tone="success">{t('referee.signature.locked')}</Badge>}
+          {required ? <Badge tone="warning">{t('referee.signature.required')}</Badge> : <Badge>{t('referee.signature.optional')}</Badge>}
+        </div>
       </div>
       <div className="ref-signs">
         {[m.teamAId, m.teamBId].map((teamId) => (
@@ -49,7 +54,7 @@ export function CampSignaturePanel({ snapshot, game, canSign }: { snapshot: Live
           />
         ))}
       </div>
-      {required && missing > 0 && game.gameNumber === 1 && <Alert tone="info">{t('referee.signature.beforeStart')}</Alert>}
+      {required && missing > 0 && game.gameNumber === 1 && !locked && <Alert tone="info">{t('referee.signature.beforeStart')}</Alert>}
 
       <Modal
         open={!!signing}

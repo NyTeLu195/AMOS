@@ -767,6 +767,8 @@ export interface LiveSnapshot {
   /** null before Prepare Match (no configuration snapshot yet). */
   settings: LiveSettings | null;
   forceStarted: boolean;
+  /** Game 1 selection locked on the referee desk (ADR-051); null / missing = not confirmed yet. */
+  selectionConfirmedAt?: IsoDateTime | null;
   /** Panels the referee shows on the team workspace (missing on older servers = both shown). */
   teamView?: TeamViewRequest;
   games: LiveGame[];

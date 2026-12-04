@@ -11,7 +11,7 @@ export const en = {
     syncing: 'Syncing…',
     keepCurrent: 'Keep current',
     conflictRefreshed: 'The latest match state has been loaded.',
-    anotherActiveAlert: 'Another match is being run. You can prepare this match and let both teams sign Game 1 now; "Ready to start" is available once that match ends.',
+    anotherActiveAlert: 'Another match is being run. You can prepare this match, let both teams sign Game 1 and confirm the selection now; "Ready to start" is available once that match ends.',
     picker: {
       subtitle: 'Pick the match to operate. The active match is shown first.',
       activeTitle: 'Active match',
@@ -41,6 +41,8 @@ export const en = {
     actions: {
       start: 'Start match',
       readyToStart: 'Ready to start',
+      confirmSelection: 'Confirm & lock selection',
+      unlockSelection: 'Unlock selection',
       forceStart: 'Force start',
       saveDraft: 'Save draft',
       endGame: 'End game',
@@ -55,6 +57,8 @@ export const en = {
       notScheduled: 'Only a scheduled match can be prepared.',
       anotherActive: 'Another match is active.',
       signaturesMissing: 'Both teams must sign the camp selection first.',
+      selectionConfirmed: 'The selection is already confirmed and locked.',
+      selectionNotConfirmed: 'The selection is not confirmed.',
       notWaitingForTeams: 'Available after Ready to start, before the match starts.',
       notPrepared: 'Available once the match is prepared.',
       teamsNotJoined: 'Both teams must join the room first (or use Force start).',
@@ -77,6 +81,8 @@ export const en = {
     toast: {
       started: 'Match started.',
       readyToStart: 'The match is ready to start: waiting for the teams.',
+      selectionConfirmed: 'Game 1 selection confirmed and locked.',
+      selectionUnlocked: 'Selection unlocked: the teams can sign again.',
       nextGame: 'Next game started.',
       matchEnded: 'Match completed. Team accounts have been signed out.',
       draftSaved: 'Draft saved.',
@@ -134,10 +140,18 @@ export const en = {
       byTeam: 'by the team',
       sign: 'Sign',
       resign: 'Sign again',
+      locked: 'Locked',
     },
     prepared: {
       title: 'Prepared match',
-      subtitle: 'Teams can already join the room. Both teams sign Game 1 here, then press "Ready to start" once the match before has ended.',
+      subtitle: 'Teams can already join the room. Both teams sign Game 1 here, then press "Confirm & lock selection" (also while another match is played) and "Ready to start" once the match before has ended.',
+    },
+    selection: {
+      confirmed: 'Selection confirmed and locked at {{time}}: Game 1 sides, lineups and signatures can no longer be changed.',
+    },
+    unlockSelection: {
+      title: 'Unlock the selection of {{code}}?',
+      message: 'The Game 1 signatures can be redone again. The reason is saved in the audit log.',
     },
     room: {
       title: 'Match room',

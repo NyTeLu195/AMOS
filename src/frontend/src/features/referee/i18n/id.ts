@@ -7,7 +7,7 @@ export const id: RefereeMessages = {
     syncing: 'Menyinkronkan…',
     keepCurrent: 'Tetap',
     conflictRefreshed: 'Status pertandingan terbaru telah dimuat.',
-    anotherActiveAlert: 'Pertandingan lain sedang berjalan. Pertandingan ini tetap bisa disiapkan dan kedua tim bisa menandatangani Game 1 sekarang; "Siap dimulai" tersedia setelah pertandingan itu selesai.',
+    anotherActiveAlert: 'Pertandingan lain sedang berjalan. Pertandingan ini tetap bisa disiapkan, kedua tim bisa menandatangani Game 1 dan pilihan bisa dikonfirmasi sekarang; "Siap dimulai" tersedia setelah pertandingan itu selesai.',
     picker: {
       subtitle: 'Pilih pertandingan yang akan dioperasikan. Pertandingan aktif ditampilkan paling atas.',
       activeTitle: 'Pertandingan aktif',
@@ -37,6 +37,8 @@ export const id: RefereeMessages = {
     actions: {
       start: 'Mulai pertandingan',
       readyToStart: 'Siap dimulai',
+      confirmSelection: 'Konfirmasi & kunci pilihan',
+      unlockSelection: 'Buka kunci pilihan',
       forceStart: 'Paksa mulai',
       saveDraft: 'Simpan draft',
       endGame: 'Akhiri game',
@@ -51,6 +53,8 @@ export const id: RefereeMessages = {
       notScheduled: 'Hanya pertandingan terjadwal yang dapat disiapkan.',
       anotherActive: 'Pertandingan lain sedang aktif.',
       signaturesMissing: 'Kedua tim harus menandatangani pemilihan sisi terlebih dahulu.',
+      selectionConfirmed: 'Pilihan sudah dikonfirmasi dan dikunci.',
+      selectionNotConfirmed: 'Pilihan belum dikonfirmasi.',
       notWaitingForTeams: 'Tersedia setelah Siap dimulai, sebelum pertandingan dimulai.',
       notPrepared: 'Tersedia setelah pertandingan disiapkan.',
       teamsNotJoined: 'Kedua tim harus masuk ruang terlebih dahulu (atau gunakan Paksa mulai).',
@@ -73,6 +77,8 @@ export const id: RefereeMessages = {
     toast: {
       started: 'Pertandingan dimulai.',
       readyToStart: 'Pertandingan siap dimulai: menunggu tim.',
+      selectionConfirmed: 'Pilihan Game 1 dikonfirmasi dan dikunci.',
+      selectionUnlocked: 'Pilihan dibuka: tim dapat menandatangani ulang.',
       nextGame: 'Game berikutnya dimulai.',
       matchEnded: 'Pertandingan selesai. Akun kedua tim telah dikeluarkan.',
       draftSaved: 'Draft disimpan.',
@@ -130,10 +136,18 @@ export const id: RefereeMessages = {
       byTeam: 'oleh tim',
       sign: 'Tanda tangan',
       resign: 'Tanda tangan ulang',
+      locked: 'Terkunci',
     },
     prepared: {
       title: 'Pertandingan disiapkan',
-      subtitle: 'Tim sudah bisa masuk ruang. Kedua tim menandatangani Game 1 di sini, lalu tekan "Siap dimulai" setelah pertandingan sebelumnya selesai.',
+      subtitle: 'Tim sudah bisa masuk ruang. Kedua tim menandatangani Game 1 di sini, tekan "Konfirmasi & kunci pilihan" (juga saat pertandingan lain berjalan), lalu "Siap dimulai" setelah pertandingan sebelumnya selesai.',
+    },
+    selection: {
+      confirmed: 'Pilihan dikonfirmasi dan dikunci pada {{time}}: sisi, susunan pemain, dan tanda tangan Game 1 tidak dapat diubah lagi.',
+    },
+    unlockSelection: {
+      title: 'Buka kunci pilihan {{code}}?',
+      message: 'Tanda tangan Game 1 dapat diulang kembali. Alasan disimpan di log audit.',
     },
     room: {
       title: 'Ruang pertandingan',

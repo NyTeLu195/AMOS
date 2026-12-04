@@ -78,6 +78,8 @@ public static class MatchErrors
     public const string CampSignatureMissing = "CAMP_SIGNATURE_MISSING";
     public const string CampSignatureInvalid = "CAMP_SIGNATURE_INVALID";
     public const string CampSignatureNotFound = "CAMP_SIGNATURE_NOT_FOUND";
+    public const string SelectionConfirmed = "MATCH_SELECTION_CONFIRMED";
+    public const string SelectionNotConfirmed = "MATCH_SELECTION_NOT_CONFIRMED";
     public const string TimerInvalidAction = "TIMER_INVALID_ACTION";
 
     public const string OverrideNotFound = "OVERRIDE_NOT_FOUND";

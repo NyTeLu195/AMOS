@@ -34,6 +34,7 @@ import {
   type MatchEventName,
   type MatchEventPayloads,
 } from '@/features/matches';
+import { useFormat } from '@/i18n/helpers';
 import { useHeroDtos, useRefereeCommand } from '../hooks';
 import { computeGates, previousGame, type CommandGates, type Gate } from '../logic';
 import { ActionTile, CommandButton, type ActionTone } from './CommandButton';
@@ -47,7 +48,7 @@ import { RemakeDialog, SideDecisionDialog } from './RemakeDialog';
 import { AckMonitor, QuickActions, TeamViewPanel } from './SidePanels';
 import { StrategyRoomPanel } from './StrategyRoomPanel';
 
-type DialogName = 'forceStart' | 'saveDraft' | 'endGame' | 'override' | 'sideDecision' | 'remake' | 'endMatch' | 'reset' | null;
+type DialogName = 'forceStart' | 'unlockSelection' | 'saveDraft' | 'endGame' | 'override' | 'sideDecision' | 'remake' | 'endMatch' | 'reset' | null;
 
 /** One match operated by the Referee: scoreboard header, stage area (prepare / room / draft / between games), right rail. */
 export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => void }) {
@@ -111,6 +112,8 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
 
   const start = useRefereeCommand(matchId, (args: { force: boolean; reason: string | null }) => matchesApi.start(matchId, args), 'referee.toast.started');
   const readyToStart = useRefereeCommand(matchId, () => matchesApi.readyToStart(matchId), 'referee.toast.readyToStart');
+  const confirmSelection = useRefereeCommand(matchId, () => matchesApi.confirmSelection(matchId), 'referee.toast.selectionConfirmed');
+  const unlockSelection = useRefereeCommand(matchId, (reason: string) => matchesApi.unlockSelection(matchId, reason), 'referee.toast.selectionUnlocked');
   const nextGame = useRefereeCommand(matchId, () => matchesApi.nextGame(matchId), 'referee.toast.nextGame');
   const endMatch = useRefereeCommand(matchId, () => matchesApi.end(matchId), 'referee.toast.matchEnded');
   const attemptForSave = currentAttempt(snapshot);
@@ -192,6 +195,8 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
             canSign={caps.operate}
             onReadyToStart={() => void readyToStart.run(undefined)}
             readying={readyToStart.isPending}
+            onConfirmSelection={() => void confirmSelection.run(undefined)}
+            confirming={confirmSelection.isPending}
           />
 
           {penaltyDecision && game && prev && (
@@ -228,6 +233,8 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
               gates={gates}
               onReadyToStart={() => void readyToStart.run(undefined)}
               readying={readyToStart.isPending}
+              onConfirmSelection={() => void confirmSelection.run(undefined)}
+              confirming={confirmSelection.isPending}
               onStart={() => void start.run({ force: false, reason: null })}
               starting={start.isPending}
               onNextGame={() => void nextGame.run(undefined)}
@@ -264,6 +271,15 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
         confirmLabel={t('referee.actions.forceStart')}
         onClose={closeDialog}
         onConfirm={(reason) => start.submit({ force: true, reason })}
+      />
+      <ConfirmDialog
+        open={dialog === 'unlockSelection'}
+        title={t('referee.unlockSelection.title', { code: m.code })}
+        message={t('referee.unlockSelection.message')}
+        tone="danger"
+        confirmLabel={t('referee.actions.unlockSelection')}
+        onClose={closeDialog}
+        onConfirm={(reason) => unlockSelection.submit(reason)}
       />
       <ConfirmDialog
         open={dialog === 'saveDraft'}
@@ -317,15 +333,15 @@ function useNameRef(snapshot: LiveSnapshot | undefined) {
   return ref;
 }
 
-type ActionKey = 'readyToStart' | 'start' | 'forceStart' | 'saveDraft' | 'endGame' | 'nextGame' | 'override' | 'sideDecision' | 'remake' | 'endMatch';
+type ActionKey = 'confirmSelection' | 'readyToStart' | 'start' | 'forceStart' | 'saveDraft' | 'endGame' | 'nextGame' | 'override' | 'sideDecision' | 'remake' | 'endMatch';
 
 /** Main actions in lifecycle order: the first available one is offered as "Next step". */
-const NEXT_STEP_ORDER: readonly ActionKey[] = ['readyToStart', 'start', 'saveDraft', 'endGame', 'nextGame', 'endMatch'];
+const NEXT_STEP_ORDER: readonly ActionKey[] = ['confirmSelection', 'readyToStart', 'start', 'saveDraft', 'endGame', 'nextGame', 'endMatch'];
 
 const ACTION_GROUPS: readonly { key: 'match' | 'game' | 'sides'; actions: readonly ActionKey[] }[] = [
   { key: 'game', actions: ['saveDraft', 'endGame', 'nextGame', 'remake'] },
   { key: 'sides', actions: ['override', 'sideDecision'] },
-  { key: 'match', actions: ['readyToStart', 'start', 'forceStart', 'endMatch'] },
+  { key: 'match', actions: ['confirmSelection', 'readyToStart', 'start', 'forceStart', 'endMatch'] },
 ];
 
 /**
@@ -336,6 +352,8 @@ function Controls({
   gates,
   onReadyToStart,
   readying,
+  onConfirmSelection,
+  confirming,
   onStart,
   starting,
   onNextGame,
@@ -345,6 +363,8 @@ function Controls({
   gates: CommandGates;
   onReadyToStart: () => void;
   readying: boolean;
+  onConfirmSelection: () => void;
+  confirming: boolean;
   onStart: () => void;
   starting: boolean;
   onNextGame: () => void;
@@ -353,6 +373,7 @@ function Controls({
 }) {
   const { t } = useTranslation();
   const actions: Record<ActionKey, { gate: Gate; icon: IconName; tone: ActionTone; loading?: boolean; run: () => void }> = {
+    confirmSelection: { gate: gates.confirmSelection, icon: 'lock', tone: 'primary', loading: confirming, run: onConfirmSelection },
     readyToStart: { gate: gates.readyToStart, icon: 'chevronRight', tone: 'primary', loading: readying, run: onReadyToStart },
     start: { gate: gates.start, icon: 'whistle', tone: 'primary', loading: starting, run: onStart },
     forceStart: { gate: gates.forceStart, icon: 'alert', tone: 'warning', run: () => onDialog('forceStart') },
@@ -426,11 +447,14 @@ interface StageProps {
   canSign: boolean;
   onReadyToStart: () => void;
   readying: boolean;
+  onConfirmSelection: () => void;
+  confirming: boolean;
 }
 
 /** The main area for the current lifecycle stage (§19). */
-function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, heroesLoading, connections, onDialog, onStart, starting, onNextGame, nextPending, onEndMatch, canSign, onReadyToStart, readying }: StageProps) {
+function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, heroesLoading, connections, onDialog, onStart, starting, onNextGame, nextPending, onEndMatch, canSign, onReadyToStart, readying, onConfirmSelection, confirming }: StageProps) {
   const { t } = useTranslation();
+  const fmt = useFormat();
   const labels = useMatchLabels();
   const m = snapshot.match;
   const attempt = currentAttempt(snapshot);
@@ -460,8 +484,27 @@ function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, hero
             />
             {game && plannedLineups()}
             {game && <CampSignaturePanel snapshot={snapshot} game={game} canSign={canSign} />}
+            {snapshot.selectionConfirmedAt && (
+              <Alert tone="success">{t('referee.selection.confirmed', { time: fmt.dateTime(snapshot.selectionConfirmedAt) })}</Alert>
+            )}
             <div className="ref-actions-row">
-              <CommandButton gate={gates.readyToStart} variant="primary" icon="chevronRight" block={false} loading={readying} onClick={onReadyToStart}>
+              {snapshot.selectionConfirmedAt ? (
+                <CommandButton gate={gates.unlockSelection} variant="ghost" icon="unlock" block={false} onClick={() => onDialog('unlockSelection')}>
+                  {t('referee.actions.unlockSelection')}
+                </CommandButton>
+              ) : (
+                <CommandButton gate={gates.confirmSelection} variant="primary" icon="lock" block={false} loading={confirming} onClick={onConfirmSelection}>
+                  {t('referee.actions.confirmSelection')}
+                </CommandButton>
+              )}
+              <CommandButton
+                gate={gates.readyToStart}
+                variant={snapshot.selectionConfirmedAt ? 'primary' : undefined}
+                icon="chevronRight"
+                block={false}
+                loading={readying}
+                onClick={onReadyToStart}
+              >
                 {t('referee.actions.readyToStart')}
               </CommandButton>
             </div>

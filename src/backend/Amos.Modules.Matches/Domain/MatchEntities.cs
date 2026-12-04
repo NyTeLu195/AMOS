@@ -66,6 +66,12 @@ public sealed class Match : AggregateRoot
     public string? ForceStartReason { get; set; }
     public Guid? PreparedBy { get; set; }
     public DateTime? PreparedAt { get; set; }
+    /// <summary>
+    /// "Confirm selection" on the referee desk (ADR-051): Game 1 sides, lineups and signatures are locked while the match
+    /// is still Prepared (allowed while another match is played). "Ready to start" confirms implicitly.
+    /// </summary>
+    public DateTime? SelectionConfirmedAt { get; set; }
+    public Guid? SelectionConfirmedBy { get; set; }
     public string? PostponeReason { get; set; }
     public string? CancelReason { get; set; }
 

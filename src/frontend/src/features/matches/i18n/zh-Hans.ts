@@ -355,6 +355,8 @@ export const zhHans: MatchesMessages = {
     CAMP_SIGNATURE_MISSING: '比赛开始前两队必须完成第 1 局选边签名（或使用强制开始）。',
     CAMP_SIGNATURE_INVALID: '无法读取签名，请清除后重新签名。',
     CAMP_SIGNATURE_NOT_FOUND: '该局该队伍尚无签名。',
+    MATCH_SELECTION_CONFIRMED: '第 1 局的选择已确认并锁定。如需重新签名，请先解锁（需填写原因）。',
+    MATCH_SELECTION_NOT_CONFIRMED: '第 1 局的选择尚未确认。',
     MATCH_NOT_EDITABLE: '此处仅可编辑已排期或已延期的比赛，且不能更改赛季。已开始的比赛请使用审批流程。',
     MATCH_REFEREE_NOT_ASSIGNED: '你未被指派为本赛事的裁判。',
     MATCH_TEAMS_NOT_JOINED: '两支队伍都必须进入比赛房间后才能开始比赛（或使用强制开始）。',

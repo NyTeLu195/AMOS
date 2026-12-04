@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { ConnectionIndicator, Icon, LoadingState } from '@/components/ui';
 import { authApi } from '@/features/auth/api';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -117,6 +118,7 @@ export default function DesktopPage() {
           </span>
           <span className="desktop-bar__team">{me?.displayName}</span>
           <span className="desktop-bar__spacer" />
+          <LanguageSwitcher />
           <ConnectionIndicator />
         </header>
         <main className="desktop-main">
@@ -160,6 +162,10 @@ export default function DesktopPage() {
   return (
     <div className="desktop-idle">
       <IdleTitle title={title} />
+      {/* Before a team signs in the choice stays on this machine; signed in, it is the team account's preference. */}
+      <div className="desktop-idle__lang">
+        <LanguageSwitcher />
+      </div>
       <div className={`desktop-idle__card desktop-idle__card--${tone}`}>
         <div className="desktop-idle__icon" aria-hidden="true">
           <Icon name={tone === 'warn' ? 'alert' : 'monitor'} size={36} />

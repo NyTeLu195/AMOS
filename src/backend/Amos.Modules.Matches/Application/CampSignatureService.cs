@@ -40,6 +40,8 @@ public sealed class CampSignatureService(
         if (!match.IsActive) throw new BusinessRuleException(MatchErrors.InvalidState);
         if (game.Status is not (GameStatus.Ready or GameStatus.AwaitingConfirmation))
             throw new BusinessRuleException(MatchErrors.GameInvalidState);
+        // Game 1 selection confirmed on the desk (ADR-051): the signatures are final.
+        if (game.GameNumber == 1 && match.SelectionConfirmedAt is not null) throw new BusinessRuleException(MatchErrors.SelectionConfirmed);
         await SaveAsync(match, game.Id, teamId, r.Signature, CampSignatureSource.Referee, ct);
         await db.SaveChangesAsync(ct);
     }

@@ -2451,6 +2451,12 @@ namespace Amos.Host.Persistence.Migrations
                     b.Property<Guid>("SeasonId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("SelectionConfirmedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("SelectionConfirmedBy")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("SettingsOverrideJson")
                         .HasMaxLength(-1)
                         .HasColumnType("nvarchar(max)");

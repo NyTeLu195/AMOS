@@ -110,6 +110,8 @@ public sealed class MatchResetService(
             match.ForceStartReason = null;
             match.PreparedBy = null;
             match.PreparedAt = null;
+            match.SelectionConfirmedAt = null;
+            match.SelectionConfirmedBy = null;
             match.PostponeReason = null;
             match.CancelReason = null;
 

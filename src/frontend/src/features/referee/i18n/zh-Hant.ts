@@ -7,7 +7,7 @@ export const zhHant: RefereeMessages = {
     syncing: '同步中…',
     keepCurrent: '維持不變',
     conflictRefreshed: '已載入最新的比賽狀態。',
-    anotherActiveAlert: '另一場比賽正在進行。仍可準備本場比賽並讓兩隊現在簽署第 1 局；該場結束後可「準備開始」。',
+    anotherActiveAlert: '另一場比賽正在進行。仍可準備本場比賽，讓兩隊現在簽署第 1 局並確認選擇；該場結束後可「準備開始」。',
     picker: {
       subtitle: '選擇要執裁的比賽。進行中的比賽會優先顯示。',
       activeTitle: '進行中的比賽',
@@ -37,6 +37,8 @@ export const zhHant: RefereeMessages = {
     actions: {
       start: '開始比賽',
       readyToStart: '準備開始',
+      confirmSelection: '確認並鎖定選擇',
+      unlockSelection: '解鎖選擇',
       forceStart: '強制開始',
       saveDraft: '儲存禁選',
       endGame: '結束本局',
@@ -51,6 +53,8 @@ export const zhHant: RefereeMessages = {
       notScheduled: '只能準備已排程的比賽。',
       anotherActive: '另一場比賽正在進行。',
       signaturesMissing: '兩隊必須先完成選邊簽名。',
+      selectionConfirmed: '選擇已確認並鎖定。',
+      selectionNotConfirmed: '選擇尚未確認。',
       notWaitingForTeams: '「準備開始」後、比賽開始前才可使用。',
       notPrepared: '比賽準備後可用。',
       teamsNotJoined: '兩隊必須先進入比賽房間（或使用強制開始）。',
@@ -73,6 +77,8 @@ export const zhHant: RefereeMessages = {
     toast: {
       started: '比賽已開始。',
       readyToStart: '比賽已準備開始：等待隊伍。',
+      selectionConfirmed: '第 1 局的選擇已確認並鎖定。',
+      selectionUnlocked: '已解鎖：兩隊可以重新簽名。',
       nextGame: '下一局已開始。',
       matchEnded: '比賽已結束，兩隊帳號已被登出。',
       draftSaved: '禁選已儲存。',
@@ -130,10 +136,18 @@ export const zhHant: RefereeMessages = {
       byTeam: '由隊伍簽署',
       sign: '簽名',
       resign: '重新簽名',
+      locked: '已鎖定',
     },
     prepared: {
       title: '已準備的比賽',
-      subtitle: '隊伍已可進入房間。兩隊在此簽署第 1 局，上一場結束後按「準備開始」。',
+      subtitle: '隊伍已可進入房間。兩隊在此簽署第 1 局，按「確認並鎖定選擇」（另一場比賽進行時也可以），上一場結束後再按「準備開始」。',
+    },
+    selection: {
+      confirmed: '已於 {{time}} 確認並鎖定選擇：第 1 局的陣營、陣容和簽名不能再更改。',
+    },
+    unlockSelection: {
+      title: '解鎖 {{code}} 的選擇？',
+      message: '第 1 局的簽名可以重新簽署。原因會記錄在稽核日誌中。',
     },
     room: {
       title: '比賽房間',

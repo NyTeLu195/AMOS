@@ -269,6 +269,13 @@ trọng tài → Danh sách trận) và Chuẩn bị trận. Ở thẻ "Ký ch�
 - Sau trận, Biên bản trận đấu: ô "Sign for Camp Selection" của từng ván có chữ ký đúng đội (In và Tải PDF đều có);
   ván do trọng tài xác nhận hộ / hết giờ ghi "(Referee)" / "(Time out)".
 
+**UAT-22e – Xác nhận & khóa lựa chọn ván 1 (ADR-051)**: trong khi trận A đang đấu, chuẩn bị trận B và cho 2 đội ký ván 1.
+- Mong đợi: nút **Xác nhận & khóa lựa chọn** bấm được ngay (dù trận A đang đấu); sau khi bấm, ô ký có "Đã khóa", không còn nút
+  Ký lại, hiện "Đã xác nhận và khóa lựa chọn lúc …"; "Chuẩn bị bắt đầu" vẫn chờ trận A kết thúc.
+- **Mở khóa lựa chọn**: bắt buộc nhập lý do; sau đó ký lại được, rồi xác nhận lại. Audit Log có `Match.SelectionConfirmed` /
+  `Match.SelectionUnlocked`.
+- Bật "Bắt buộc ký chọn sân": chưa đủ 2 chữ ký thì nút Xác nhận bị khóa ("Hai đội phải ký chọn sân trước.").
+
 **UAT-22d – Ghi màn hình máy phòng chiến thuật (ADR-050)**: trên máy phòng chiến thuật có app AMOS Team Desktop bản mới,
 cho đội xác nhận bên sân / đội hình một ván (và trả lời một đề xuất điều chỉnh của trọng tài).
 - Mong đợi: khi đội phải xác nhận, dải nhắc có "● Đang ghi màn hình"; khoảng 8 giây sau khi đội xác nhận thì dừng ghi.
