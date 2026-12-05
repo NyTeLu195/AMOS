@@ -142,8 +142,8 @@ Cần 4 người/máy: Trọng tài (`ref1…`), Đội PHX, Đội TGR (đã đ
 (giữ đội hình/bên cũ), ghi nhận đội quá hạn, Trọng tài thấy cảnh báo.
 
 **UAT-14 – Trọng tài hỗ trợ (Assist) và Override**: Trọng tài xác nhận thay một đội (Assist, có lý do); tạo Override
-điều chỉnh bên sân/đội hình sau khi đã xác nhận → đội đối phương chấp nhận/từ chối; để Override hết hạn.
-- Mong đợi: mọi thao tác có lý do và hiện trong Audit Log; Override chỉ có hiệu lực khi đối phương chấp nhận.
+điều chỉnh bên sân/đội hình sau khi đã xác nhận → chính đội được điều chỉnh chấp nhận/từ chối (đội còn lại chỉ xem trạng thái, rồi xác nhận đã nhận thông báo khi thay đổi được áp dụng); để Override hết hạn.
+- Mong đợi: mọi thao tác có lý do và hiện trong Audit Log; Override chỉ có hiệu lực khi đội được điều chỉnh chấp nhận; đội còn lại nhận thông báo đổi bên/thay người cần xác nhận đã nhận (ADR-052).
 
 **UAT-15 – Remake**: Remake ván đang chơi (lỗi kỹ thuật) → Draft mới, số ván chính thức không tăng; Remake có Draft giữ nguyên.
 

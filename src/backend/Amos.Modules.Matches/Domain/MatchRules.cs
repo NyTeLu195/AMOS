@@ -85,7 +85,7 @@ public static class MatchErrors
     public const string OverrideNotFound = "OVERRIDE_NOT_FOUND";
     public const string OverrideNotPending = "OVERRIDE_NOT_PENDING";
     public const string OverrideUseAssist = "OVERRIDE_USE_ASSIST_BEFORE_CONFIRMATION";
-    public const string OverrideNotOpponent = "OVERRIDE_NOT_OPPONENT";
+    public const string OverrideNotTargetTeam = "OVERRIDE_NOT_TARGET_TEAM";
     public const string OverridePending = "OVERRIDE_ALREADY_PENDING";
     public const string OverrideDataChanged = "OVERRIDE_DATA_CHANGED";
     public const string SideDecisionNotAllowed = "SIDE_DECISION_REQUIRES_OVERRIDE";

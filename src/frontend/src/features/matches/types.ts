@@ -809,7 +809,7 @@ export interface PendingOverrideView {
   previous: OverrideData;
   reason: string;
   timer: TimerView;
-  /** True for the opponent team account that must Accept/Reject. */
+  /** True for the target team account (the team whose side / lineup changes), which must Accept/Reject. */
   canRespond: boolean;
 }
 

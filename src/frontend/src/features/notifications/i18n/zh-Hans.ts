@@ -135,7 +135,7 @@ export const zhHans: NotificationsMessages = {
         requested: '第 {{gameNumber}} 局：裁判发起介入。',
         accepted: '第 {{gameNumber}} 局：裁判介入已被接受。',
         rejected: '第 {{gameNumber}} 局：裁判介入已被拒绝。',
-        applied: '第 {{gameNumber}} 局：裁判已直接应用调整（无需对手同意）。',
+        applied: '第 {{gameNumber}} 局：裁判已直接应用修改（无需队伍接受）。',
       },
     },
     enums: {

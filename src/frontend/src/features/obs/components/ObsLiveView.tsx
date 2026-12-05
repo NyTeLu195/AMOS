@@ -126,7 +126,7 @@ function ObsBoard({ snapshot, receivedAt }: { snapshot: LiveSnapshot; receivedAt
           <div className="obs-panel__title">{t('obs.pendingOverride')}</div>
           {snapshot.pendingOverrides.map((o) => (
             <div key={o.id} className="row">
-              <span>{t('obs.overrideLine', { team: teamName(match, o.targetTeamId), opponent: teamName(match, o.opponentTeamId) })}</span>
+              <span>{t('obs.overrideLine', { team: teamName(match, o.targetTeamId) })}</span>
               <Countdown timer={o.timer} receivedAt={receivedAt} size="sm" />
             </div>
           ))}

@@ -40,7 +40,7 @@ export default function TeamWorkspacePage() {
           break;
         case MatchEvents.OverrideRequested: {
           const o = data as MatchEventPayloads['override.requested'];
-          if (o.opponentTeamId === live.snapshot?.viewer.teamId) toast.show(t('teamWorkspace.events.overrideRequested'), 'warning', 10_000);
+          if (o.targetTeamId === live.snapshot?.viewer.teamId) toast.show(t('teamWorkspace.events.overrideRequested'), 'warning', 10_000);
           break;
         }
         case MatchEvents.GameStarted:

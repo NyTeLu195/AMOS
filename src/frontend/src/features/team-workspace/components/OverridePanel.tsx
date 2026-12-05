@@ -31,8 +31,9 @@ export interface OverridePanelProps {
 }
 
 /**
- * Referee Override Case 2 (§27.2): after a team confirmed, the Referee proposes a change; the opposing team must
- * Accept or Reject (password when `settings.overridePasswordConfirmation`). The target team only sees the status.
+ * Referee Override Case 2 (§27.2, ADR-052): after a team confirmed, the Referee proposes a change to that team's side /
+ * lineup; that team (the target) must Accept or Reject (password when `settings.overridePasswordConfirmation`). The
+ * other team only sees the status, then acknowledges the side / lineup notice once the change is applied.
  * On the page a compact status bar; the proposal (before / after) and the answer buttons are a popup, opened by
  * itself once for the team that must answer.
  */
@@ -94,7 +95,7 @@ function OverrideCard({
     onPopupChange?.(detailsOpen || dialog !== null);
   }, [detailsOpen, dialog, onPopupChange]);
   useEffect(() => () => onPopupChange?.(false), [onPopupChange]);
-  // The opposing team must answer: open the proposal by itself once.
+  // The target team must answer: open the proposal by itself once.
   useEffect(() => {
     if (!mustRespond || suspended || autoOpened.current) return;
     autoOpened.current = true;
@@ -157,8 +158,8 @@ function OverrideCard({
         <div className="stack">
           {mustRespond ? (
             <Alert tone="warning">{t('teamWorkspace.override.mustRespond', { team: target })}</Alert>
-          ) : o.targetTeamId === teamId ? (
-            <Alert tone="info">{t('teamWorkspace.override.targetInfo', { team: teamName(match, o.opponentTeamId) })}</Alert>
+          ) : o.opponentTeamId === teamId ? (
+            <Alert tone="info">{t('teamWorkspace.override.opponentInfo', { team: target })}</Alert>
           ) : null}
           <Countdown timer={o.timer} receivedAt={receivedAt} label={t('teamWorkspace.override.timeLeft')} showBar />
           <dl className="kv">

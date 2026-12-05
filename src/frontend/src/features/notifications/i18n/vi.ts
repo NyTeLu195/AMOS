@@ -135,7 +135,7 @@ export const vi: NotificationsMessages = {
         requested: 'Ván {{gameNumber}}: trọng tài yêu cầu can thiệp.',
         accepted: 'Ván {{gameNumber}}: yêu cầu can thiệp của trọng tài đã được chấp nhận.',
         rejected: 'Ván {{gameNumber}}: yêu cầu can thiệp của trọng tài đã bị từ chối.',
-        applied: 'Ván {{gameNumber}}: trọng tài đã áp dụng điều chỉnh (không cần đội đối phương chấp nhận).',
+        applied: 'Ván {{gameNumber}}: trọng tài đã áp dụng điều chỉnh (không cần đội được điều chỉnh chấp nhận).',
       },
     },
     enums: {

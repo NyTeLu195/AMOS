@@ -69,7 +69,7 @@ export function OverridePanel({
               <strong>{t('referee.override.pendingFor', { team: teamName(m, o.targetTeamId) })}</strong>
               <Badge tone="warning">{labels.overrideStatus('Pending')}</Badge>
             </div>
-            <div className="subtle">{t('referee.override.waitingFor', { team: teamName(m, o.opponentTeamId) })}</div>
+            <div className="subtle">{t('referee.override.waitingFor', { team: teamName(m, o.targetTeamId) })}</div>
             <Countdown timer={o.timer} receivedAt={receivedAt} label={t('referee.override.timer')} showBar />
             <div className="subtle">{o.reason}</div>
             <div className="ref-grid-2">

@@ -576,7 +576,7 @@ export const zhHans: Messages = {
     Matches_Operate: '执行比赛',
     Matches_ForceStart: '强制开始比赛',
     Matches_ControlTimer: '控制计时器',
-    Matches_OverrideWithoutAcceptance: '无需对手同意的调整',
+    Matches_OverrideWithoutAcceptance: '无需被修改队伍接受即可代为修改',
     Matches_Override: '裁判强制干预',
     Matches_Remake: '重开对局',
     Matches_ViewLive: '查看实时比赛',

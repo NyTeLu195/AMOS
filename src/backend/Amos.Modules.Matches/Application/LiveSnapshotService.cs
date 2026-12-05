@@ -164,7 +164,8 @@ public sealed class LiveSnapshotService(
             {
                 o.Id, o.GameId, o.TargetTeamId, o.OpponentTeamId, proposed = SettingsJson.Deserialize<OverrideData>(o.ProposedDataJson),
                 previous = SettingsJson.Deserialize<OverrideData>(o.PreviousDataJson), o.Reason, timer = DraftService.TimerView(o.Timer, now),
-                canRespond = viewer.IsTeam && viewer.TeamId == o.OpponentTeamId,
+                // The team whose data changes answers (ADR-052); the other team acknowledges once it is applied.
+                canRespond = viewer.IsTeam && viewer.TeamId == o.TargetTeamId,
             }).ToList(),
             substitutions = substitutions.GroupBy(s => s.TeamId).ToDictionary(g => g.Key, g => g.Count()),
             // Who signed the camp selection of which game (the image itself: GET /api/games/{id}/camp-signatures/{teamId}).

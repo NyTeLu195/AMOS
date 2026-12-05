@@ -429,7 +429,7 @@ export const en = {
     OVERRIDE_NOT_FOUND: 'Override request not found.',
     OVERRIDE_NOT_PENDING: 'This override is no longer pending.',
     OVERRIDE_USE_ASSIST_BEFORE_CONFIRMATION: 'The team has not confirmed yet: use Assist instead of an override.',
-    OVERRIDE_NOT_OPPONENT: 'Only the opposing team can respond to this override.',
+    OVERRIDE_NOT_TARGET_TEAM: 'Only the team whose side or lineup changes can respond to this override.',
     OVERRIDE_DATA_CHANGED: 'The match data (sides or lineups) changed after this override request was created, so it can no longer be accepted. Review the current state and create a new override request.',
     SIDE_DECISION_REQUIRES_OVERRIDE: 'The referee can decide sides directly only after a game decided by a penalty and before any team confirmation. Otherwise use a Referee Override.',
     OVERRIDE_ALREADY_PENDING: 'An override is already pending for this game.',

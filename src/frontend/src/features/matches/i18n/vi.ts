@@ -428,7 +428,7 @@ export const vi: MatchesMessages = {
     OVERRIDE_NOT_FOUND: 'Không tìm thấy yêu cầu ghi đè.',
     OVERRIDE_NOT_PENDING: 'Yêu cầu ghi đè này không còn ở trạng thái chờ.',
     OVERRIDE_USE_ASSIST_BEFORE_CONFIRMATION: 'Đội chưa xác nhận: hãy dùng Hỗ trợ thay vì ghi đè.',
-    OVERRIDE_NOT_OPPONENT: 'Chỉ đội đối thủ mới có thể phản hồi yêu cầu ghi đè này.',
+    OVERRIDE_NOT_TARGET_TEAM: 'Chỉ đội có bên sân hoặc đội hình bị điều chỉnh mới có thể phản hồi yêu cầu này.',
     OVERRIDE_DATA_CHANGED: 'Dữ liệu trận đấu (bên sân hoặc đội hình) đã thay đổi sau khi tạo yêu cầu Override này nên không thể chấp nhận được nữa. Vui lòng xem lại trạng thái hiện tại và tạo yêu cầu Override mới.',
     SIDE_DECISION_REQUIRES_OVERRIDE: 'Trọng tài chỉ được quyết định bên sân trực tiếp sau một ván bị xử thua do án phạt và trước khi có đội nào xác nhận. Trường hợp khác, hãy dùng Referee Override.',
     OVERRIDE_ALREADY_PENDING: 'Đã có một yêu cầu ghi đè đang chờ cho ván này.',

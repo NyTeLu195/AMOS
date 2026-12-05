@@ -168,9 +168,9 @@ public sealed class ConfirmationService(
         // side — and who replaced whom; both must acknowledge it (ADR-044).
         var otherTeam = MatchAccess.Opponent(match, tc.TeamId);
         if (side is not null)
-            await access.NotifySidesAsync(match, game, tc.TeamId, sideChanged, byReferee: false, otherTeam, ct);
+            await access.NotifySidesAsync(match, game, tc.TeamId, sideChanged, byReferee: assisted, otherTeam, ct);
         if (lineupChanged)
-            await access.NotifySubstitutionsAsync(match, game, tc.TeamId, inherited, lineup, names, byReferee: false, otherTeam, ct);
+            await access.NotifySubstitutionsAsync(match, game, tc.TeamId, inherited, lineup, names, byReferee: assisted, otherTeam, ct);
     }
 
     /// <summary>Both teams confirmed → stop the timer, close the window, Ready for Next Game (§26).</summary>

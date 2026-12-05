@@ -428,7 +428,7 @@ export const id: MatchesMessages = {
     OVERRIDE_NOT_FOUND: 'Permintaan override tidak ditemukan.',
     OVERRIDE_NOT_PENDING: 'Override ini sudah tidak menunggu lagi.',
     OVERRIDE_USE_ASSIST_BEFORE_CONFIRMATION: 'Tim belum konfirmasi: gunakan Assist, bukan override.',
-    OVERRIDE_NOT_OPPONENT: 'Hanya tim lawan yang dapat menanggapi override ini.',
+    OVERRIDE_NOT_TARGET_TEAM: 'Hanya tim yang sisi atau lineup-nya berubah yang dapat menanggapi override ini.',
     OVERRIDE_DATA_CHANGED: 'Data pertandingan (sisi atau lineup) berubah setelah permintaan override ini dibuat, sehingga tidak dapat diterima lagi. Tinjau kondisi terkini dan buat permintaan override baru.',
     SIDE_DECISION_REQUIRES_OVERRIDE: 'Wasit hanya dapat menentukan sisi secara langsung setelah game yang diputuskan oleh penalti dan sebelum ada tim yang mengonfirmasi. Selain itu, gunakan Referee Override.',
     OVERRIDE_ALREADY_PENDING: 'Sudah ada override yang menunggu untuk game ini.',

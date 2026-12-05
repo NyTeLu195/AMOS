@@ -301,10 +301,10 @@ public sealed class SubstitutionRecord
     public DateTime CountedAt { get; set; }
 }
 
-/// <summary>`Applied`: applied at once by a referee with Matches.OverrideWithoutAcceptance (no opponent acceptance).</summary>
+/// <summary>`Applied`: applied at once by a referee with Matches.OverrideWithoutAcceptance (no acceptance by the target team).</summary>
 public enum OverrideStatus { Pending, Accepted, Rejected, Expired, Cancelled, Applied }
 
-/// <summary>Referee Override Case 2 (§27.2): change after confirm/timeout that the opponent must accept.</summary>
+/// <summary>Referee Override Case 2 (§27.2, ADR-052): change after confirm/timeout that the target team must accept.</summary>
 public sealed class OverrideRequest : AggregateRoot
 {
     public Guid MatchId { get; set; }

@@ -117,17 +117,28 @@ def main():
     ov = ref.post(f"/api/matches/{mid}/overrides", {"gameId": g2, "targetTeamId": teams["teama"]["id"], "targetTeamSide": None, "lineup": lu("teama", sub=4), "reason": "Player illness"})
     r = ref.post(f"/api/matches/{mid}/next-game", expect=422)
     check(r["code"] == "OVERRIDE_ALREADY_PENDING", "next game blocked while override pending")
-    r = ta.post(f"/api/overrides/{ov['id']}/accept", {"password": pw, "note": None}, expect=403)
-    check(r["code"] == "OVERRIDE_NOT_OPPONENT", "target team cannot accept its own override")
-    tb.post(f"/api/overrides/{ov['id']}/reject", {"password": pw, "note": "No"}, expect=204)
+    r = tb.post(f"/api/overrides/{ov['id']}/accept", {"password": pw, "note": None}, expect=403)
+    check(r["code"] == "OVERRIDE_NOT_TARGET_TEAM", "only the target team answers the override (ADR-052)")
+    ta.post(f"/api/overrides/{ov['id']}/reject", {"password": pw, "note": "No"}, expect=204)
     live = ref.get(f"/api/matches/{mid}/live")
     planned = live["games"][-1]["plannedLineups"][teams["teama"]["id"]]
     check(all(p["playerId"] != players["teama"][5] for p in planned), "rejected override not applied (§27.2)")
     ov2 = ref.post(f"/api/matches/{mid}/overrides", {"gameId": g2, "targetTeamId": teams["teama"]["id"], "targetTeamSide": None, "lineup": lu("teama", sub=4), "reason": "Player illness"})
-    tb.post(f"/api/overrides/{ov2['id']}/accept", {"password": pw, "note": None}, expect=204)
+    ta.post(f"/api/overrides/{ov2['id']}/accept", {"password": pw, "note": None}, expect=204)
     live = ref.get(f"/api/matches/{mid}/live")
     planned = live["games"][-1]["plannedLineups"][teams["teama"]["id"]]
     check(any(p["playerId"] == players["teama"][5] for p in planned), "accepted override applied (§27.2)")
+    notes = tb.get("/api/notifications?unreadOnly=true&pageSize=100")["items"]
+    check(any(n["matchId"] == mid and n["requiresAcknowledgement"] and n["messageKey"] == "notifications.lineup.substituted" for n in notes),
+          "the other team acknowledges the applied override (ADR-052)")
+    # Applied at once by the referee (no acceptance): the other team must still acknowledge the substitution.
+    ov3 = admin.post(f"/api/matches/{mid}/overrides", {"gameId": g2, "targetTeamId": teams["teamb"]["id"], "targetTeamSide": None,
+                                                         "lineup": lu("teamb", sub=4), "reason": "Player illness", "applyImmediately": True})
+    check(ov3["status"] == "Applied", "override applied at once")
+    notes = ta.get("/api/notifications?unreadOnly=true&pageSize=100")["items"]
+    check(any(n["matchId"] == mid and n["requiresAcknowledgement"] and n["messageKey"] == "notifications.lineup.substituted"
+              and n["parameters"].get("teamId") == teams["teamb"]["id"] for n in notes),
+          "the other team acknowledges an override applied at once (ADR-052)")
     ref.post(f"/api/matches/{mid}/next-game", expect=200)
     g2, _ = fill_and_save()
     end_game(g2, "teamb")

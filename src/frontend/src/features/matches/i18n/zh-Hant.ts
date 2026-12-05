@@ -428,7 +428,7 @@ export const zhHant: MatchesMessages = {
     OVERRIDE_NOT_FOUND: '找不到代為修改申請。',
     OVERRIDE_NOT_PENDING: '此代為修改申請已不在待處理狀態。',
     OVERRIDE_USE_ASSIST_BEFORE_CONFIRMATION: '該隊尚未確認：請使用協助功能，而非代為修改。',
-    OVERRIDE_NOT_OPPONENT: '只有對手隊伍可以回應此代為修改申請。',
+    OVERRIDE_NOT_TARGET_TEAM: '只有陣營或陣容被修改的隊伍可以回應此代為修改申請。',
     OVERRIDE_DATA_CHANGED: '此代為修改請求建立後，比賽資料（陣營或陣容）已變更，因此無法再接受。請檢查目前狀態並重新建立代為修改請求。',
     SIDE_DECISION_REQUIRES_OVERRIDE: '僅能在因處罰判定勝負的對局之後、且任何隊伍確認之前，由裁判直接決定陣營。其他情況請使用裁判代為修改（Referee Override）。',
     OVERRIDE_ALREADY_PENDING: '本局已有待處理的代為修改申請。',

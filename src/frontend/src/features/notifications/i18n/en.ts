@@ -137,7 +137,7 @@ export const en = {
         requested: 'Game {{gameNumber}}: referee override requested.',
         accepted: 'Game {{gameNumber}}: referee override accepted.',
         rejected: 'Game {{gameNumber}}: referee override rejected.',
-        applied: 'Game {{gameNumber}}: the referee applied an override (no opponent acceptance needed).',
+        applied: 'Game {{gameNumber}}: the referee applied an override (no acceptance by the team needed).',
       },
     },
     /** Enum-valued notification parameters. */

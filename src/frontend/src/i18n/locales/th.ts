@@ -576,7 +576,7 @@ export const th: Messages = {
     Matches_Operate: 'ควบคุมแมตช์',
     Matches_ForceStart: 'บังคับเริ่มแมตช์',
     Matches_ControlTimer: 'ควบคุมตัวจับเวลา',
-    Matches_OverrideWithoutAcceptance: 'แก้ไขโดยไม่ต้องให้ฝ่ายตรงข้ามยอมรับ',
+    Matches_OverrideWithoutAcceptance: 'แก้ไขโดยไม่ต้องให้ทีมที่ถูกแก้ไขยอมรับ',
     Matches_Override: 'การแทรกแซงโดยกรรมการ',
     Matches_Remake: 'Remake เกม',
     Matches_ViewLive: 'ดูแมตช์สด',

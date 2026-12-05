@@ -182,7 +182,7 @@ Generated from source (`*Errors` / `ErrorCodes` classes). Every API error respon
 | `OVERRIDE_NOT_FOUND` | MatchErrors | `src/backend/Amos.Modules.Matches/Domain/MatchRules.cs` |
 | `OVERRIDE_NOT_PENDING` | MatchErrors | `src/backend/Amos.Modules.Matches/Domain/MatchRules.cs` |
 | `OVERRIDE_USE_ASSIST_BEFORE_CONFIRMATION` | MatchErrors | `src/backend/Amos.Modules.Matches/Domain/MatchRules.cs` |
-| `OVERRIDE_NOT_OPPONENT` | MatchErrors | `src/backend/Amos.Modules.Matches/Domain/MatchRules.cs` |
+| `OVERRIDE_NOT_TARGET_TEAM` | MatchErrors | `src/backend/Amos.Modules.Matches/Domain/MatchRules.cs` |
 | `OVERRIDE_ALREADY_PENDING` | MatchErrors | `src/backend/Amos.Modules.Matches/Domain/MatchRules.cs` |
 | `OVERRIDE_DATA_CHANGED` | MatchErrors | `src/backend/Amos.Modules.Matches/Domain/MatchRules.cs` |
 | `SIDE_DECISION_REQUIRES_OVERRIDE` | MatchErrors | `src/backend/Amos.Modules.Matches/Domain/MatchRules.cs` |

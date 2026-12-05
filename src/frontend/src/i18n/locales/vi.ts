@@ -576,7 +576,7 @@ export const vi: Messages = {
     Matches_Operate: 'Vận hành trận đấu',
     Matches_ForceStart: 'Buộc bắt đầu trận',
     Matches_ControlTimer: 'Điều khiển bộ đếm giờ',
-    Matches_OverrideWithoutAcceptance: 'Điều chỉnh không cần đội đối phương chấp nhận',
+    Matches_OverrideWithoutAcceptance: 'Điều chỉnh không cần đội được điều chỉnh chấp nhận',
     Matches_Override: 'Referee Override',
     Matches_Remake: 'Remake ván đấu',
     Matches_ViewLive: 'Xem trận đấu trực tiếp',
