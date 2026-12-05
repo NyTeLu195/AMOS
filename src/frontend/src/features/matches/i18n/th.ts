@@ -209,6 +209,7 @@ export const th: MatchesMessages = {
       cannotPick: '{{team}} เลือกไม่ได้',
       cannotPickAgain: 'เลือกซ้ำไม่ได้',
       noneYet: 'ยังไม่มีฮีโร่ (เกมแรก)',
+      noPlayer: 'เลือกโดยยังไม่ได้ระบุผู้เล่น:',
       classFilter: 'กรองตามคลาสฮีโร่',
       allClasses: 'ทั้งหมด',
       noneOfClass: 'ไม่มีฮีโร่คลาส {{heroClass}} ในรายการนี้',

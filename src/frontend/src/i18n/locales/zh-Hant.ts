@@ -37,6 +37,15 @@ export const zhHant: Messages = {
     hidePassword: '隱藏密碼',
   },
   ui: {
+    dateTime: {
+      placeholder: '選擇日期和時間',
+      prevMonth: '上個月',
+      nextMonth: '下個月',
+      hour: '時',
+      minute: '分',
+      now: '現在',
+      done: '完成',
+    },
     signature: {
       area: '簽名區',
       placeholder: '在此簽名',

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, ErrorAlert, Input, LoadingState, Modal, Select, TextArea, useToast } from '@/components/ui';
+import { Button, DateTimePicker, ErrorAlert, LoadingState, Modal, Select, TextArea, useToast } from '@/components/ui';
 import { disciplineApi, disciplineKeys, useInvalidatingMutation } from './api';
 import { EvidenceField } from './components/EvidenceField';
 import { scopeFromContext, ScopeFields, useCompleteScope, type ScopeValue } from './components/ScopeFields';
@@ -127,13 +127,12 @@ export function CreateIncidentDialog({ open, onClose, context, lockScope, initia
               options={SEVERITIES.map((v) => ({ value: v, label: labels.severity(v) }))}
             />
           </div>
-          <Input
-            type="datetime-local"
+          <DateTimePicker
             label={t('discipline.incidents.fields.startedAt')}
             optional
             hint={t('discipline.incidents.fields.startedAtHint')}
             value={startedAt}
-            onChange={(e) => setStartedAt(e.target.value)}
+            onChange={setStartedAt}
           />
           <TextArea
             label={t('discipline.fields.description')}

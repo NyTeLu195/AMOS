@@ -27,13 +27,15 @@ public sealed record GroupScheduleDto(Guid? GroupId, int Legs, IReadOnlyList<Tea
 public sealed record SchedulePreviewDto(Guid StageId, IReadOnlyList<GroupScheduleDto> Schedules);
 public sealed record ScheduleApplyResult(Guid StageId, IReadOnlyList<Guid> MatchIds);
 
-public sealed record SwissPreviewRequest(Guid? GroupId, int? Round);
+/// <param name="TeamIds">Only pair these teams (one record pool of the overview); null = every active team.</param>
+public sealed record SwissPreviewRequest(Guid? GroupId, int? Round, IReadOnlyList<Guid>? TeamIds = null);
 /// <param name="BestOf">Suggested Best Of: the stage's decisive Best Of when the pairing can decide advancement/elimination, else null (stage default).</param>
 public sealed record SwissPairDto(TeamRef TeamA, TeamRef TeamB, bool IsRematch, bool IsFloat, int? BestOf = null);
 /// <param name="Status">Active, Advanced (reached the wins limit) or Eliminated (reached the losses limit). Only Active teams are paired.</param>
 public sealed record SwissTeamRecordDto(TeamRef Team, int MatchWins, int GameDifference, int? Seed, bool HadBye, int MatchLosses = 0, string Status = "Active");
+/// <param name="Candidates">Teams that can be paired in this round (active, not paired yet, in the requested pool).</param>
 public sealed record SwissPreviewDto(Guid StageId, Guid? GroupId, int Round, IReadOnlyList<SwissTeamRecordDto> Standings,
-    IReadOnlyList<SwissPairDto> Pairs, TeamRef? Bye, IReadOnlyList<string> Warnings);
+    IReadOnlyList<SwissPairDto> Pairs, TeamRef? Bye, IReadOnlyList<string> Warnings, IReadOnlyList<Guid>? Candidates = null);
 /// <param name="BestOf">Best Of of this pairing's match (null = stage/season setting).</param>
 public sealed record SwissPairingInput(Guid TeamAId, Guid TeamBId, int? BestOf = null);
 public sealed record SwissApplyRequest(Guid? GroupId, int Round, IReadOnlyList<SwissPairingInput> Pairings, Guid? ByeTeamId, bool AllowRematches, string Reason);
@@ -195,7 +197,11 @@ public sealed class CompetitionEngineService(
         if (round < 1) throw new ValidationException(CompetitionErrors.RoundInvalid);
 
         var warnings = new List<string>();
-        if (await regular.AnyAsync(m => m.Round == round, ct)) warnings.Add(CompetitionErrors.RoundAlreadyPaired);
+        // A round can be paired pool by pool: teams that already play (or have a bye) in this round are left out.
+        var pairedInRound = (await regular.Where(m => m.Round == round).Select(m => new { m.TeamAId, m.TeamBId }).ToListAsync(ct))
+            .SelectMany(m => new[] { m.TeamAId, m.TeamBId })
+            .Concat(await db.Set<SwissBye>().AsNoTracking().Where(b => b.StageId == stageId && b.GroupId == r.GroupId && b.Round == round).Select(b => b.TeamId).ToListAsync(ct))
+            .ToHashSet();
 
         var data = await loader.LoadAsync(scope, ct);
         var result = StandingsCalculator.Calculate(data.Input with { DisqualifiedTeams = new HashSet<Guid>() });
@@ -210,7 +216,9 @@ public sealed class CompetitionEngineService(
         SwissTeamStatus StatusOf(Guid team) => FormatRules.SwissStatus(records[team].Wins, records[team].Losses, format?.SwissWinsToAdvance, format?.SwissLossesToEliminate);
         var all = records.Select(kv => new SwissTeam(kv.Key, kv.Value.Wins, kv.Value.GameDifference, seeds.GetValueOrDefault(kv.Key) ?? int.MaxValue, byes.Contains(kv.Key))).ToList();
         // Teams that already advanced or were eliminated ("first to N") are not paired again.
-        var teams = all.Where(t => StatusOf(t.TeamId) == SwissTeamStatus.Active).ToList();
+        var teams = all.Where(t => StatusOf(t.TeamId) == SwissTeamStatus.Active && !pairedInRound.Contains(t.TeamId)).ToList();
+        if (r.TeamIds is { Count: > 0 } only) teams = teams.Where(t => only.Contains(t.TeamId)).ToList();
+        if (teams.Count == 0 && pairedInRound.Count > 0) warnings.Add(CompetitionErrors.RoundAlreadyPaired);
         var suggestion = SwissPairingGenerator.Suggest(teams, previous.Select(p => (p.TeamAId, p.TeamBId)).ToList());
         warnings.AddRange(suggestion.Warnings);
 
@@ -222,7 +230,7 @@ public sealed class CompetitionEngineService(
             suggestion.Pairs.Select(p => new SwissPairDto(TeamRef.Of(p.TeamAId, refs), TeamRef.Of(p.TeamBId, refs), p.IsRematch, p.IsFloat,
                 FormatRules.SwissPairBestOf((records[p.TeamAId].Wins, records[p.TeamAId].Losses), (records[p.TeamBId].Wins, records[p.TeamBId].Losses),
                     format?.SwissWinsToAdvance, format?.SwissLossesToEliminate, format?.SwissDecisiveBestOf))).ToList(),
-            TeamRef.OfNullable(suggestion.ByeTeamId, refs), warnings.Distinct().ToList());
+            TeamRef.OfNullable(suggestion.ByeTeamId, refs), warnings.Distinct().ToList(), teams.Select(t => t.TeamId).ToList());
     }
 
     /// <summary>Creates the matches of one Swiss round from manual (or accepted suggested) pairings.</summary>
@@ -253,7 +261,15 @@ public sealed class CompetitionEngineService(
 
         var scope = new StandingsScope(stage.SeasonId, stageId, r.GroupId);
         var regular = StandingsDataLoader.ScopeMatches(db, scope).Where(m => m.Kind == MatchKind.Regular && m.Status != MatchStatus.Cancelled);
-        if (await regular.AnyAsync(m => m.Round == r.Round, ct)) throw new BusinessRuleException(CompetitionErrors.RoundAlreadyPaired);
+        // The round may already be partly paired (pool by pool); a team plays at most once per round.
+        var inRound = await regular.Where(m => m.Round == r.Round).Select(m => new { m.TeamAId, m.TeamBId, m.MatchOrder }).ToListAsync(ct);
+        var alreadyPaired = inRound.SelectMany(m => new[] { m.TeamAId, m.TeamBId })
+            .Concat(await db.Set<SwissBye>().AsNoTracking().Where(b => b.StageId == stageId && b.GroupId == r.GroupId && b.Round == r.Round).Select(b => b.TeamId).ToListAsync(ct))
+            .ToHashSet();
+        var clash = used.Where(alreadyPaired.Contains).ToList();
+        if (clash.Count > 0)
+            throw new BusinessRuleException(CompetitionErrors.SwissTeamAlreadyPaired, new Dictionary<string, object?> { ["teams"] = clash, ["round"] = r.Round });
+        var firstOrder = inRound.Select(m => m.MatchOrder ?? 0).DefaultIfEmpty(0).Max() + 1;
         var previous = (await regular.Select(m => new { m.TeamAId, m.TeamBId }).ToListAsync(ct))
             .Select(p => SwissPairingGenerator.Normalize(p.TeamAId, p.TeamBId)).ToHashSet();
         var rematches = r.Pairings.Where(p => previous.Contains(SwissPairingGenerator.Normalize(p.TeamAId, p.TeamBId))).ToList();
@@ -272,7 +288,7 @@ public sealed class CompetitionEngineService(
                 throw new BusinessRuleException(CompetitionErrors.SwissTeamFinished, new Dictionary<string, object?> { ["teams"] = finished });
         }
 
-        var specs = r.Pairings.Select((p, i) => new NewMatchSpec(p.TeamAId, p.TeamBId, stageId, r.GroupId, r.Round, i + 1, null, BestOf: p.BestOf)).ToList();
+        var specs = r.Pairings.Select((p, i) => new NewMatchSpec(p.TeamAId, p.TeamBId, stageId, r.GroupId, r.Round, firstOrder + i, null, BestOf: p.BestOf)).ToList();
         var created = await db.InTransactionAsync(async () =>
         {
             var matches = await matchFactory.CreateAsync(season, specs, reason, ct);

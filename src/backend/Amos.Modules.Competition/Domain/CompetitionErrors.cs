@@ -44,6 +44,7 @@ public static class CompetitionErrors
 
     /// <summary>Swiss "first to N": the team already advanced or was eliminated and cannot be paired again.</summary>
     public const string SwissTeamFinished = "SWISS_TEAM_FINISHED";
+    public const string SwissTeamAlreadyPaired = "SWISS_TEAM_ALREADY_PAIRED";
     public const string BracketBestOfInvalid = "BRACKET_BEST_OF_INVALID";
 }
 

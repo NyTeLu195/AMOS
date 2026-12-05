@@ -209,6 +209,7 @@ export const id: MatchesMessages = {
       cannotPick: '{{team}} tidak boleh memilih',
       cannotPickAgain: 'Tidak boleh dipilih lagi',
       noneYet: 'Belum ada hero (game pertama).',
+      noPlayer: 'Dipilih tanpa pemain tercatat:',
       classFilter: 'Filter per kelas hero',
       allClasses: 'Semua',
       noneOfClass: 'Tidak ada hero {{heroClass}} di daftar ini.',

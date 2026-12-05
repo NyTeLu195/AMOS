@@ -6,6 +6,7 @@ using Amos.BuildingBlocks.Security;
 using Amos.Modules.Matches.Domain;
 using Amos.Modules.Notifications;
 using Amos.Modules.Tournaments;
+using Amos.Modules.Tournaments.Domain;
 using Amos.Modules.Tournaments.Settings;
 using Microsoft.EntityFrameworkCore;
 
@@ -269,6 +270,22 @@ public sealed class MatchAccess(
         };
     }
 
+    /// <summary>
+    /// Heroes picked in the counted previous games (same rows as <see cref="UsedHeroesAsync"/>) with the game number and,
+    /// when the pick was entered with its player, the player's lane in that game's lineup.
+    /// </summary>
+    public async Task<List<UsedHeroLane>> UsedHeroLanesAsync(Match match, int beforeGameNumber, CancellationToken ct) =>
+        await (from g in db.Set<Game>()
+               join s in db.Set<DraftSlot>() on g.OfficialAttemptId equals s.AttemptId
+               join l in db.Set<AttemptLineup>() on new { s.AttemptId, s.TeamId, PlayerId = s.PlayerId ?? Guid.Empty }
+                   equals new { l.AttemptId, l.TeamId, l.PlayerId } into lineup
+               from l in lineup.DefaultIfEmpty()
+               where g.MatchId == match.Id && g.GameNumber < beforeGameNumber && g.Status == GameStatus.Completed
+                     && g.CountsForGlobalBanPick && s.ActionType == DraftActionType.Pick && s.HeroId != null
+               orderby g.GameNumber, s.ActionOrder
+               select new UsedHeroLane(s.TeamId, s.HeroId!.Value, g.GameNumber, l == null ? null : l.Position, l == null ? null : l.PlayerName))
+            .ToListAsync(ct);
+
     /// <summary>Recomputes official and actual scores from games (penalties only affect official, §15).</summary>
     public async Task RecomputeScoresAsync(Match match, CancellationToken ct)
     {
@@ -291,3 +308,6 @@ public sealed class MatchAccess(
     }
 
 }
+
+/// <summary>A hero picked in a previous game, with the lane of the player who picked it (null when not entered).</summary>
+public sealed record UsedHeroLane(Guid TeamId, Guid HeroId, int GameNumber, PlayerPosition? Position, string? PlayerName);

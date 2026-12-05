@@ -210,6 +210,7 @@ export const en = {
       cannotPick: '{{team}} cannot pick',
       cannotPickAgain: 'Cannot pick again',
       noneYet: 'No hero yet (first game).',
+      noPlayer: 'Picked without the player entered:',
       classFilter: 'Filter by hero class',
       allClasses: 'All',
       noneOfClass: 'No {{heroClass}} hero in this list.',

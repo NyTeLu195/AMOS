@@ -4,7 +4,8 @@ import { Badge, Button, Icon, type IconName } from '@/components/ui';
 import { copyText } from '@/lib/clipboard';
 import { useHeroCatalog, type HeroCatalog } from '../hooks';
 import { teamName } from '../selectors';
-import type { DraftSide, GlobalBanPickView, Guid, LiveSettings, MatchSummaryDto } from '../types';
+import { useMatchLabels } from '../labels';
+import { PLAYER_POSITIONS, type DraftSide, type GlobalBanPickView, type Guid, type LiveSettings, type MatchSummaryDto, type PreviousPick } from '../types';
 import { SideBadge } from './Badges';
 import { HeroAvatar, HeroChips } from './HeroAvatar';
 import { TeamLogo } from './TeamLogo';
@@ -66,6 +67,75 @@ function HeroTiles({
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * Heroes a team used, one column per lane (DSL · JUG · MID · ADL · SP) and one row per game, when the picks were
+ * entered with their player. Picks without a player are listed after the grid. Heroes outside the class filter leave
+ * their cell empty so the columns stay aligned.
+ */
+function LaneTiles({
+  picks,
+  catalog,
+  avatarSize,
+  visible,
+  emptyFiltered,
+}: {
+  picks: readonly PreviousPick[];
+  catalog: HeroCatalog;
+  avatarSize: number;
+  visible: (heroId: Guid) => boolean;
+  emptyFiltered: string | null;
+}) {
+  const { t } = useTranslation();
+  const labels = useMatchLabels();
+  const { rows, unassigned } = useMemo(() => {
+    const games = [...new Set(picks.filter((p) => p.position).map((p) => p.gameNumber))].sort((a, b) => a - b);
+    const placed = new Set<PreviousPick>();
+    const rows = games.map((game) =>
+      PLAYER_POSITIONS.map((pos) => {
+        const p = picks.find((x) => x.gameNumber === game && x.position === pos && !placed.has(x)) ?? null;
+        if (p) placed.add(p);
+        return p;
+      }),
+    );
+    return { rows, unassigned: picks.filter((p) => !placed.has(p)).map((p) => p.heroId) };
+  }, [picks]);
+
+  const shownRows = rows.filter((row) => row.some((p) => p && visible(p.heroId)));
+  const shownUnassigned = unassigned.filter(visible);
+  if (shownRows.length === 0 && shownUnassigned.length === 0) return <div className="gbp-check__empty">{emptyFiltered}</div>;
+  return (
+    <>
+      {shownRows.length > 0 && (
+        <div className="gbp-check__lanes">
+          {PLAYER_POSITIONS.map((pos) => (
+            <div key={pos} className="gbp-check__lane" title={labels.position(pos)}>
+              {labels.positionShort(pos)}
+            </div>
+          ))}
+          {shownRows.flatMap((row, r) =>
+            row.map((p, c) => {
+              const hero = p && visible(p.heroId) ? catalog.get(p.heroId) : undefined;
+              if (!p || !visible(p.heroId)) return <div key={`${r}-${c}`} className="gbp-check__tile gbp-check__tile--empty" aria-hidden="true" />;
+              return (
+                <div key={`${r}-${c}`} className="gbp-check__tile" title={p.playerName ?? undefined}>
+                  <HeroAvatar hero={hero} size={avatarSize} />
+                  <span className="gbp-check__tile-name">{hero?.name ?? '?'}</span>
+                </div>
+              );
+            }),
+          )}
+        </div>
+      )}
+      {shownUnassigned.length > 0 && (
+        <>
+          {shownRows.length > 0 && <div className="gbp-check__lane-note">{t('matches.globalBanPick.noPlayer')}</div>}
+          <HeroTiles ids={shownUnassigned} catalog={catalog} empty="" avatarSize={avatarSize} />
+        </>
+      )}
+    </>
   );
 }
 
@@ -218,6 +288,8 @@ export function GlobalBanPickPanel({
                 </header>
                 {reset ? (
                   <div className="gbp-check__empty">{t('matches.globalBanPick.resetNote')}</div>
+                ) : g.previousPicks?.[teamId]?.some((p) => p.position) ? (
+                  <LaneTiles picks={g.previousPicks[teamId]} catalog={heroes} avatarSize={avatarSize} visible={inClass} emptyFiltered={noneOfClass} />
                 ) : (
                   <HeroTiles
                     ids={shown(used)}

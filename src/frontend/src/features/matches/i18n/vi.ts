@@ -209,6 +209,7 @@ export const vi: MatchesMessages = {
       cannotPick: '{{team}} không được chọn',
       cannotPickAgain: 'Không được chọn lại',
       noneYet: 'Chưa có tướng nào (ván đầu tiên).',
+      noPlayer: 'Chưa nhập tuyển thủ:',
       classFilter: 'Lọc theo chất tướng',
       allClasses: 'Tất cả',
       noneOfClass: 'Không có tướng {{heroClass}} trong danh sách này.',

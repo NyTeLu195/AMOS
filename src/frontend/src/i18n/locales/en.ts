@@ -39,6 +39,15 @@ export const en = {
     hidePassword: 'Hide password',
   },
   ui: {
+    dateTime: {
+      placeholder: 'Pick date and time',
+      prevMonth: 'Previous month',
+      nextMonth: 'Next month',
+      hour: 'Hour',
+      minute: 'Min',
+      now: 'Now',
+      done: 'Done',
+    },
     signature: {
       area: 'Signature area',
       placeholder: 'Sign here',

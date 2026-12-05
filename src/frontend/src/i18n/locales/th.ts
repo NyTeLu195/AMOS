@@ -37,6 +37,15 @@ export const th: Messages = {
     hidePassword: 'ซ่อนรหัสผ่าน',
   },
   ui: {
+    dateTime: {
+      placeholder: 'เลือกวันที่และเวลา',
+      prevMonth: 'เดือนก่อน',
+      nextMonth: 'เดือนถัดไป',
+      hour: 'ชั่วโมง',
+      minute: 'นาที',
+      now: 'ตอนนี้',
+      done: 'เสร็จ',
+    },
     signature: {
       area: 'พื้นที่ลงชื่อ',
       placeholder: 'ลงชื่อที่นี่',

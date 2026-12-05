@@ -37,6 +37,15 @@ export const vi: Messages = {
     hidePassword: 'Ẩn mật khẩu',
   },
   ui: {
+    dateTime: {
+      placeholder: 'Chọn ngày giờ',
+      prevMonth: 'Tháng trước',
+      nextMonth: 'Tháng sau',
+      hour: 'Giờ',
+      minute: 'Phút',
+      now: 'Bây giờ',
+      done: 'Xong',
+    },
     signature: {
       area: 'Khung ký tên',
       placeholder: 'Ký tên tại đây',

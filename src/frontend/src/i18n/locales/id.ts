@@ -37,6 +37,15 @@ export const id: Messages = {
     hidePassword: 'Sembunyikan kata sandi',
   },
   ui: {
+    dateTime: {
+      placeholder: 'Pilih tanggal dan waktu',
+      prevMonth: 'Bulan sebelumnya',
+      nextMonth: 'Bulan berikutnya',
+      hour: 'Jam',
+      minute: 'Menit',
+      now: 'Sekarang',
+      done: 'Selesai',
+    },
     signature: {
       area: 'Area tanda tangan',
       placeholder: 'Tanda tangan di sini',

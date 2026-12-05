@@ -114,7 +114,7 @@ export default function CompetitionPage() {
             {tab === 'groupDraw' && <GroupDrawPanel stageId={stage.id} groups={data.groups} teams={teams} />}
             {tab === 'roundRobin' && <RoundRobinPanel stage={stage} groups={data.groups} teams={teams} />}
             {tab === 'swiss' && <SwissPanel stageId={stage.id} groups={data.groups} />}
-            {tab === 'bracket' && <BracketPanel stageId={stage.id} stageType={stage.type} teams={teams} />}
+            {tab === 'bracket' && <BracketPanel stageId={stage.id} stageType={stage.type} teams={teams} stages={data.stages} />}
             {tab === 'tieBreak' && <TieBreakPanel seasonId={scope.seasonId} stageId={stage.id} groups={data.groups} />}
           </div>
         </Card>

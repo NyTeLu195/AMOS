@@ -1,8 +1,10 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, EmptyState, ErrorState, LoadingState } from '@/components/ui';
+import { Alert, Badge, Button, EmptyState, ErrorState, LoadingState } from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { useMatchLabels, type MatchSummaryDto } from '@/features/matches';
 import { useGroups } from '@/features/tournaments/api';
+import { Permissions } from '@/lib/auth/permissions';
 import { useTournamentLabels } from '@/features/tournaments/labels';
 import type { StageDto } from '@/features/tournaments/types';
 import { useBracket, useStageCompetitionSettings, useStandings } from '../api';
@@ -15,6 +17,7 @@ import { OVERVIEW_POLL_MS } from './hooks';
 import type { TeamLogos } from './MatchCard';
 import { UNASSIGNED_STAGE, compareRoundKeys, decided, expectedPools, recordKey, records, stageProgress, swissMaxRounds, swissRounds, swissStatus, swissWaiting, type WinLoss } from './model';
 import { RoundBoard, RoundsBoard, type BoardColumn } from './RoundBoard';
+import { SwissPoolPairingModal, type SwissPoolTarget } from './SwissPoolPairingModal';
 
 const POLL = { refetchInterval: OVERVIEW_POLL_MS } as const;
 
@@ -75,6 +78,9 @@ export function SwissStagePanel({ seasonId, stage, matches, defaultBestOf, logos
   const L = settings?.swissLossesToEliminate ?? null;
   const decisiveBo = settings?.swissDecisiveBestOf ?? null;
   const parts = useFormatParts(settings, defaultBestOf);
+  const { hasPermission } = useAuth();
+  const canPair = hasPermission(Permissions.CompetitionManage) && stage.id !== UNASSIGNED_STAGE;
+  const [pairing, setPairing] = useState<SwissPoolTarget | null>(null);
 
   const { columns, connections } = useMemo(() => {
     const isDecisive = (r: WinLoss) => (W !== null && r.wins === W - 1) || (L !== null && r.losses === L - 1);
@@ -148,6 +154,15 @@ export function SwissStagePanel({ seasonId, stage, matches, defaultBestOf, logos
         if (!ids?.length) continue;
         const teams = ids.map(team).sort((a, b) => a.name.localeCompare(b.name));
         s.waiting = { teams, note: t('competition.overview.awaitingPairing') };
+        // Two or more teams waiting in a pool: they can be paired now, without waiting for the rest of the round.
+        if (canPair && teams.length >= 2) {
+          const target: SwissPoolTarget = { round: c.round, record: s.key, teamIds: teams.map((x) => x.id) };
+          s.action = (
+            <Button size="sm" variant="secondary" icon="plus" onClick={() => setPairing(target)}>
+              {t('competition.overview.pairPool.button')}
+            </Button>
+          );
+        }
       }
     }
 
@@ -214,7 +229,7 @@ export function SwissStagePanel({ seasonId, stage, matches, defaultBestOf, logos
       }
     }
     return { columns: cols as BoardColumn[], connections: links };
-  }, [matches, W, L, decisiveBo, t, logos]);
+  }, [matches, W, L, decisiveBo, t, logos, canPair]);
 
   const rows = useMemo(() => {
     if (standings.data && standings.data.rows.length > 0) return rowsFromStandings(standings.data);
@@ -247,6 +262,7 @@ export function SwissStagePanel({ seasonId, stage, matches, defaultBestOf, logos
           <CompactStandings rows={rows} loading={standings.isLoading} swiss={{ winsToAdvance: W, lossesToEliminate: L }} />
         </aside>
       </div>
+      {canPair && <SwissPoolPairingModal stageId={stage.id} target={pairing} onClose={() => setPairing(null)} />}
     </div>
   );
 }

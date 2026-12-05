@@ -1084,3 +1084,140 @@
 }
 .sig-pad__line { position: absolute; left: 24px; right: 24px; bottom: 28%; border-bottom: 1px solid #d5dbe5; pointer-events: none; }
 .sig-thumb { display: block; max-width: 100%; height: 56px; object-fit: contain; background: #fff; border-radius: var(--radius-sm); }
+
+/* ------------------------------------------------------------------ DateTimePicker */
+.dtp { width: 100%; }
+.dtp__trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  color: var(--color-text-muted);
+}
+.dtp__trigger:disabled { cursor: not-allowed; }
+.dtp__trigger--open { border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-soft); }
+.dtp__value { color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dtp__placeholder { color: var(--color-text-subtle); }
+.dtp__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.dtp__clear:hover { background: var(--color-surface-2); color: var(--color-text); }
+
+.dtp__panel {
+  position: fixed;
+  z-index: 150;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  max-width: calc(100vw - 16px);
+}
+.dtp__body { display: flex; }
+.dtp__calendar { flex: 1; padding: var(--space-3); }
+.dtp__nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
+.dtp__month { font-weight: 600; text-transform: capitalize; }
+.dtp__nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.dtp__nav-btn:hover { background: var(--color-surface-2); color: var(--color-text); }
+.dtp__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.dtp__weekday {
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--color-text-subtle);
+  padding: 2px 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.dtp__day {
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+.dtp__day:hover { background: var(--color-surface-2); }
+.dtp__day--outside { color: var(--color-text-subtle); }
+.dtp__day--today { border-color: var(--color-primary); font-weight: 600; }
+.dtp__day--selected,
+.dtp__day--selected:hover { background: var(--color-primary); color: var(--color-text-inverse); }
+
+.dtp__time {
+  display: flex;
+  flex-direction: column;
+  width: 112px;
+  border-left: 1px solid var(--color-border);
+}
+.dtp__time-head {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--color-text-subtle);
+  padding: var(--space-3) 0 var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+.dtp__time-cols { display: grid; grid-template-columns: 1fr 1fr; flex: 1; min-height: 0; }
+.dtp__time-col {
+  position: relative;
+  max-height: 252px;
+  overflow-y: auto;
+  padding: 4px;
+  scrollbar-width: thin;
+}
+.dtp__time-col + .dtp__time-col { border-left: 1px solid var(--color-border); }
+.dtp__time-item {
+  display: block;
+  width: 100%;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.dtp__time-item:hover { background: var(--color-surface-2); }
+.dtp__time-item--active,
+.dtp__time-item--active:hover { background: var(--color-primary); color: var(--color-text-inverse); }
+
+.dtp__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.dtp__link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--color-primary-text);
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+.dtp__link:hover { text-decoration: underline; }
+.dtp__spacer { flex: 1; }
+.dtp__summary { font-size: var(--fs-sm); color: var(--color-text-muted); white-space: nowrap; }

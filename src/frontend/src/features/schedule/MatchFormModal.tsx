@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, Checkbox, ErrorAlert, Input, Modal, Select, TextArea, type SelectOption } from '@/components/ui';
+import { Alert, Button, Checkbox, DateTimePicker, ErrorAlert, Input, Modal, Select, TextArea, type SelectOption } from '@/components/ui';
 import {
   BEST_OF_VALUES,
   MATCH_KINDS,
@@ -320,12 +320,11 @@ export function MatchFormModal({ open, match, defaults, canSchedule, canCreateTi
           />
         </div>
         <div className="form-row">
-          <Input
+          <DateTimePicker
             label={t('schedule.form.scheduledStart')}
             optional
-            type="datetime-local"
             value={values.scheduledStart}
-            onChange={(e) => set('scheduledStart', e.target.value)}
+            onChange={(v) => set('scheduledStart', v)}
             hint={match?.status === 'Postponed' ? t('schedule.form.postponedHint') : t('schedule.form.scheduledStartHint')}
           />
           <Input

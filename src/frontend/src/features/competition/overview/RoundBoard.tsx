@@ -18,6 +18,8 @@ export interface BoardSection {
   outcome?: { tone: 'advance' | 'eliminate'; teams: BoardTeam[] };
   /** Teams already in this pool (Swiss record reached) but not paired yet, listed after the matches. */
   waiting?: { teams: BoardTeam[]; note: ReactNode };
+  /** Action in the pool title (e.g. "Pair" for the waiting teams). */
+  action?: ReactNode;
 }
 
 export interface BoardTeam {
@@ -75,7 +77,12 @@ export function RoundBoard({
       <div className="ov-board__sections">
         {c.sections.map((s) => (
           <div key={s.key} className={`ov-pool${s.outcome ? ` ov-pool--outcome ov-pool--${s.outcome.tone}` : ''}`} data-conn={s.connId}>
-            {s.title && <div className="ov-pool__title">{s.title}</div>}
+            {(s.title || s.action) && (
+              <div className="ov-pool__title">
+                {s.title}
+                {s.action && <span className="ov-pool__action">{s.action}</span>}
+              </div>
+            )}
             {s.outcome ? (
               s.outcome.teams.length > 0 ? (
                 <TeamChips teams={s.outcome.teams} />

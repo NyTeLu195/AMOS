@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Input, Select, type SelectOption } from '@/components/ui';
+import { Alert, DateTimePicker, Input, Select, type SelectOption } from '@/components/ui';
 import { usePenalties, useRoster } from '@/features/discipline/api';
 import { PenaltyParamsEditor, useParamsSummary } from '@/features/discipline/components/PenaltyParamsEditor';
 import { useDisciplineLabels } from '@/features/discipline/labels';
@@ -520,13 +520,12 @@ export function PenaltyEditForm({
       {penalty && type && (
         <>
           <PenaltyParamsEditor type={type} values={params} onChange={setParams} errors={submitted ? paramErrors : {}} seasonId={seasonId} />
-          <Input
-            type="datetime-local"
+          <DateTimePicker
             label={t('discipline.penalties.fields.expiredAt')}
             optional
             hint={t('discipline.penalties.fields.expiredAtEditHint')}
             value={expiredAt}
-            onChange={(e) => setExpiredAt(e.target.value)}
+            onChange={setExpiredAt}
           />
           {submitted && unchanged && <div className="field__error">{t('approvals.payload.noChanges')}</div>}
         </>

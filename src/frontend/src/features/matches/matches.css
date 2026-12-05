@@ -855,6 +855,43 @@ button.draft-slot:hover {
   overflow-wrap: anywhere;
 }
 
+/* Heroes by lane (DSL · JUG · MID · ADL · SP), one row per game. */
+.gbp-check__lanes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.gbp-check__lane {
+  text-align: center;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  padding: 2px 0;
+  border-bottom: 2px solid var(--color-border);
+}
+
+.gbp-check__tile--empty {
+  background: transparent;
+  border: 1px dashed var(--color-border);
+  min-height: 48px;
+}
+
+.gbp-check__lane-note {
+  margin-top: var(--space-2);
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+}
+
+.gbp-check--lg .gbp-check__lanes {
+  gap: var(--space-2);
+}
+
+.gbp-check--lg .gbp-check__lane {
+  font-size: var(--fs-sm);
+}
+
 .gbp-check__empty {
   padding: var(--space-3);
   border: 1px dashed var(--color-border-strong);

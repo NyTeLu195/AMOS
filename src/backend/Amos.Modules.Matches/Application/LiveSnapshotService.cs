@@ -98,6 +98,7 @@ public sealed class LiveSnapshotService(
 
         var current = games.LastOrDefault();
         var used = current is null ? new Dictionary<Guid, HashSet<Guid>>() : await access.UsedHeroesAsync(match, current.GameNumber, ct);
+        var usedLanes = current is null ? [] : await access.UsedHeroLanesAsync(match, current.GameNumber, ct);
         var currentAttempt = current is null ? null : attempts.LastOrDefault(a => a.GameId == current.Id && a.Status == AttemptStatus.InProgress);
         var currentDraftVisible = currentAttempt is not null && (viewer.IsReferee || currentAttempt.IsDraftVisibleToPublic);
         var currentSlots = currentAttempt is null ? [] : slots.Where(s => s.AttemptId == currentAttempt.Id && s.HeroId != null).ToList();
@@ -107,6 +108,9 @@ public sealed class LiveSnapshotService(
             enabled = settings?.GlobalBanPickEnabled ?? false,
             ignoredInCurrentGame = currentAttempt?.IgnoreGlobalBanPick ?? false,
             previouslyUsed = used.ToDictionary(x => x.Key, x => x.Value.ToList()),
+            // Same picks by game, with the lane of the player who picked the hero (null when the player was not entered).
+            previousPicks = usedLanes.GroupBy(x => x.TeamId).ToDictionary(x => x.Key,
+                x => x.Select(p => new { p.HeroId, p.GameNumber, position = p.Position?.ToString(), p.PlayerName }).ToList()),
             disabledHeroIds = settings?.DisabledHeroIds ?? [],
             availableHeroIds = settings?.AvailableHeroIds,
             currentBanned = currentDraftVisible ? currentSlots.Where(s => s.ActionType == DraftActionType.Ban).Select(s => new { s.TeamId, s.HeroId }).ToList() : null,

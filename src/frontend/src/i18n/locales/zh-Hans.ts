@@ -37,6 +37,15 @@ export const zhHans: Messages = {
     hidePassword: '隐藏密码',
   },
   ui: {
+    dateTime: {
+      placeholder: '选择日期和时间',
+      prevMonth: '上个月',
+      nextMonth: '下个月',
+      hour: '时',
+      minute: '分',
+      now: '现在',
+      done: '完成',
+    },
     signature: {
       area: '签名区',
       placeholder: '在此签名',

@@ -8,9 +8,9 @@ import {
   Checkbox,
   ConfirmDialog,
   DataTable,
+  DateTimePicker,
   EmptyState,
   ErrorAlert,
-  Input,
   Modal,
   Select,
   TextArea,
@@ -525,13 +525,12 @@ function EditPenaltyDialog({ penalty, onClose }: { penalty: PenaltyDto | null; o
     >
       <form id="penalty-edit-form" className="form" onSubmit={(e) => void submit(e)} noValidate>
         <PenaltyParamsEditor type={type} values={params} onChange={setParams} errors={submitted ? paramErrors : {}} seasonId={penalty.seasonId} bestOf={bestOf} />
-        <Input
-          type="datetime-local"
+        <DateTimePicker
           label={t('discipline.penalties.fields.expiredAt')}
           optional
           hint={t('discipline.penalties.fields.expiredAtEditHint')}
           value={expiredAt}
-          onChange={(e) => setExpiredAt(e.target.value)}
+          onChange={setExpiredAt}
         />
         <TextArea
           label={t('ui.confirmDialog.reasonLabel')}

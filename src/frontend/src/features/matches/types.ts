@@ -695,11 +695,23 @@ export interface TeamHero {
   heroId: Guid;
 }
 
+export interface PreviousPick {
+  heroId: Guid;
+  gameNumber: number;
+  position: PlayerPosition | null;
+  playerName: string | null;
+}
+
 export interface GlobalBanPickView {
   enabled: boolean;
   ignoredInCurrentGame: boolean;
   /** Heroes picked in counted previous games, keyed by team id. */
   previouslyUsed: Record<Guid, Guid[]>;
+  /**
+   * The same picks by game (game order, then draft order) with the lane of the player who picked the hero
+   * (null when the pick was entered without its player). Missing in snapshots from older servers.
+   */
+  previousPicks?: Record<Guid, PreviousPick[]>;
   disabledHeroIds: Guid[];
   /** null = every active hero is available. */
   availableHeroIds: Guid[] | null;

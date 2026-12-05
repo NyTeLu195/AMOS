@@ -3,6 +3,7 @@ export { Button, type ButtonProps } from './Button';
 export { Card } from './Card';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { ConnectionIndicator } from './ConnectionIndicator';
+export { DateTimePicker, type DateTimePickerProps } from './DateTimePicker';
 export { Checkbox, CheckboxGroup, FieldShell, Input, PasswordInput, Select, TextArea, type SelectOption } from './Field';
 export { Icon, type IconName } from './Icon';
 export { Modal } from './Modal';

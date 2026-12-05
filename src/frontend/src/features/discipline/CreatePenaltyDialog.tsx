@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, ConfirmDialog, ErrorAlert, Input, LoadingState, Modal, Select, TextArea, useToast } from '@/components/ui';
+import { Alert, Button, ConfirmDialog, DateTimePicker, ErrorAlert, LoadingState, Modal, Select, TextArea, useToast } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { Permissions } from '@/lib/auth/permissions';
 import { disciplineApi, disciplineKeys, useCatalog, useInvalidatingMutation, useMatchList, useViolations } from './api';
@@ -275,21 +275,19 @@ export function CreatePenaltyDialog({ open, onClose, context, lockScope, initial
               )}
             </div>
             <div className="form-row">
-              <Input
-                type="datetime-local"
+              <DateTimePicker
                 label={t('discipline.penalties.fields.effectiveAt')}
                 optional
                 hint={t('discipline.penalties.fields.effectiveAtHint')}
                 value={effectiveAt}
-                onChange={(e) => setEffectiveAt(e.target.value)}
+                onChange={setEffectiveAt}
               />
-              <Input
-                type="datetime-local"
+              <DateTimePicker
                 label={t('discipline.penalties.fields.expiredAt')}
                 optional
                 hint={rule.timed ? t('discipline.penalties.fields.expiredAtHint') : undefined}
                 value={expiredAt}
-                onChange={(e) => setExpiredAt(e.target.value)}
+                onChange={setExpiredAt}
                 error={submitted ? errors.expiredAt : undefined}
               />
             </div>

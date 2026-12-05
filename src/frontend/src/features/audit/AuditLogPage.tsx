@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, Card, DataTable, EmptyState, Input, PageHeader, Pagination, Select, type Column } from '@/components/ui';
+import { Badge, Button, Card, DataTable, DateTimePicker, EmptyState, Input, PageHeader, Pagination, Select, type Column } from '@/components/ui';
 import { useFormat, useLabels } from '@/i18n/helpers';
 import { useAuditActions, useAuditLogs, type AuditLogDto, type AuditQuery } from './api';
 import { AuditDetailModal } from './AuditDetailModal';
@@ -193,12 +193,11 @@ export default function AuditLogPage() {
       />
       <Card flush>
         <form className="audit-filters" onSubmit={apply}>
-          <Input type="datetime-local" label={t('audit.filters.from')} value={draft.from} onChange={set('from')} />
-          <Input
-            type="datetime-local"
+          <DateTimePicker label={t('audit.filters.from')} value={draft.from} onChange={(v) => set('from')({ target: { value: v } })} />
+          <DateTimePicker
             label={t('audit.filters.to')}
             value={draft.to}
-            onChange={set('to')}
+            onChange={(v) => set('to')({ target: { value: v } })}
             error={touched && invalid.range ? t('audit.filters.rangeInvalid') : undefined}
           />
           <Select label={t('audit.filters.action')} value={draft.action} onChange={set('action')} options={actionOptions} />

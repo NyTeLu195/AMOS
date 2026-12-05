@@ -463,3 +463,12 @@
   text-align: center;
   min-width: 2.6em;
 }
+
+.ov-pool__action {
+  margin-left: auto;
+}
+.ov-pool__action .btn {
+  height: 24px;
+  padding: 0 8px;
+  font-size: var(--fs-sm);
+}

@@ -209,6 +209,7 @@ export const zhHant: MatchesMessages = {
       cannotPick: '{{team}} 不可選擇',
       cannotPickAgain: '不可再選',
       noneYet: '尚無英雄（第一局）。',
+      noPlayer: '未登錄選手的選擇：',
       classFilter: '依英雄職業篩選',
       allClasses: '全部',
       noneOfClass: '此清單中沒有{{heroClass}}英雄。',

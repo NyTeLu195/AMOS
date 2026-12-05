@@ -324,6 +324,8 @@ export interface ScheduleApplyResult {
 export interface SwissPreviewRequest {
   groupId: Guid | null;
   round: number | null;
+  /** Only pair these teams (one record pool); omitted = every active team not paired in the round yet. */
+  teamIds?: Guid[] | null;
 }
 
 export interface SwissPairDto {
@@ -357,6 +359,8 @@ export interface SwissPreviewDto {
   pairs: SwissPairDto[];
   bye: TeamRef | null;
   warnings: string[];
+  /** Teams that can be paired in this round (active, not paired yet, in the requested pool). */
+  candidates?: Guid[] | null;
 }
 
 export interface SwissApplyRequest {
