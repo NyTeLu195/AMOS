@@ -6,6 +6,7 @@ import { ConnectionIndicator } from '@/components/ui/ConnectionIndicator';
 import { Alert } from '@/components/ui/States';
 import { useRealtimeState } from '@/lib/realtime/RealtimeProvider';
 import { readString, StorageKeys, writeString } from '@/lib/storage';
+import { FullscreenToggle } from './FullscreenToggle';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { NotificationBell, NotificationsListener } from '@/features/notifications';
 import { MatchAutoJoin } from '@/features/team-workspace/MatchAutoJoin';
@@ -62,6 +63,7 @@ export function AppLayout() {
           <div className="grow" />
           <ServerClock />
           <ConnectionIndicator compact={narrow} />
+          <FullscreenToggle />
           <LanguageSwitcher compact={narrow} />
           <NotificationBell />
           <UserMenu />

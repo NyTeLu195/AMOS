@@ -142,6 +142,8 @@ export const zhHant: Messages = {
     userMenu: '帳號選單',
     signOut: '登出',
     language: '語言',
+    fullscreen: '全螢幕',
+    exitFullscreen: '結束全螢幕',
   },
   notifications: {
     title: '通知',

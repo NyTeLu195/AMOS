@@ -144,6 +144,8 @@ export const en = {
     userMenu: 'Account menu',
     signOut: 'Sign out',
     language: 'Language',
+    fullscreen: 'Full screen',
+    exitFullscreen: 'Exit full screen',
   },
   notifications: {
     title: 'Notifications',

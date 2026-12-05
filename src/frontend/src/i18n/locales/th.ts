@@ -142,6 +142,8 @@ export const th: Messages = {
     userMenu: 'เมนูบัญชี',
     signOut: 'ออกจากระบบ',
     language: 'ภาษา',
+    fullscreen: 'เต็มหน้าจอ',
+    exitFullscreen: 'ออกจากโหมดเต็มหน้าจอ',
   },
   notifications: {
     title: 'การแจ้งเตือน',

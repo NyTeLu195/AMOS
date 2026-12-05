@@ -142,6 +142,8 @@ export const zhHans: Messages = {
     userMenu: '账号菜单',
     signOut: '退出登录',
     language: '语言',
+    fullscreen: '全屏',
+    exitFullscreen: '退出全屏',
   },
   notifications: {
     title: '通知',

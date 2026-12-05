@@ -142,6 +142,8 @@ export const id: Messages = {
     userMenu: 'Menu akun',
     signOut: 'Keluar',
     language: 'Bahasa',
+    fullscreen: 'Layar penuh',
+    exitFullscreen: 'Keluar dari layar penuh',
   },
   notifications: {
     title: 'Notifikasi',

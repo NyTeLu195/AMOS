@@ -142,6 +142,8 @@ export const vi: Messages = {
     userMenu: 'Menu tài khoản',
     signOut: 'Đăng xuất',
     language: 'Ngôn ngữ',
+    fullscreen: 'Toàn màn hình',
+    exitFullscreen: 'Thoát toàn màn hình',
   },
   notifications: {
     title: 'Thông báo',
