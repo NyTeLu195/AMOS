@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace Amos.TeamDesktop;
@@ -61,7 +60,8 @@ internal static partial class NativeMethods
     [LibraryImport("user32.dll")]
     internal static partial IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
 
-    [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    // kernel32 only exports GetModuleHandleW / GetModuleHandleA: LibraryImport never adds the W suffix by itself.
+    [LibraryImport("kernel32.dll", EntryPoint = "GetModuleHandleW", StringMarshalling = StringMarshalling.Utf16)]
     internal static partial IntPtr GetModuleHandle(string? lpModuleName);
 
     [LibraryImport("user32.dll")]
@@ -121,9 +121,6 @@ internal static partial class NativeMethods
         FlashWindowEx(ref info);
     }
 
-    internal static IntPtr CurrentModule()
-    {
-        using var p = Process.GetCurrentProcess();
-        return GetModuleHandle(p.MainModule?.ModuleName);
-    }
+    /// <summary>Module handle of the exe (the low-level keyboard hook needs one).</summary>
+    internal static IntPtr CurrentModule() => GetModuleHandle(null);
 }

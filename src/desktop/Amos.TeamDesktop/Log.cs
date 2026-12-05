@@ -29,5 +29,10 @@ internal static class Log
         }
     }
 
-    public static void Error(string where, Exception e) => Write($"ERROR {where}: {e.GetType().Name}: {e.Message}");
+    /// <summary>Type, message and the first frames of the stack (where it failed).</summary>
+    public static void Error(string where, Exception e)
+    {
+        var frames = (e.StackTrace ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(4);
+        Write($"ERROR {where}: {e.GetType().Name}: {e.Message}{string.Concat(frames.Select(f => " | " + f))}");
+    }
 }

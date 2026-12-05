@@ -393,12 +393,27 @@ internal sealed class MainForm : Form
         FormBorderStyle = FormBorderStyle.None;
         Bounds = Screen.PrimaryScreen?.Bounds ?? Bounds;
         TopMost = true;
-        CoverOtherScreens();
-        _keys.Enable();
+        // Bringing the window to the front must not depend on the steps that can fail (a failed keyboard hook once
+        // skipped it: the lock then stayed behind a full-screen video until the team clicked the taskbar button).
         _focusTimer.Start();
-        NativeMethods.ForceForeground(Handle);
+        TryLockStep("cover other screens", CoverOtherScreens);
+        TryLockStep("keyboard lock", _keys.Enable);
+        TryLockStep("foreground", () => NativeMethods.ForceForeground(Handle));
         Activate();
         SystemSounds.Exclamation.Play();
+        Log.Write($"Locked: keyboard {(_keys.Active ? "on" : "OFF")}, in front {NativeMethods.ForegroundIsOurs()}");
+    }
+
+    private static void TryLockStep(string what, Action step)
+    {
+        try
+        {
+            step();
+        }
+        catch (Exception e)
+        {
+            Log.Error("Lock " + what, e);
+        }
     }
 
     private void Unlock()
