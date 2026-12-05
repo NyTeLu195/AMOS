@@ -52,6 +52,8 @@ export interface HeroDto {
   avatar: HeroAssetRefDto | null;
   splashArt: HeroAssetRefDto | null;
   updatedAt: string;
+  /** Hero id of the game server (105 = Toro) used in its exports; null = not linked. */
+  gameHeroId: number | null;
 }
 
 export interface HeroClassDto {

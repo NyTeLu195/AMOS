@@ -33,6 +33,7 @@ internal sealed class HeroConfiguration : IEntityTypeConfiguration<Hero>
         b.Property(x => x.Status).HasMaxLength(16);
         b.Property(x => x.DefaultNameSource).HasMaxLength(16);
         b.Property(x => x.InactiveReason).HasMaxLength(1000);
+        b.HasIndex(x => x.GameHeroId).IsUnique().HasFilter("[GameHeroId] IS NOT NULL");
         b.HasMany(x => x.LocalizedNames).WithOne().HasForeignKey(x => x.HeroId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(x => x.Positions).WithOne().HasForeignKey(x => x.HeroId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(x => x.Classes).WithOne().HasForeignKey(x => x.HeroId).OnDelete(DeleteBehavior.Cascade);

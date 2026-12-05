@@ -344,6 +344,17 @@ public sealed class TeamGameStatistics
     public int? Kills { get; set; }
     public int? Gold { get; set; }
     public int? Objectives { get; set; }
+    // Detail of the game summary export (imported from the game server's file, not typed by the referee).
+    public int? Deaths { get; set; }
+    public int? Assists { get; set; }
+    public int? DamageDealt { get; set; }
+    public int? DamageTaken { get; set; }
+    public int? Dragons { get; set; }
+    public int? DarkSlayers { get; set; }
+    public int? AncientDragons { get; set; }
+    public bool? FirstTower { get; set; }
+    /// <summary>Game time of the team's first tower, in seconds.</summary>
+    public int? FirstTowerSeconds { get; set; }
 }
 
 public sealed class PlayerGameStatistics
@@ -354,6 +365,20 @@ public sealed class PlayerGameStatistics
     public int? Kills { get; set; }
     public int? Deaths { get; set; }
     public int? Assists { get; set; }
+    // Detail of the game summary export (imported from the game server's file, not typed by the referee).
+    public int? Gold { get; set; }
+    public int? DamageDealt { get; set; }
+    public int? DamageTaken { get; set; }
+    public int? Healing { get; set; }
+    public int? LastHits { get; set; }
+    public int? JungleKills { get; set; }
+    public int? Level { get; set; }
+    /// <summary>Kill participation in percent (GroupRatio of the export).</summary>
+    public int? KillParticipation { get; set; }
+    /// <summary>Game score of the performance (KDAScore of the export).</summary>
+    public int? KdaScore { get; set; }
+    /// <summary>Hero id of the game server (HeroID of the export), not the AMOS hero id.</summary>
+    public int? GameHeroId { get; set; }
 }
 
 public sealed class AttemptResultDetails
@@ -364,6 +389,13 @@ public sealed class AttemptResultDetails
     /// <summary>JSON array of private result screenshot paths ("evidence/..."), in upload order.</summary>
     public string ScreenshotPathsJson { get; set; } = "[]";
     public string? RefereeNotes { get; set; }
+    /// <summary>Battle id of the game server when the statistics were imported from its game summary export.</summary>
+    public string? ImportedBattleId { get; set; }
+    /// <summary>
+    /// The imported export row as is (JSON object: params, info, teams, players), so nothing of the file is lost
+    /// (items, arcana, runes, summoner spells, ban / pick timing, ...). Null = nothing imported.
+    /// </summary>
+    public string? ImportedSummaryJson { get; set; }
 }
 
 /// <summary>Result screenshots of a game (several images of the in-game result screens), stored as a JSON array.</summary>

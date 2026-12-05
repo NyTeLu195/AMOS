@@ -37,6 +37,12 @@ public sealed class Hero : AggregateRoot
     /// <summary>Reason recorded when an Admin set the hero Inactive.</summary>
     public string? InactiveReason { get; set; }
 
+    /// <summary>
+    /// Hero id used by the game server (e.g. 105 = Toro) in its exports (game summary HeroID / BanList / PickList).
+    /// Unique when set; maintained by an Admin (hero list import), never by synchronization.
+    /// </summary>
+    public int? GameHeroId { get; set; }
+
     public List<HeroLocalizedName> LocalizedNames { get; private set; } = [];
     public List<HeroPosition> Positions { get; private set; } = [];
     public List<HeroClassAssignment> Classes { get; private set; } = [];

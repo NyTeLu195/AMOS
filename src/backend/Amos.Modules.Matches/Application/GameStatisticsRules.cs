@@ -5,7 +5,33 @@ namespace Amos.Modules.Matches.Application;
 
 /// <summary>Statistics entered for one completed attempt: at End Game, or supplemented / corrected afterwards.</summary>
 public sealed record GameStatisticsData(int? DurationSeconds, IReadOnlyList<TeamStatisticsInput>? Teams,
-    IReadOnlyList<PlayerStatisticsInput>? Players, Guid? MvpPlayerId, IReadOnlyList<string>? ScreenshotPaths, string? RefereeNotes);
+    IReadOnlyList<PlayerStatisticsInput>? Players, Guid? MvpPlayerId, IReadOnlyList<string>? ScreenshotPaths, string? RefereeNotes,
+    string? ImportedBattleId = null, string? ImportedSummaryJson = null);
+
+/// <summary>Limits of the game summary export kept with the statistics.</summary>
+public static class GameImport
+{
+    public const int BattleIdMaxLength = 64;
+    /// <summary>One export row is ~15 KB; the limit leaves room without letting a client store anything.</summary>
+    public const int SummaryMaxLength = 200_000;
+
+    /// <summary>null (keep) / "" (remove) / a JSON object within the size limit.</summary>
+    public static bool IsValid(string? summaryJson, string? battleId)
+    {
+        if ((battleId?.Trim().Length ?? 0) > BattleIdMaxLength) return false;
+        if (summaryJson is null || summaryJson.Trim().Length == 0) return true;
+        if (summaryJson.Length > SummaryMaxLength) return false;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(summaryJson);
+            return doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
+    }
+}
 
 /// <summary>A rule violation: error code and, for Required / Disabled fields, the statistic field concerned.</summary>
 public sealed record GameStatisticsProblem(string Code, string? Field = null);
@@ -33,6 +59,11 @@ public static class GameStatisticsRules
             return new(MatchErrors.StatisticInvalid);
         if (!NonNegative(r.DurationSeconds) || teams.Any(t => !NonNegative(t.TowersDestroyed, t.Kills, t.Gold, t.Objectives)) ||
             players.Any(p => !NonNegative(p.Kills, p.Deaths, p.Assists)))
+            return new(MatchErrors.StatisticInvalid);
+        // Detail of the game summary export: informational, never required, only non-negative.
+        if (teams.Any(t => !NonNegative(t.Deaths, t.Assists, t.DamageDealt, t.DamageTaken, t.Dragons, t.DarkSlayers, t.AncientDragons, t.FirstTowerSeconds)) ||
+            players.Any(p => !NonNegative(p.Gold, p.DamageDealt, p.DamageTaken, p.Healing, p.LastHits, p.JungleKills, p.Level, p.KillParticipation, p.KdaScore, p.GameHeroId)) ||
+            !GameImport.IsValid(r.ImportedSummaryJson, r.ImportedBattleId))
             return new(MatchErrors.StatisticInvalid);
 
         bool AllTeams(Func<TeamStatisticsInput, int?> f) => teams.Count == 2 && teams.All(t => f(t) is not null);

@@ -41,6 +41,8 @@ public static class HeroErrors
     public const string PositionInvalid = "HERO_POSITION_INVALID";
     public const string PositionDuplicate = "HERO_POSITION_DUPLICATE";
     public const string PrimaryPositionMultiple = "HERO_PRIMARY_POSITION_MULTIPLE";
+    public const string GameIdInvalid = "HERO_GAME_ID_INVALID";
+    public const string GameIdDuplicate = "HERO_GAME_ID_DUPLICATE";
     public const string StatusInvalid = "HERO_STATUS_INVALID";
 }
 

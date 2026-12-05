@@ -835,3 +835,14 @@
 }
 .ref-sign--done { border-color: var(--color-success, #2f9e6b); }
 .ref-sign__img { min-height: 56px; display: flex; align-items: center; justify-content: center; background: #fff; border-radius: var(--radius-sm); }
+
+/* Import of the game summary export: team / player mapping */
+.ref-summary .select {
+  min-width: 160px;
+}
+
+.ref-summary__teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-3, 12px);
+}

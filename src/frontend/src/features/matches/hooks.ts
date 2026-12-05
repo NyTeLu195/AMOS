@@ -547,6 +547,8 @@ export interface HeroCatalog {
   byId: ReadonlyMap<Guid, HeroInfo>;
   /** Resolves a hero id (undefined while loading / unknown id). */
   get: (id: Guid | null | undefined) => HeroInfo | undefined;
+  /** Resolves a hero id of the game server (HeroID of its exports); undefined when not linked. */
+  byGameId: (gameId: number | null | undefined) => HeroInfo | undefined;
   isLoading: boolean;
   error: unknown;
 }
@@ -573,12 +575,15 @@ export function useHeroCatalog(options: { enabled?: boolean } = {}): HeroCatalog
       avatarUrl: heroImageSrc(h.avatarUrl) ?? null,
       status: h.status,
       classes: h.classes ?? [],
+      gameId: h.gameHeroId ?? null,
     }));
     const byId = new Map(heroes.map((h) => [h.id, h]));
+    const byGame = new Map(heroes.filter((h) => h.gameId != null).map((h) => [h.gameId!, h]));
     return {
       heroes,
       byId,
       get: (id: Guid | null | undefined) => (id ? byId.get(id) : undefined),
+      byGameId: (gameId: number | null | undefined) => (gameId == null ? undefined : byGame.get(gameId)),
       isLoading: query.isLoading,
       error: query.error,
     };

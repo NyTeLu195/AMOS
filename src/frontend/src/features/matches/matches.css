@@ -1410,3 +1410,14 @@ button.draft-slot:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Detail imported from the game result file: wide tables scroll on small screens */
+.game-stats__wide {
+  overflow-x: auto;
+}
+
+.game-stats__detail td,
+.game-stats__detail thead th:not(:first-child) {
+  width: auto;
+  white-space: nowrap;
+}

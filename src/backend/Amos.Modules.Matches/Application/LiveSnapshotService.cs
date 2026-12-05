@@ -86,8 +86,19 @@ public sealed class LiveSnapshotService(
                     // null values = not entered (distinct from 0, §23.1). Screenshot path is staff-only evidence.
                     statistics = a.Status == AttemptStatus.Completed ? new
                     {
-                        teams = teamStats.Where(x => x.AttemptId == a.Id).Select(x => new { x.TeamId, x.TowersDestroyed, x.Kills, x.Gold, x.Objectives }).ToList(),
-                        players = playerStats.Where(x => x.AttemptId == a.Id).Select(x => new { x.PlayerId, x.TeamId, x.Kills, x.Deaths, x.Assists }).ToList(),
+                        teams = teamStats.Where(x => x.AttemptId == a.Id).Select(x => new
+                        {
+                            x.TeamId, x.TowersDestroyed, x.Kills, x.Gold, x.Objectives,
+                            x.Deaths, x.Assists, x.DamageDealt, x.DamageTaken, x.Dragons, x.DarkSlayers, x.AncientDragons, x.FirstTower, x.FirstTowerSeconds,
+                        }).ToList(),
+                        players = playerStats.Where(x => x.AttemptId == a.Id).Select(x => new
+                        {
+                            x.PlayerId, x.TeamId, x.Kills, x.Deaths, x.Assists,
+                            x.Gold, x.DamageDealt, x.DamageTaken, x.Healing, x.LastHits, x.JungleKills, x.Level, x.KillParticipation, x.KdaScore, x.GameHeroId,
+                        }).ToList(),
+                        // Staff only: battle id of the imported game summary export (the export itself is not sent here).
+                        importedBattleId = viewer.IsReferee ? details.FirstOrDefault(x => x.AttemptId == a.Id)?.ImportedBattleId : null,
+                        hasImportedSummary = viewer.IsReferee && details.Any(x => x.AttemptId == a.Id && x.ImportedSummaryJson != null),
                         durationSeconds = details.FirstOrDefault(x => x.AttemptId == a.Id)?.DurationSeconds,
                         mvpPlayerId = details.FirstOrDefault(x => x.AttemptId == a.Id)?.MvpPlayerId,
                         screenshotPaths = viewer.IsReferee ? ResultScreenshots.Parse(details.FirstOrDefault(x => x.AttemptId == a.Id)?.ScreenshotPathsJson) : [],

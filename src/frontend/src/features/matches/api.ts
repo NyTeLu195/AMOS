@@ -125,6 +125,8 @@ export const matchesApi = {
 
   /** POST /api/games/{id}/end — needs a saved draft; statistics validated against settings.gameStatistics. */
   endGame: (gameId: Guid, body: EndGameRequest, options?: CommandOptions) => api.post(`/api/games/${enc(gameId)}/end`, body, options),
+  /** GET /api/games/{id}/statistics/import — the game summary export row the statistics were imported from (staff). */
+  importedSummary: (gameId: Guid) => api.get<unknown>(`/api/games/${enc(gameId)}/statistics/import`),
   /** PUT /api/games/{id}/statistics — supplement / correct the statistics of a completed game (result unchanged). */
   updateGameStatistics: (gameId: Guid, body: UpdateGameStatisticsRequest, options?: CommandOptions) =>
     api.put(`/api/games/${enc(gameId)}/statistics`, body, options),

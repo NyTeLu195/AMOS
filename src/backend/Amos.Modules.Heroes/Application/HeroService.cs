@@ -25,6 +25,10 @@ public sealed record SetHeroDefaultNameRequest(string? Name, string? Reason);
 public sealed record HeroPositionInput(string Position, bool IsPrimary);
 public sealed record SetHeroPositionsRequest(IReadOnlyList<HeroPositionInput> Positions, string? Reason);
 public sealed record SetHeroStatusRequest(string Status, string Reason);
+/// <summary>Game hero id of a hero; null clears it.</summary>
+public sealed record HeroGameIdInput(Guid HeroId, int? GameHeroId);
+public sealed record SetHeroGameIdsRequest(IReadOnlyList<HeroGameIdInput>? Items, string? Reason);
+public sealed record SetHeroGameIdsResult(int Changed, int Moved);
 
 /// <summary>Admin maintenance of hero master data (§14). All changes are audited with old/new values (§42).</summary>
 public sealed class HeroService(
@@ -221,6 +225,55 @@ public sealed class HeroService(
             await db.SaveChangesAsync(token);
         }, ct);
         return await GetAsync(heroId, ct);
+    }
+
+    /// <summary>
+    /// Sets the game hero ids of several heroes at once (hero list import). An id already held by a hero that is not
+    /// in the request moves to the hero named here (that hero loses it). Each change is audited.
+    /// </summary>
+    public async Task<SetHeroGameIdsResult> SetGameIdsAsync(SetHeroGameIdsRequest request, CancellationToken ct)
+    {
+        var items = request.Items ?? [];
+        if (items.Count == 0)
+            throw new ValidationException(ErrorCodes.FieldRequired, new Dictionary<string, object?> { ["field"] = "items" });
+        if (items.Any(i => i.GameHeroId is <= 0))
+            throw new ValidationException(HeroErrors.GameIdInvalid);
+        if (items.Select(i => i.HeroId).Distinct().Count() != items.Count)
+            throw new ValidationException(HeroErrors.GameIdDuplicate);
+        var duplicate = items.Where(i => i.GameHeroId is not null).GroupBy(i => i.GameHeroId).FirstOrDefault(g => g.Count() > 1);
+        if (duplicate is not null)
+            throw new ValidationException(HeroErrors.GameIdDuplicate, new Dictionary<string, object?> { ["gameHeroId"] = duplicate.Key });
+        var reason = Guard.Optional(request.Reason, "reason", 1000);
+
+        var heroIds = items.Select(i => i.HeroId).ToList();
+        var gameIds = items.Where(i => i.GameHeroId is not null).Select(i => i.GameHeroId!.Value).ToList();
+        var heroes = await db.Set<Hero>().Where(h => heroIds.Contains(h.Id) || (h.GameHeroId != null && gameIds.Contains(h.GameHeroId.Value))).ToListAsync(ct);
+        if (heroIds.Any(id => heroes.All(h => h.Id != id))) throw new NotFoundException(HeroErrors.HeroNotFound);
+
+        Hero HeroOf(HeroGameIdInput i) => heroes.First(h => h.Id == i.HeroId);
+        var outsiders = heroes.Where(h => !heroIds.Contains(h.Id)).ToList();
+        var changes = items.Where(i => HeroOf(i).GameHeroId != i.GameHeroId).ToList();
+        foreach (var other in outsiders)
+            audit.Log(AuditActions.HeroModification, nameof(Hero), other.Id,
+                new { Field = "gameHeroId", Value = other.GameHeroId }, new { Field = "gameHeroId", Value = (int?)null }, reason);
+        foreach (var item in changes)
+            audit.Log(AuditActions.HeroModification, nameof(Hero), item.HeroId,
+                new { Field = "gameHeroId", Value = HeroOf(item).GameHeroId }, new { Field = "gameHeroId", Value = item.GameHeroId }, reason);
+
+        // Two steps (clear, then assign) so ids can move or swap between heroes without hitting the unique index.
+        await db.InTransactionAsync(async () =>
+        {
+            foreach (var hero in outsiders.Concat(changes.Select(HeroOf)))
+            {
+                hero.GameHeroId = null;
+                db.Touch(hero);
+            }
+            await db.SaveChangesAsync(ct);
+            foreach (var item in changes) HeroOf(item).GameHeroId = item.GameHeroId;
+            await db.SaveChangesAsync(ct);
+        }, ct);
+        var (changed, moved) = (changes.Count, outsiders.Count);
+        return new SetHeroGameIdsResult(changed, moved);
     }
 
     private async Task<Hero> LoadHeroAsync(Guid heroId, CancellationToken ct) =>

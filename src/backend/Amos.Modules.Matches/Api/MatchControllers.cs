@@ -198,6 +198,17 @@ public sealed class GamesController(MatchOperationsService operations, CampSigna
     [RequirePermission(Permissions.MatchesOperate)]
     public async Task<IActionResult> Statistics(Guid id, [FromBody] UpdateGameStatisticsRequest r, CancellationToken ct) { await operations.UpdateStatisticsAsync(id, r, ct); return NoContent(); }
 
+    /// <summary>The game summary export row the statistics of the game were imported from (JSON), 404 when none.</summary>
+    [HttpGet("{id:guid}/statistics/import")]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public async Task<IActionResult> ImportedSummary(Guid id, CancellationToken ct)
+    {
+        var json = await operations.GetImportedSummaryAsync(id, ct);
+        if (json is null) return NotFound();
+        Response.Headers.CacheControl = "private, no-store";
+        return Content(json, "application/json");
+    }
+
     [HttpPost("{id:guid}/remake")]
     [RequirePermission(Permissions.MatchesRemake)]
     public async Task<object> Remake(Guid id, [FromBody] RemakeRequest r, CancellationToken ct) => new { attemptId = await operations.RemakeAsync(id, r, ct) };

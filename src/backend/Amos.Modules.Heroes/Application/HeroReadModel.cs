@@ -25,7 +25,8 @@ public sealed record HeroDto(
     string? SplashArtUrl,
     HeroAssetRefDto? Avatar,
     HeroAssetRefDto? SplashArt,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    int? GameHeroId);
 
 public sealed record HeroClassDto(Guid Id, string Code, string SourceTypeId, string Name, Guid? IconAssetId, string? IconUrl);
 
@@ -66,7 +67,8 @@ public sealed class HeroReadModel(AmosDbContext db)
                 avatar?.Id, avatar is null ? null : AssetUrl(avatar.Id),
                 splash?.Id, splash is null ? null : AssetUrl(splash.Id),
                 ToRef(avatar), ToRef(splash),
-                h.UpdatedAt);
+                h.UpdatedAt,
+                h.GameHeroId);
         }).ToList();
     }
 

@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  Alert,
   Button,
   Card,
   DataTable,
@@ -20,6 +21,8 @@ import { useRealtimeEvent } from '@/lib/realtime/RealtimeProvider';
 import { heroKeys, useHeroClasses, useHeroes } from './api';
 import { normalizeSearch, useHeroLabels, useUtcFormat } from './helpers';
 import { HeroDetailModal } from './HeroDetailModal';
+import { GameHeroIdsDialog } from './GameHeroIdsDialog';
+import { parseGameHeroList, type GameHeroRow } from './gameHeroIds';
 import { ClassBadges, HeroAvatar, PositionBadges, StatusBadge } from './HeroBits';
 import { HERO_LANES, HERO_STATUSES, HeroRealtimeEvents, type HeroDto } from './types';
 import './heroes.css';
@@ -36,6 +39,18 @@ export default function HeroesPage() {
   const { hasPermission } = useAuth();
   const canManage = hasPermission(Permissions.HeroesManage);
   const canSync = hasPermission(Permissions.HeroSyncExecute) || hasPermission(Permissions.HeroSyncViewHistory);
+  const gameIdsFile = useRef<HTMLInputElement>(null);
+  const [gameIds, setGameIds] = useState<{ fileName: string; rows: GameHeroRow[] } | null>(null);
+  const [gameIdsNote, setGameIdsNote] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  /** Game's hero list (CSV id + name): matched to the catalog by name, reviewed in a dialog before saving. */
+  const openGameIds = async (file: File | undefined) => {
+    if (gameIdsFile.current) gameIdsFile.current.value = '';
+    if (!file) return;
+    setGameIdsNote(null);
+    const rows = parseGameHeroList(await file.text());
+    if (!rows) setGameIdsNote({ tone: 'danger', text: t('heroes.gameIds.notList') });
+    else setGameIds({ fileName: file.name, rows });
+  };
 
   const [search, setSearch] = useState('');
   const [classId, setClassId] = useState('');
@@ -85,6 +100,7 @@ export default function HeroesPage() {
         </button>
       ),
     },
+    { key: 'gameId', header: t('heroes.columns.gameId'), className: 'nowrap', render: (h) => h.gameHeroId ?? <span className="subtle">–</span> },
     { key: 'classes', header: t('heroes.columns.classes'), render: (h) => <ClassBadges hero={h} /> },
     { key: 'positions', header: t('heroes.columns.positions'), render: (h) => <PositionBadges hero={h} /> },
     {
@@ -114,6 +130,20 @@ export default function HeroesPage() {
         subtitle={t('heroes.subtitle')}
         actions={
           <>
+            {canManage && (
+              <>
+                <input
+                  ref={gameIdsFile}
+                  type="file"
+                  accept=".csv,text/csv"
+                  hidden
+                  onChange={(e) => void openGameIds(e.target.files?.[0])}
+                />
+                <Button icon="file" onClick={() => gameIdsFile.current?.click()}>
+                  {t('heroes.gameIds.button')}
+                </Button>
+              </>
+            )}
             {canSync && (
               <Link className="btn btn--secondary" to="/heroes/sync">
                 {t('heroes.openSync')}
@@ -125,6 +155,7 @@ export default function HeroesPage() {
           </>
         }
       />
+      {gameIdsNote && <Alert tone={gameIdsNote.tone}>{gameIdsNote.text}</Alert>}
       <Card flush>
         <div className="toolbar">
           <div className="toolbar__search">
@@ -212,6 +243,18 @@ export default function HeroesPage() {
       </Card>
 
       <HeroDetailModal hero={selected} canManage={canManage} onClose={() => setSelectedId(null)} />
+      <GameHeroIdsDialog
+        open={gameIds !== null}
+        fileName={gameIds?.fileName ?? ''}
+        rows={gameIds?.rows ?? []}
+        heroes={heroes.data ?? []}
+        onClose={() => setGameIds(null)}
+        onSaved={(changed) => {
+          setGameIds(null);
+          setGameIdsNote({ tone: 'success', text: t('heroes.gameIds.saved', { count: changed }) });
+          void queryClient.invalidateQueries({ queryKey: heroKeys.all });
+        }}
+      />
     </div>
   );
 }

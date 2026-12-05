@@ -10,6 +10,8 @@ import { formatClock } from '../time';
 import type { AttemptStatistics, GameStatisticsSettings, Guid, LiveAttempt, LiveGame, MatchSummaryDto, PlayerPosition, StatisticField } from '../types';
 import { GameStatusBadge } from './Badges';
 import { DraftBoard } from './DraftBoard';
+import { HeroAvatar } from './HeroAvatar';
+import { matchesApi } from '../api';
 
 type TeamStatKey = 'towersDestroyed' | 'kills' | 'gold' | 'objectives';
 const TEAM_STATS: { field: StatisticField; key: TeamStatKey }[] = [
@@ -200,7 +202,7 @@ export function GameResultsTable({ games, match, gameStatistics, playerNames, on
     .map((g) => ({ g, attempt: resultAttempt(g) }))
     .filter(({ attempt }) => {
       const s = attempt?.statistics;
-      return !!s && (showKda || (showShot && (s.screenshotPaths?.length ?? 0) > 0) || (showNotes && !!s.refereeNotes));
+      return !!s && (showKda || (showShot && (s.screenshotPaths?.length ?? 0) > 0) || (showNotes && !!s.refereeNotes) || hasImportDetail(s));
     });
 
   return (
@@ -358,6 +360,7 @@ function GameStatisticsDetails({
           </div>
         )}
         {showKda && s.players.length === 0 && <div className="subtle">{t('matches.results.noKda')}</div>}
+        {hasImportDetail(s) && <ImportedDetail game={game} attempt={attempt} match={match} name={name} />}
         {showShot && (s.screenshotPaths?.length ?? 0) > 0 && <ResultScreenshots paths={s.screenshotPaths} />}
         {showNotes && s.refereeNotes && (
           <div>
@@ -367,6 +370,176 @@ function GameStatisticsDetails({
         )}
       </div>
     </details>
+  );
+}
+
+const PLAYER_DETAIL = ['gold', 'damageDealt', 'damageTaken', 'healing', 'lastHits', 'jungleKills', 'level', 'killParticipation', 'kdaScore'] as const;
+const TEAM_DETAIL = ['deaths', 'assists', 'damageDealt', 'damageTaken', 'dragons', 'darkSlayers', 'ancientDragons'] as const;
+
+/** Statistics imported from the game summary export (damage, gold, healing, ...) are present. */
+function hasImportDetail(s: AttemptStatistics): boolean {
+  return (
+    !!s.hasImportedSummary ||
+    s.players.some((p) => PLAYER_DETAIL.some((k) => p[k] != null)) ||
+    s.teams.some((x) => TEAM_DETAIL.some((k) => x[k] != null) || x.firstTower != null)
+  );
+}
+
+/** Detail imported from the game's result file: per team and per player; staff can download the file row. */
+function ImportedDetail({
+  game,
+  attempt,
+  match,
+  name,
+}: {
+  game: LiveGame;
+  attempt: LiveAttempt;
+  match: GameResultsTableProps['match'];
+  name: (id: Guid) => string;
+}) {
+  const { t } = useTranslation();
+  const labels = useMatchLabels();
+  const fmt = useFormat();
+  const errorText = useErrorText();
+  const [downloading, setDownloading] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const s = attempt.statistics!;
+  const catalog = useHeroCatalog({ enabled: s.players.some((p) => p.gameHeroId != null) });
+  const num = (v: number | null | undefined) => (v == null ? <span className="subtle">–</span> : fmt.number(v));
+  const teams = [match.teamAId, match.teamBId];
+  const order = (teamId: Guid) => sortLineup(attempt.lineups[teamId] ?? []).map((l) => l.playerId);
+  const players = teams.flatMap((teamId) => {
+    const ids = order(teamId);
+    return s.players
+      .filter((p) => p.teamId === teamId && PLAYER_DETAIL.some((k) => p[k] != null))
+      .sort((a, b) => ids.indexOf(a.playerId) - ids.indexOf(b.playerId));
+  });
+  const teamRows = s.teams.filter((x) => TEAM_DETAIL.some((k) => x[k] != null) || x.firstTower != null);
+
+  const download = async () => {
+    setDownloading(true);
+    setError(null);
+    try {
+      const data = await matchesApi.importedSummary(game.id);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `game-${game.gameNumber}-${s.importedBattleId ?? 'summary'}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  return (
+    <div className="stack-sm">
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <span className="game-stats__label">{t('matches.results.detail.title')}</span>
+        {s.importedBattleId && <span className="subtle">{t('matches.results.detail.battle', { battle: s.importedBattleId })}</span>}
+        {s.hasImportedSummary && (
+          <Button size="sm" variant="ghost" icon="download" loading={downloading} onClick={() => void download()}>
+            {t('matches.results.detail.download')}
+          </Button>
+        )}
+      </div>
+      {error ? <div className="field__error">{errorText(error)}</div> : null}
+      {teamRows.length > 0 && (
+        <div className="game-stats__wide">
+          <table className="game-stats__kda game-stats__detail">
+            <thead>
+              <tr>
+                <th />
+                <th>{t('matches.results.deathsShort')}</th>
+                <th>{t('matches.results.assistsShort')}</th>
+                <th>{t('matches.results.detail.damageDealt')}</th>
+                <th>{t('matches.results.detail.damageTaken')}</th>
+                <th>{t('matches.results.detail.dragons')}</th>
+                <th>{t('matches.results.detail.darkSlayers')}</th>
+                <th>{t('matches.results.detail.ancientDragons')}</th>
+                <th>{t('matches.results.detail.firstTower')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {teamRows.map((x) => (
+                <tr key={x.teamId}>
+                  <th scope="row">{teamName(match, x.teamId)}</th>
+                  <td>{num(x.deaths)}</td>
+                  <td>{num(x.assists)}</td>
+                  <td>{num(x.damageDealt)}</td>
+                  <td>{num(x.damageTaken)}</td>
+                  <td>{num(x.dragons)}</td>
+                  <td>{num(x.darkSlayers)}</td>
+                  <td>{num(x.ancientDragons)}</td>
+                  <td>{x.firstTower ? (x.firstTowerSeconds != null ? formatClock(x.firstTowerSeconds) : '✓') : x.firstTower === false ? '–' : <span className="subtle">–</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {players.length > 0 && (
+        <div className="game-stats__wide">
+          <table className="game-stats__kda game-stats__detail">
+            <thead>
+              <tr>
+                <th />
+                <th>{t('matches.results.detail.hero')}</th>
+                <th>{t('matches.results.detail.gold')}</th>
+                <th>{t('matches.results.detail.damageDealt')}</th>
+                <th>{t('matches.results.detail.damageTaken')}</th>
+                <th>{t('matches.results.detail.healing')}</th>
+                <th>{t('matches.results.detail.lastHits')}</th>
+                <th>{t('matches.results.detail.jungleKills')}</th>
+                <th>{t('matches.results.detail.level')}</th>
+                <th>{t('matches.results.detail.killParticipation')}</th>
+                <th>{t('matches.results.detail.score')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {players.map((p) => {
+                const position = attempt.lineups[p.teamId]?.find((l) => l.playerId === p.playerId)?.position;
+                return (
+                  <tr key={p.playerId}>
+                    <th scope="row">
+                      <span className="subtle">
+                        {teamName(match, p.teamId)}
+                        {position ? ` · ${labels.positionShort(position)}` : ''}{' '}
+                      </span>
+                      {name(p.playerId)}
+                    </th>
+                    <td>
+                      {(() => {
+                        const hero = catalog.byGameId(p.gameHeroId);
+                        if (hero)
+                          return (
+                            <span className="row" style={{ gap: 4 }}>
+                              <HeroAvatar hero={hero} size={20} />
+                              {hero.name}
+                            </span>
+                          );
+                        return p.gameHeroId != null ? <span className="subtle">#{p.gameHeroId}</span> : <span className="subtle">–</span>;
+                      })()}
+                    </td>
+                    <td>{num(p.gold)}</td>
+                    <td>{num(p.damageDealt)}</td>
+                    <td>{num(p.damageTaken)}</td>
+                    <td>{num(p.healing)}</td>
+                    <td>{num(p.lastHits)}</td>
+                    <td>{num(p.jungleKills)}</td>
+                    <td>{num(p.level)}</td>
+                    <td>{p.killParticipation == null ? <span className="subtle">–</span> : `${p.killParticipation}%`}</td>
+                    <td>{p.kdaScore == null ? <span className="subtle">–</span> : (p.kdaScore / 100).toFixed(1)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
 

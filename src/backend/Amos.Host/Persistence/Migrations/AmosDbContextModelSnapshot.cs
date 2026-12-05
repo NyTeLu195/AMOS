@@ -1017,6 +1017,9 @@ namespace Amos.Host.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
 
+                    b.Property<int?>("GameHeroId")
+                        .HasColumnType("int");
+
                     b.Property<string>("InactiveReason")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -1041,6 +1044,10 @@ namespace Amos.Host.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("DefaultName");
+
+                    b.HasIndex("GameHeroId")
+                        .IsUnique()
+                        .HasFilter("[GameHeroId] IS NOT NULL");
 
                     b.ToTable("Heroes", "hero", t =>
                         {
@@ -1825,6 +1832,14 @@ namespace Amos.Host.Persistence.Migrations
 
                     b.Property<int?>("DurationSeconds")
                         .HasColumnType("int");
+
+                    b.Property<string>("ImportedBattleId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ImportedSummaryJson")
+                        .HasMaxLength(-1)
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid?>("MvpPlayerId")
                         .HasColumnType("uniqueidentifier");
@@ -2669,10 +2684,40 @@ namespace Amos.Host.Persistence.Migrations
                     b.Property<int?>("Assists")
                         .HasColumnType("int");
 
+                    b.Property<int?>("DamageDealt")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DamageTaken")
+                        .HasColumnType("int");
+
                     b.Property<int?>("Deaths")
                         .HasColumnType("int");
 
+                    b.Property<int?>("GameHeroId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Gold")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Healing")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("JungleKills")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("KdaScore")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("KillParticipation")
+                        .HasColumnType("int");
+
                     b.Property<int?>("Kills")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("LastHits")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Level")
                         .HasColumnType("int");
 
                     b.Property<Guid>("TeamId")
@@ -2820,6 +2865,33 @@ namespace Amos.Host.Persistence.Migrations
 
                     b.Property<Guid>("TeamId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("AncientDragons")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Assists")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DamageDealt")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DamageTaken")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DarkSlayers")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Deaths")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Dragons")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("FirstTower")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("FirstTowerSeconds")
+                        .HasColumnType("int");
 
                     b.Property<int?>("Gold")
                         .HasColumnType("int");

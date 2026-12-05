@@ -35,6 +35,9 @@ export function Modal({ open, title, onClose, children, footer, size = 'md', bus
     (first ?? dialog)?.focus();
 
     const onKey = (e: KeyboardEvent) => {
+      // A dialog opened from another dialog: only the top one handles the keys.
+      const all = document.querySelectorAll('.modal');
+      if (dialog && all.length > 1 && all[all.length - 1] !== dialog) return;
       if (e.key === 'Escape' && !busyRef.current) {
         e.stopPropagation();
         closeRef.current();

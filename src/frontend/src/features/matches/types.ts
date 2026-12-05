@@ -323,6 +323,17 @@ export interface TeamStatisticsInput {
   kills: number | null;
   gold: number | null;
   objectives: number | null;
+  // Detail of the game summary export (imported from the game's file; never typed, never required). null = none.
+  deaths?: number | null;
+  assists?: number | null;
+  damageDealt?: number | null;
+  damageTaken?: number | null;
+  dragons?: number | null;
+  darkSlayers?: number | null;
+  ancientDragons?: number | null;
+  firstTower?: boolean | null;
+  /** Game time of the first tower, seconds. */
+  firstTowerSeconds?: number | null;
 }
 
 export interface PlayerStatisticsInput {
@@ -330,6 +341,20 @@ export interface PlayerStatisticsInput {
   kills: number | null;
   deaths: number | null;
   assists: number | null;
+  // Detail of the game summary export (imported from the game's file; never typed, never required). null = none.
+  gold?: number | null;
+  damageDealt?: number | null;
+  damageTaken?: number | null;
+  healing?: number | null;
+  lastHits?: number | null;
+  jungleKills?: number | null;
+  level?: number | null;
+  /** Percent. */
+  killParticipation?: number | null;
+  /** Game score ×100 (840 = 8.4). */
+  kdaScore?: number | null;
+  /** Hero id of the game server, not the AMOS hero id. */
+  gameHeroId?: number | null;
 }
 
 export interface EndGameRequest {
@@ -341,6 +366,10 @@ export interface EndGameRequest {
   /** Paths returned by POST /api/matches/{id}/screenshots (several images, in order). */
   screenshotPaths: string[] | null;
   refereeNotes: string | null;
+  /** Battle id of the imported game summary export. */
+  importedBattleId?: string | null;
+  /** The imported export row (JSON object). Omitted / null = none at End Game, keep the saved one on a correction; '' = remove. */
+  importedSummaryJson?: string | null;
 }
 
 /** PUT /api/games/{id}/statistics — replaces the statistics of a completed game (result unchanged); reason audited. */
@@ -622,6 +651,17 @@ export interface TeamGameStatisticsView {
   kills: number | null;
   gold: number | null;
   objectives: number | null;
+  // Detail of the game summary export (imported from the game's file; never typed, never required). null = none.
+  deaths?: number | null;
+  assists?: number | null;
+  damageDealt?: number | null;
+  damageTaken?: number | null;
+  dragons?: number | null;
+  darkSlayers?: number | null;
+  ancientDragons?: number | null;
+  firstTower?: boolean | null;
+  /** Game time of the first tower, seconds. */
+  firstTowerSeconds?: number | null;
 }
 
 /** Player K/D/A of a completed attempt (only players with at least one value entered). null = not entered. */
@@ -631,6 +671,20 @@ export interface PlayerGameStatisticsView {
   kills: number | null;
   deaths: number | null;
   assists: number | null;
+  // Detail of the game summary export (imported from the game's file; never typed, never required). null = none.
+  gold?: number | null;
+  damageDealt?: number | null;
+  damageTaken?: number | null;
+  healing?: number | null;
+  lastHits?: number | null;
+  jungleKills?: number | null;
+  level?: number | null;
+  /** Percent. */
+  killParticipation?: number | null;
+  /** Game score ×100 (840 = 8.4). */
+  kdaScore?: number | null;
+  /** Hero id of the game server, not the AMOS hero id. */
+  gameHeroId?: number | null;
 }
 
 /** Statistics entered at End Game (LiveSnapshotService). */
@@ -643,6 +697,10 @@ export interface AttemptStatistics {
   screenshotPaths: string[];
   /** Staff only. */
   refereeNotes: string | null;
+  /** Staff only: battle id of the imported game summary export. */
+  importedBattleId?: string | null;
+  /** Staff only: an export is saved (GET /api/games/{id}/statistics/import). */
+  hasImportedSummary?: boolean;
 }
 
 export interface LiveAttempt {
@@ -941,6 +999,8 @@ export interface HeroDto {
   splashArtUrl: string | null;
   /** Hero classes (Fighter, Support…) for filters. */
   classes?: HeroClassInfo[];
+  /** Hero id of the game server (game exports); null = not linked. */
+  gameHeroId?: number | null;
 }
 
 export interface HeroClassInfo {
@@ -957,6 +1017,8 @@ export interface HeroInfo {
   avatarUrl: string | null;
   status: HeroStatus;
   classes?: HeroClassInfo[];
+  /** Hero id of the game server; null = not linked. */
+  gameId?: number | null;
 }
 
 // ------------------------------------------------------------------ Match reset (test support, ADR-040)

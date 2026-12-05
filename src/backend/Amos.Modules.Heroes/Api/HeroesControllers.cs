@@ -72,6 +72,11 @@ public sealed class HeroesController(HeroService heroes) : AmosControllerBase
     [RequirePermission(Permissions.HeroesManage)]
     public Task<HeroDto> SetPositions(Guid id, [FromBody] SetHeroPositionsRequest request, CancellationToken ct) => heroes.SetPositionsAsync(id, request, ct);
 
+    /// <summary>Game hero ids of several heroes (import of the game's hero list).</summary>
+    [HttpPut("game-ids")]
+    [RequirePermission(Permissions.HeroesManage)]
+    public Task<SetHeroGameIdsResult> SetGameIds([FromBody] SetHeroGameIdsRequest request, CancellationToken ct) => heroes.SetGameIdsAsync(request, ct);
+
     [HttpPut("{id:guid}/status")]
     [RequirePermission(Permissions.HeroesManage)]
     public Task<HeroDto> SetStatus(Guid id, [FromBody] SetHeroStatusRequest request, CancellationToken ct) => heroes.SetStatusAsync(id, request, ct);

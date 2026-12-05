@@ -110,4 +110,32 @@ public class GameStatisticsRulesTests
         Assert.Equal(["evidence/a1/one.png", "evidence/b2/two.png"], ResultScreenshots.Parse(json));
         Assert.Empty(ResultScreenshots.Parse("not json"));
     }
+
+    [Fact]
+    public void Imported_detail_is_optional_and_must_be_non_negative()
+    {
+        var detailed = new PlayerStatisticsInput(Lineup[0], 2, 3, 10, Gold: 11769, DamageDealt: 32038, DamageTaken: 156217, Healing: 172109,
+            LastHits: 6, JungleKills: 1, Level: 15, KillParticipation: 83, KdaScore: 600, GameHeroId: 509);
+        var team = new TeamStatisticsInput(TeamA, 7, 12, 76174, 5, Deaths: 10, Assists: 30, DamageDealt: 430279, DamageTaken: 350786,
+            Dragons: 3, DarkSlayers: 2, AncientDragons: 5, FirstTower: true, FirstTowerSeconds: 244);
+        Assert.Null(Validate(Settings(), Data([detailed], [team])));
+        // Detail without K/D/A (e.g. only the export's gold) is accepted: it is never required.
+        Assert.Null(Validate(Settings(), Data([new PlayerStatisticsInput(Lineup[1], null, null, null, Gold: 100)])));
+        Assert.Equal(MatchErrors.StatisticInvalid, Validate(Settings(), Data([detailed with { Healing = -1 }]))?.Code);
+        Assert.Equal(MatchErrors.StatisticInvalid, Validate(Settings(), Data(teams: [team with { FirstTowerSeconds = -5 }]))?.Code);
+    }
+
+    [Fact]
+    public void Imported_summary_must_be_a_json_object_within_limits()
+    {
+        GameStatisticsData With(string? json, string? battle = "1796460482_19") =>
+            new(null, null, null, null, null, null, battle, json);
+        Assert.Null(Validate(Settings(), With(null)));
+        Assert.Null(Validate(Settings(), With("")));
+        Assert.Null(Validate(Settings(), With("{\"info\":{\"BattleId\":\"1796460482_19\"},\"teams\":[],\"players\":[]}")));
+        Assert.Equal(MatchErrors.StatisticInvalid, Validate(Settings(), With("[1,2]"))?.Code);
+        Assert.Equal(MatchErrors.StatisticInvalid, Validate(Settings(), With("{not json"))?.Code);
+        Assert.Equal(MatchErrors.StatisticInvalid, Validate(Settings(), With("{\"a\":\"" + new string('x', GameImport.SummaryMaxLength) + "\"}"))?.Code);
+        Assert.Equal(MatchErrors.StatisticInvalid, Validate(Settings(), With("{}", new string('9', 65)))?.Code);
+    }
 }

@@ -15,14 +15,26 @@ namespace Amos.Modules.Matches.Application;
 public sealed record PrepareMatchRequest(DraftSide TeamASide, IReadOnlyList<LineupEntry> TeamALineup, IReadOnlyList<LineupEntry> TeamBLineup);
 public sealed record StartMatchRequest(bool Force, string? Reason);
 
-public sealed record TeamStatisticsInput(Guid TeamId, int? TowersDestroyed, int? Kills, int? Gold, int? Objectives);
-public sealed record PlayerStatisticsInput(Guid PlayerId, int? Kills, int? Deaths, int? Assists);
+/// <summary>Team statistics; the values after Objectives come from the game summary export (optional, informational).</summary>
+public sealed record TeamStatisticsInput(Guid TeamId, int? TowersDestroyed, int? Kills, int? Gold, int? Objectives,
+    int? Deaths = null, int? Assists = null, int? DamageDealt = null, int? DamageTaken = null, int? Dragons = null, int? DarkSlayers = null,
+    int? AncientDragons = null, bool? FirstTower = null, int? FirstTowerSeconds = null);
+/// <summary>Player statistics; the values after Assists come from the game summary export (optional, informational).</summary>
+public sealed record PlayerStatisticsInput(Guid PlayerId, int? Kills, int? Deaths, int? Assists,
+    int? Gold = null, int? DamageDealt = null, int? DamageTaken = null, int? Healing = null, int? LastHits = null, int? JungleKills = null,
+    int? Level = null, int? KillParticipation = null, int? KdaScore = null, int? GameHeroId = null);
+/// <summary>
+/// ImportedSummaryJson: the game summary export row the statistics were filled from. At End Game null = none; on a
+/// correction null = keep the one saved, "" = remove it.
+/// </summary>
 public sealed record EndGameRequest(Guid WinnerTeamId, int? DurationSeconds, IReadOnlyList<TeamStatisticsInput>? Teams,
-    IReadOnlyList<PlayerStatisticsInput>? Players, Guid? MvpPlayerId, IReadOnlyList<string>? ScreenshotPaths, string? RefereeNotes);
+    IReadOnlyList<PlayerStatisticsInput>? Players, Guid? MvpPlayerId, IReadOnlyList<string>? ScreenshotPaths, string? RefereeNotes,
+    string? ImportedBattleId = null, string? ImportedSummaryJson = null);
 
 /// <summary>Supplement / correction of the statistics of a completed game (the result is unchanged); the reason is audited.</summary>
 public sealed record UpdateGameStatisticsRequest(int? DurationSeconds, IReadOnlyList<TeamStatisticsInput>? Teams,
-    IReadOnlyList<PlayerStatisticsInput>? Players, Guid? MvpPlayerId, IReadOnlyList<string>? ScreenshotPaths, string? RefereeNotes, string Reason);
+    IReadOnlyList<PlayerStatisticsInput>? Players, Guid? MvpPlayerId, IReadOnlyList<string>? ScreenshotPaths, string? RefereeNotes, string Reason,
+    string? ImportedBattleId = null, string? ImportedSummaryJson = null);
 
 public sealed record RemakeRequest(RemakeType Type, string Reason, DraftSide? TeamASide, IReadOnlyList<LineupEntry>? TeamALineup, IReadOnlyList<LineupEntry>? TeamBLineup);
 
@@ -667,7 +679,7 @@ public sealed class MatchOperationsService(
 
     // ------------------------------------------------------------------ Statistics (§23.1)
     private static GameStatisticsData StatisticsOf(EndGameRequest r) =>
-        new(r.DurationSeconds, r.Teams, r.Players, r.MvpPlayerId, r.ScreenshotPaths, r.RefereeNotes);
+        new(r.DurationSeconds, r.Teams, r.Players, r.MvpPlayerId, r.ScreenshotPaths, r.RefereeNotes, r.ImportedBattleId, r.ImportedSummaryJson);
 
     /// <summary>Validates the statistics against the match settings and writes them (insert or update in place).</summary>
     private async Task SaveStatisticsAsync(Match match, GameAttempt attempt, GameStatisticsData r, MatchSettings settings, CancellationToken ct)
@@ -686,6 +698,9 @@ public sealed class MatchOperationsService(
             var row = teamRows.FirstOrDefault(x => x.TeamId == t.TeamId);
             if (row is null) db.Set<TeamGameStatistics>().Add(row = new TeamGameStatistics { AttemptId = attempt.Id, TeamId = t.TeamId });
             (row.TowersDestroyed, row.Kills, row.Gold, row.Objectives) = (t.TowersDestroyed, t.Kills, t.Gold, t.Objectives);
+            (row.Deaths, row.Assists, row.DamageDealt, row.DamageTaken) = (t.Deaths, t.Assists, t.DamageDealt, t.DamageTaken);
+            (row.Dragons, row.DarkSlayers, row.AncientDragons, row.FirstTower, row.FirstTowerSeconds) =
+                (t.Dragons, t.DarkSlayers, t.AncientDragons, t.FirstTower, t.FirstTowerSeconds);
         }
         db.Set<TeamGameStatistics>().RemoveRange(teamRows.Where(x => teams.All(t => t.TeamId != x.TeamId)));
 
@@ -696,6 +711,8 @@ public sealed class MatchOperationsService(
             if (row is null) db.Set<PlayerGameStatistics>().Add(row = new PlayerGameStatistics { AttemptId = attempt.Id, PlayerId = p.PlayerId });
             row.TeamId = lineup.First(l => l.PlayerId == p.PlayerId).TeamId;
             (row.Kills, row.Deaths, row.Assists) = (p.Kills, p.Deaths, p.Assists);
+            (row.Gold, row.DamageDealt, row.DamageTaken, row.Healing, row.LastHits) = (p.Gold, p.DamageDealt, p.DamageTaken, p.Healing, p.LastHits);
+            (row.JungleKills, row.Level, row.KillParticipation, row.KdaScore, row.GameHeroId) = (p.JungleKills, p.Level, p.KillParticipation, p.KdaScore, p.GameHeroId);
         }
         db.Set<PlayerGameStatistics>().RemoveRange(playerRows.Where(x => players.All(p => p.PlayerId != x.PlayerId)));
 
@@ -705,6 +722,13 @@ public sealed class MatchOperationsService(
         details.MvpPlayerId = r.MvpPlayerId;
         details.ScreenshotPathsJson = ResultScreenshots.Serialize(r.ScreenshotPaths);
         details.RefereeNotes = Guard.Optional(r.RefereeNotes, "refereeNotes", 4000);
+        // null keeps the export saved before (a correction without a new file); "" removes it.
+        if (r.ImportedSummaryJson is not null)
+        {
+            var hasImport = r.ImportedSummaryJson.Trim().Length > 0;
+            details.ImportedSummaryJson = hasImport ? r.ImportedSummaryJson.Trim() : null;
+            details.ImportedBattleId = hasImport ? Guard.Optional(r.ImportedBattleId, "importedBattleId", GameImport.BattleIdMaxLength) : null;
+        }
     }
 
     /// <summary>Current statistics of an attempt, for the audit trail of a correction.</summary>
@@ -717,10 +741,9 @@ public sealed class MatchOperationsService(
             mvpPlayerId = details?.MvpPlayerId,
             screenshotPaths = ResultScreenshots.Parse(details?.ScreenshotPathsJson),
             refereeNotes = details?.RefereeNotes,
-            teams = await db.Set<TeamGameStatistics>().AsNoTracking().Where(x => x.AttemptId == attemptId)
-                .Select(x => new { x.TeamId, x.TowersDestroyed, x.Kills, x.Gold, x.Objectives }).ToListAsync(ct),
-            players = await db.Set<PlayerGameStatistics>().AsNoTracking().Where(x => x.AttemptId == attemptId)
-                .Select(x => new { x.PlayerId, x.TeamId, x.Kills, x.Deaths, x.Assists }).ToListAsync(ct),
+            importedBattleId = details?.ImportedBattleId,
+            teams = await db.Set<TeamGameStatistics>().AsNoTracking().Where(x => x.AttemptId == attemptId).ToListAsync(ct),
+            players = await db.Set<PlayerGameStatistics>().AsNoTracking().Where(x => x.AttemptId == attemptId).ToListAsync(ct),
         };
     }
 
@@ -746,7 +769,8 @@ public sealed class MatchOperationsService(
             var before = await StatisticsAuditAsync(attempt.Id, ct);
             var towersBefore = await db.Set<TeamGameStatistics>().AsNoTracking().Where(x => x.AttemptId == attempt.Id)
                 .Select(x => new { x.TeamId, x.TowersDestroyed }).ToListAsync(ct);
-            var data = new GameStatisticsData(r.DurationSeconds, r.Teams, r.Players, r.MvpPlayerId, r.ScreenshotPaths, r.RefereeNotes);
+            var data = new GameStatisticsData(r.DurationSeconds, r.Teams, r.Players, r.MvpPlayerId, r.ScreenshotPaths, r.RefereeNotes,
+                r.ImportedBattleId, r.ImportedSummaryJson);
             await SaveStatisticsAsync(match, attempt, data, MatchAccess.Settings(match), ct);
             await db.SaveChangesAsync(ct);
 
@@ -760,6 +784,17 @@ public sealed class MatchOperationsService(
             access.PublishAll(match, MatchEvents.SnapshotInvalidated, new { matchId = match.Id, reason = "statistics" });
             await db.SaveChangesAsync(ct);
         }, ct);
+    }
+
+    /// <summary>Imported game summary export of the official attempt of a game (staff who can operate the match).</summary>
+    public async Task<string?> GetImportedSummaryAsync(Guid gameId, CancellationToken ct)
+    {
+        var game = await access.GetGameAsync(gameId, ct);
+        var match = await access.GetMatchAsync(game.MatchId, ct);
+        await access.EnsureCanOperateAsync(match, Permissions.MatchesOperate, ct);
+        if (game.OfficialAttemptId is not { } attemptId) return null;
+        return await db.Set<AttemptResultDetails>().AsNoTracking().Where(x => x.AttemptId == attemptId)
+            .Select(x => x.ImportedSummaryJson).FirstOrDefaultAsync(ct);
     }
 
     private static TeamSnapshot Snapshot(TeamInfo t) => new(t.Id, t.Code, t.FullName, t.ShortName, t.LogoPath);

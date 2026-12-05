@@ -20,10 +20,15 @@ import {
   type PlayerStatisticsInput,
   type StatisticField,
   type StatisticRequirement,
+  type PlayerGameStatisticsView,
+  type TeamGameStatisticsView,
   type TeamStatisticsInput,
   type UpdateGameStatisticsRequest,
+  useHeroCatalog,
 } from '@/features/matches';
 import { useRefereeCommand } from '../hooks';
+import { GameSummaryDialog, type SummaryMapping } from './GameSummaryDialog';
+import { isGameSummaryCsv, parseGameSummaryCsv, type SummaryGame } from './gameSummary';
 import { matchRows, parseCell, parseSheet, parseTsv, type LineupSlot } from './sheetStats';
 
 type TeamStatKey = 'towersDestroyed' | 'kills' | 'gold' | 'objectives';
@@ -34,6 +39,13 @@ const TEAM_STATS: { field: StatisticField; key: TeamStatKey }[] = [
   { field: 'Objectives', key: 'objectives' },
 ];
 type Kda = { kills: string; deaths: string; assists: string };
+/** Detail of the game summary export, kept as imported (not editable in the form). */
+const TEAM_DETAIL_KEYS = ['deaths', 'assists', 'damageDealt', 'damageTaken', 'dragons', 'darkSlayers', 'ancientDragons', 'firstTower', 'firstTowerSeconds'] as const;
+const PLAYER_DETAIL_KEYS = ['gold', 'damageDealt', 'damageTaken', 'healing', 'lastHits', 'jungleKills', 'level', 'killParticipation', 'kdaScore', 'gameHeroId'] as const;
+type TeamDetail = Pick<TeamGameStatisticsView, (typeof TEAM_DETAIL_KEYS)[number]>;
+type PlayerDetail = Pick<PlayerGameStatisticsView, (typeof PLAYER_DETAIL_KEYS)[number]>;
+const pick = <T extends object, K extends keyof T>(o: T, keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, o[k] ?? null])) as Pick<T, K>;
+const hasAny = (o: object | undefined) => !!o && Object.values(o).some((v) => v !== null && v !== undefined);
 const KDA_KEYS = ['kills', 'deaths', 'assists'] as const;
 /** Result screenshots: path from the upload; preview = local object URL of an image uploaded in this dialog. */
 type Shot = { path: string; name: string; preview?: string };
@@ -81,6 +93,7 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt, mode = '
   const on = (field: StatisticField) => req(field) !== 'Disabled';
   const teams = [m.teamAId, m.teamBId];
   const players = teams.flatMap((teamId) => sortLineup(attempt.lineups[teamId] ?? []).map((p) => ({ ...p, teamId })));
+  const catalog = useHeroCatalog({ enabled: open });
 
   const [winner, setWinner] = useState<Guid | ''>('');
   const [minutes, setMinutes] = useState('');
@@ -96,11 +109,17 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt, mode = '
   const [dragOver, setDragOver] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetText, setSheetText] = useState('');
-  const [sheetReport, setSheetReport] = useState<{ filled: string[]; warnings: string[] } | null>(null);
+  const [sheetReport, setSheetReport] = useState<{ filled: string[]; warnings: string[]; source?: 'sheet' | 'file' } | null>(null);
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [reason, setReason] = useState('');
+  const [summaryGames, setSummaryGames] = useState<SummaryGame[] | null>(null);
+  const [teamDetail, setTeamDetail] = useState<Record<Guid, TeamDetail>>({});
+  const [playerDetail, setPlayerDetail] = useState<Record<Guid, PlayerDetail>>({});
+  /** Export to save with the statistics: null = unchanged (keep the saved one), json '' = remove it. */
+  const [importChange, setImportChange] = useState<{ battleId: string | null; json: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const csvRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -124,6 +143,10 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt, mode = '
     setSheetOpen(false);
     setSheetText('');
     setSheetReport(null);
+    setSummaryGames(null);
+    setTeamDetail(Object.fromEntries((s?.teams ?? []).filter((x) => hasAny(pick(x, TEAM_DETAIL_KEYS))).map((x) => [x.teamId, pick(x, TEAM_DETAIL_KEYS)])));
+    setPlayerDetail(Object.fromEntries((s?.players ?? []).filter((x) => hasAny(pick(x, PLAYER_DETAIL_KEYS))).map((x) => [x.playerId, pick(x, PLAYER_DETAIL_KEYS)])));
+    setImportChange(null);
     setTouched(false);
     setError(null);
     setReason('');
@@ -156,7 +179,7 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt, mode = '
   }
 
   const teamRows: TeamStatisticsInput[] = teams.map((teamId) => {
-    const row: TeamStatisticsInput = { teamId, towersDestroyed: null, kills: null, gold: null, objectives: null };
+    const row: TeamStatisticsInput = { teamId, towersDestroyed: null, kills: null, gold: null, objectives: null, ...teamDetail[teamId] };
     for (const { field, key } of TEAM_STATS) {
       if (!on(field)) continue;
       const v = parseCount(teamStats[teamId]?.[key] ?? '');
@@ -167,16 +190,22 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt, mode = '
   });
   for (const { field, key } of TEAM_STATS)
     if (on(field)) need(field, teamRows.every((r) => r[key] !== null));
-  const sentTeams = teamRows.filter((r) => TEAM_STATS.some(({ key }) => r[key] !== null));
+  const sentTeams = teamRows.filter((r) => TEAM_STATS.some(({ key }) => r[key] !== null) || hasAny(teamDetail[r.teamId]));
 
   const playerRows: PlayerStatisticsInput[] = [];
+  for (const p of players) {
+    const k = on('PlayerKda') ? kda[p.playerId] : undefined;
+    const row: PlayerStatisticsInput = {
+      playerId: p.playerId,
+      kills: parseCount(k?.kills ?? ''),
+      deaths: parseCount(k?.deaths ?? ''),
+      assists: parseCount(k?.assists ?? ''),
+      ...playerDetail[p.playerId],
+    };
+    if (invalid(row.kills) || invalid(row.deaths) || invalid(row.assists)) anyInvalid = true;
+    else if (row.kills !== null || row.deaths !== null || row.assists !== null || hasAny(playerDetail[p.playerId])) playerRows.push(row);
+  }
   if (on('PlayerKda')) {
-    for (const p of players) {
-      const k = kda[p.playerId];
-      const row = { playerId: p.playerId, kills: parseCount(k?.kills ?? ''), deaths: parseCount(k?.deaths ?? ''), assists: parseCount(k?.assists ?? '') };
-      if (invalid(row.kills) || invalid(row.deaths) || invalid(row.assists)) anyInvalid = true;
-      else if (row.kills !== null || row.deaths !== null || row.assists !== null) playerRows.push(row);
-    }
     need('PlayerKda', players.every((p) => playerRows.some((r) => r.playerId === p.playerId && r.kills !== null && r.deaths !== null && r.assists !== null)));
   }
   if (on('Mvp')) need('Mvp', !!mvp);
@@ -194,6 +223,7 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt, mode = '
     mvpPlayerId: on('Mvp') && mvp ? mvp : null,
     screenshotPaths: on('ResultScreenshot') && shots.length > 0 ? shots.map((x) => x.path) : null,
     refereeNotes: on('RefereeNotes') && notes.trim() ? notes.trim() : null,
+    ...(importChange ? { importedBattleId: importChange.battleId, importedSummaryJson: importChange.json } : {}),
   };
 
   const submit = async (e?: FormEvent) => {
@@ -268,6 +298,10 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt, mode = '
 
   /** Fills the form from rows copied in the stats sheet: only enabled fields, only values found in the paste. */
   const applySheet = (text: string) => {
+    if (isGameSummaryCsv(text)) {
+      openSummary(text);
+      return;
+    }
     const filled: string[] = [];
     const warnings: string[] = [];
     const parsed = parseSheet(text, players.map((p) => p.playerName), game.gameNumber);
@@ -378,6 +412,184 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt, mode = '
     setSheetReport({ filled, warnings });
   };
 
+  // ------------------------------------------------------------ import the game summary export (CSV)
+  /** Reads the export (file or pasted text) and opens the team mapping popup. */
+  const openSummary = (text: string) => {
+    const games = isGameSummaryCsv(text) ? parseGameSummaryCsv(text) : [];
+    if (games.length === 0) {
+      setSheetReport({ filled: [], warnings: [t(isGameSummaryCsv(text) ? 'referee.endGame.summary.empty' : 'referee.endGame.summary.notSummary')] });
+      return;
+    }
+    setSummaryGames(games);
+  };
+
+  const openCsvFile = async (file: File | undefined) => {
+    if (csvRef.current) csvRef.current.value = '';
+    if (!file) return;
+    try {
+      openSummary(await file.text());
+    } catch {
+      setSheetReport({ filled: [], warnings: [t('referee.endGame.summary.readError')] });
+    }
+  };
+
+  /** Fills the form from the mapped export: only enabled fields, only mapped teams and players. */
+  const applySummary = ({ game: g, teams: teamMap, players: playerMap }: SummaryMapping) => {
+    setSummaryGames(null);
+    const filled: string[] = [];
+    const warnings: string[] = [];
+
+    // Detail of the export (damage, gold, healing, ... and the whole row): saved with the statistics as imported.
+    const nextPlayerDetail: Record<Guid, PlayerDetail> = {};
+    const nextTeamDetail: Record<Guid, TeamDetail> = {};
+    g.teams.forEach((ft, i) => {
+      const teamId = teamMap[i];
+      if (teamId) {
+        nextTeamDetail[teamId] = {
+          deaths: ft.d,
+          assists: ft.a,
+          damageDealt: ft.damageDealt,
+          damageTaken: ft.damageTaken,
+          dragons: ft.dragons,
+          darkSlayers: ft.darkSlayers,
+          ancientDragons: ft.ancientDragons,
+          firstTower: ft.firstTower,
+          firstTowerSeconds: ft.firstTowerSeconds,
+        };
+      }
+      ft.players.forEach((p, q) => {
+        const playerId = playerMap[i]?.[q];
+        if (!playerId) return;
+        nextPlayerDetail[playerId] = {
+          gold: p.gold,
+          damageDealt: p.damageDealt,
+          damageTaken: p.damageTaken,
+          healing: p.healing,
+          lastHits: p.lastHits,
+          jungleKills: p.jungleKills,
+          level: p.level,
+          killParticipation: p.killParticipation,
+          kdaScore: p.kdaScore,
+          gameHeroId: p.heroId,
+        };
+      });
+    });
+    setTeamDetail(nextTeamDetail);
+    setPlayerDetail(nextPlayerDetail);
+    setImportChange({ battleId: g.battleId, json: g.raw });
+
+    if (on('PlayerKda')) {
+      const updates: Record<Guid, Kda> = {};
+      g.teams.forEach((ft, i) =>
+        ft.players.forEach((p, q) => {
+          const playerId = playerMap[i]?.[q];
+          if (!playerId || (p.k === null && p.d === null && p.a === null)) return;
+          updates[playerId] = { kills: str(p.k), deaths: str(p.d), assists: str(p.a) };
+        }),
+      );
+      const count = Object.keys(updates).length;
+      if (count > 0) {
+        setKda((prev) => {
+          const next = { ...prev };
+          for (const [playerId, u] of Object.entries(updates))
+            next[playerId] = {
+              kills: u.kills || prev[playerId]?.kills || '',
+              deaths: u.deaths || prev[playerId]?.deaths || '',
+              assists: u.assists || prev[playerId]?.assists || '',
+            };
+          return next;
+        });
+        filled.push(t('referee.endGame.sheet.kda', { count, total: players.length }));
+      }
+      const missing = players.filter((p) => !updates[p.playerId]).map((p) => p.playerName);
+      if (missing.length > 0 && count > 0) warnings.push(t('referee.endGame.summary.playersNotFilled', { names: missing.join(', ') }));
+    }
+
+    const teamFields = new Set<StatisticField>();
+    const teamUpdates: Record<Guid, Partial<Record<TeamStatKey, string>>> = {};
+    g.teams.forEach((ft, i) => {
+      const teamId = teamMap[i];
+      if (!teamId) return;
+      const u: Partial<Record<TeamStatKey, string>> = {};
+      const put = (field: StatisticField, key: TeamStatKey, v: number | null) => {
+        if (!on(field) || v === null) return;
+        u[key] = String(v);
+        teamFields.add(field);
+      };
+      put('TowersDestroyed', 'towersDestroyed', ft.towers);
+      put('Kills', 'kills', ft.k ?? (ft.players.length > 0 && ft.players.every((p) => p.k !== null) ? ft.players.reduce((s, p) => s + (p.k ?? 0), 0) : null));
+      put('Gold', 'gold', ft.gold ?? (ft.players.length > 0 && ft.players.every((p) => p.gold !== null) ? ft.players.reduce((s, p) => s + (p.gold ?? 0), 0) : null));
+      put('Objectives', 'objectives', ft.dragons === null && ft.darkSlayers === null ? null : (ft.dragons ?? 0) + (ft.darkSlayers ?? 0));
+      if (Object.keys(u).length > 0) teamUpdates[teamId] = u;
+    });
+    if (Object.keys(teamUpdates).length > 0) {
+      setTeamStats((prev) => {
+        const next = { ...prev };
+        for (const [teamId, u] of Object.entries(teamUpdates))
+          next[teamId] = { ...({ towersDestroyed: '', kills: '', gold: '', objectives: '' } as Record<TeamStatKey, string>), ...prev[teamId], ...u };
+        return next;
+      });
+      const fields = TEAM_STATS.filter(({ field }) => teamFields.has(field)).map(({ field }) => labels.statField(field)).join(', ');
+      const which = Object.keys(teamUpdates).length === teams.length ? null : Object.keys(teamUpdates).map((id) => teamName(m, id)).join(', ');
+      filled.push(
+        t(teamFields.has('Objectives') ? 'referee.endGame.summary.teamStatsObjectives' : 'referee.endGame.summary.teamStats', {
+          fields,
+          teams: which ?? t('referee.endGame.summary.bothTeams'),
+        }),
+      );
+    }
+
+    if (on('Duration') && g.durationSeconds !== null) {
+      setMinutes(String(Math.floor(g.durationSeconds / 60)));
+      setSeconds(String(g.durationSeconds % 60));
+      filled.push(t('referee.endGame.sheet.duration', { value: `${Math.floor(g.durationSeconds / 60)}:${String(g.durationSeconds % 60).padStart(2, '0')}` }));
+    }
+
+    if (on('Mvp')) {
+      const mvpId = g.teams.flatMap((ft, i) => ft.players.map((p, q) => (p.mvp ? playerMap[i]?.[q] : ''))).find(Boolean);
+      if (mvpId) {
+        setMvp(mvpId);
+        filled.push(t('referee.endGame.sheet.mvp', { name: players.find((p) => p.playerId === mvpId)?.playerName ?? '' }));
+      }
+    }
+
+    const winIndex = g.teams.findIndex((ft) => ft.win === true);
+    const fileWinner = winIndex >= 0 ? teamMap[winIndex] : '';
+    if (fileWinner && !editing) {
+      setWinner(fileWinner);
+      filled.push(t('referee.endGame.sheet.winner', { team: teamName(m, fileWinner) }));
+    } else if (fileWinner && editing && game.officialWinnerTeamId && fileWinner !== game.officialWinnerTeamId)
+      warnings.push(t('referee.endGame.summary.winnerDiffers', { team: teamName(m, fileWinner) }));
+
+    // Heroes of the file against the Ban/Pick entered for this game (by player).
+    const unknownHeroes = new Set<number>();
+    const differ: string[] = [];
+    for (const [playerId, d] of Object.entries(nextPlayerDetail)) {
+      if (d.gameHeroId == null) continue;
+      const fileHero = catalog.byGameId(d.gameHeroId);
+      if (!fileHero) {
+        if (!catalog.isLoading) unknownHeroes.add(d.gameHeroId);
+        continue;
+      }
+      const picked = attempt.draft.find((s) => s.actionType === 'Pick' && s.playerId === playerId && s.heroId);
+      if (picked && picked.heroId !== fileHero.id)
+        differ.push(
+          t('referee.endGame.summary.heroDiffers', {
+            player: players.find((p) => p.playerId === playerId)?.playerName ?? '',
+            file: fileHero.name,
+            draft: catalog.get(picked.heroId)?.name ?? '?',
+          }),
+        );
+    }
+    if (differ.length > 0) warnings.push(t('referee.endGame.summary.heroesDiffer', { list: differ.join('; ') }));
+    if (unknownHeroes.size > 0) warnings.push(t('referee.endGame.summary.heroesUnknown', { ids: [...unknownHeroes].join(', ') }));
+
+    if (Object.keys(nextPlayerDetail).length > 0)
+      filled.push(t('referee.endGame.summary.detailKept', { count: Object.keys(nextPlayerDetail).length, total: players.length }));
+    if (filled.length === 0) warnings.push(t('referee.endGame.summary.nothing'));
+    setSheetReport({ filled, warnings, source: 'file' });
+  };
+
   /**
    * Paste into a table cell: a block copied from the sheet fills the cells to the right and below, like in a sheet.
    * Whole sheet rows (wider than the table) go through the sheet import instead.
@@ -452,6 +664,17 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt, mode = '
     });
 
   const anyTeamStat = TEAM_STATS.some(({ field }) => on(field));
+  const hasDetail = Object.values(playerDetail).some(hasAny) || Object.values(teamDetail).some(hasAny);
+  const savedImport = editing && !!attempt.statistics?.hasImportedSummary;
+  const hasImport = importChange ? importChange.json !== '' : savedImport;
+  const importBattleId = importChange ? importChange.battleId : savedImport ? (attempt.statistics?.importedBattleId ?? null) : null;
+  /** Removes the export detail from the form (and, on a correction, the export saved before). */
+  const dropImport = () => {
+    setTeamDetail({});
+    setPlayerDetail({});
+    setImportChange(savedImport ? { battleId: null, json: '' } : null);
+    setSheetReport(null);
+  };
 
   return (
     <Modal
@@ -508,7 +731,11 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt, mode = '
               <Button size="sm" icon="clipboard" aria-expanded={sheetOpen} onClick={() => setSheetOpen((v) => !v)}>
                 {t('referee.endGame.sheet.button')}
               </Button>
-              {!sheetOpen && <span className="subtle">{t('referee.endGame.sheet.short')}</span>}
+              <input ref={csvRef} type="file" accept=".csv,text/csv" hidden onChange={(e) => void openCsvFile(e.target.files?.[0])} />
+              <Button size="sm" icon="file" onClick={() => csvRef.current?.click()}>
+                {t('referee.endGame.summary.button')}
+              </Button>
+              {!sheetOpen && <span className="subtle">{t('referee.endGame.summary.short')}</span>}
             </div>
             {sheetOpen && (
               <div className="stack-sm">
@@ -547,25 +774,35 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt, mode = '
                     </Button>
                   )}
                 </div>
-                {sheetReport && sheetReport.filled.length > 0 && (
-                  <Alert tone="success">
-                    {t('referee.endGame.sheet.filled')}
-                    <ul className="ref-warnings">
-                      {sheetReport.filled.map((x) => (
-                        <li key={x}>{x}</li>
-                      ))}
-                    </ul>
-                  </Alert>
-                )}
-                {sheetReport && sheetReport.warnings.length > 0 && (
-                  <Alert tone="warning">
-                    <ul className="ref-warnings">
-                      {sheetReport.warnings.map((x) => (
-                        <li key={x}>{x}</li>
-                      ))}
-                    </ul>
-                  </Alert>
-                )}
+              </div>
+            )}
+            {sheetReport && sheetReport.filled.length > 0 && (
+              <Alert tone="success">
+                {t(sheetReport.source === 'file' ? 'referee.endGame.summary.filled' : 'referee.endGame.sheet.filled')}
+                <ul className="ref-warnings">
+                  {sheetReport.filled.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
+              </Alert>
+            )}
+            {sheetReport && sheetReport.warnings.length > 0 && (
+              <Alert tone="warning">
+                <ul className="ref-warnings">
+                  {sheetReport.warnings.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
+              </Alert>
+            )}
+            {(hasImport || hasDetail) && (
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                <span className="subtle">
+                  {importBattleId ? t('referee.endGame.summary.savedWith', { battle: importBattleId }) : t('referee.endGame.summary.savedWithNoBattle')}
+                </span>
+                <Button size="sm" variant="ghost" icon="x" onClick={dropImport}>
+                  {t('referee.endGame.summary.drop')}
+                </Button>
               </div>
             )}
           </div>
@@ -756,6 +993,14 @@ export function EndGameDialog({ open, onClose, snapshot, game, attempt, mode = '
         )}
         <ErrorAlert error={error} />
       </form>
+      <GameSummaryDialog
+        open={summaryGames !== null}
+        games={summaryGames ?? []}
+        matchTeams={teams.map((teamId) => ({ teamId, name: teamName(m, teamId), side: sideOf(attempt, teamId) }))}
+        lineup={players.map((p) => ({ playerId: p.playerId, playerName: p.playerName, teamId: p.teamId, label: `${labels.positionShort(p.position)} · ${p.playerName}` }))}
+        onClose={() => setSummaryGames(null)}
+        onApply={applySummary}
+      />
     </Modal>
   );
 }

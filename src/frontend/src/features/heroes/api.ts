@@ -52,6 +52,9 @@ export const heroesApi = {
   setDefaultName: (id: string, name: string | null, reason: string) => api.put<HeroDto>(`/api/heroes/${id}/default-name`, { name, reason }),
   setPositions: (id: string, positions: HeroPositionInput[], reason: string) =>
     api.put<HeroDto>(`/api/heroes/${id}/positions`, { positions, reason }),
+  /** Game hero ids of several heroes (import of the game's hero list); an id held by another hero moves. */
+  setGameIds: (items: { heroId: string; gameHeroId: number | null }[], reason: string) =>
+    api.put<{ changed: number; moved: number }>('/api/heroes/game-ids', { items, reason }),
   /** Reason is mandatory (stored as InactiveReason when deactivating). */
   setStatus: (id: string, status: HeroStatus, reason: string) => api.put<HeroDto>(`/api/heroes/${id}/status`, { status, reason }),
   /** Multipart PUT, field "file" (+ optional "reason"). Image type checked by magic bytes, size limited server-side. */

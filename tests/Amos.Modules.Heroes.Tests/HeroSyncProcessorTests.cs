@@ -309,6 +309,49 @@ public sealed class HeroSyncProcessorTests : IDisposable
             return await db.Set<HeroSyncRun>().AsNoTracking().SingleAsync(r => r.Id == runId);
     }
 
+    [Fact]
+    public async Task Game_hero_ids_are_set_swapped_and_moved()
+    {
+        _source.Items = [Hero(0, "toro", "Toro", "29"), Hero(1, "krixi", "Krixi", "29"), Hero(2, "zephys", "Zephys", "29")];
+        await SyncAsync();
+        var (toro, krixi, zephys) = (await HeroIdAsync("toro"), await HeroIdAsync("krixi"), await HeroIdAsync("zephys"));
+        HeroService Service(AmosDbContext db) =>
+            new(db, new HeroReadModel(db), new LocalHeroAssetStorage(_storageRoot), Audit(db), _clock, Options.Create(new HeroesOptions()));
+        async Task<Dictionary<Guid, int?>> IdsAsync()
+        {
+            await using var db = CreateDb();
+            return await db.Set<Hero>().ToDictionaryAsync(h => h.Id, h => h.GameHeroId);
+        }
+
+        await using (var db = CreateDb())
+        {
+            var r = await Service(db).SetGameIdsAsync(new([new(toro, 105), new(krixi, 106)], "hero list"), CancellationToken.None);
+            Assert.Equal((2, 0), (r.Changed, r.Moved));
+        }
+        Assert.Equal(105, (await IdsAsync())[toro]);
+
+        // Swap: both ids change hands in one request without hitting the unique index.
+        await using (var db = CreateDb())
+            await Service(db).SetGameIdsAsync(new([new(toro, 106), new(krixi, 105)], null), CancellationToken.None);
+        var ids = await IdsAsync();
+        Assert.Equal((106, 105), (ids[toro], ids[krixi]));
+
+        // Move: an id held by a hero outside the request goes to the hero named here.
+        await using (var db = CreateDb())
+        {
+            var r = await Service(db).SetGameIdsAsync(new([new(zephys, 105)], null), CancellationToken.None);
+            Assert.Equal((1, 1), (r.Changed, r.Moved));
+        }
+        ids = await IdsAsync();
+        Assert.Equal((null, 105), (ids[krixi], ids[zephys]));
+
+        await using (var db = CreateDb())
+        {
+            await Assert.ThrowsAsync<Amos.BuildingBlocks.Errors.ValidationException>(() => Service(db).SetGameIdsAsync(new([new(toro, 107), new(krixi, 107)], null), CancellationToken.None));
+            await Assert.ThrowsAsync<Amos.BuildingBlocks.Errors.ValidationException>(() => Service(db).SetGameIdsAsync(new([new(toro, 0)], null), CancellationToken.None));
+        }
+    }
+
     private async Task<Guid> HeroIdAsync(string externalId)
     {
         await using var db = CreateDb();

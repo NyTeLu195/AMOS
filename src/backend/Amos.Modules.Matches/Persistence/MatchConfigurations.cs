@@ -245,6 +245,8 @@ internal sealed class AttemptResultDetailsConfiguration : IEntityTypeConfigurati
         b.HasOne<GameAttempt>().WithMany().HasForeignKey(x => x.AttemptId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.ScreenshotPathsJson).HasMaxLength(6000).HasDefaultValue("[]");
         b.Property(x => x.RefereeNotes).HasMaxLength(4000);
+        b.Property(x => x.ImportedBattleId).HasMaxLength(Amos.Modules.Matches.Application.GameImport.BattleIdMaxLength);
+        b.Property(x => x.ImportedSummaryJson).HasMaxLength(-1);
     }
 }
 
