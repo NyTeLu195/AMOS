@@ -351,7 +351,7 @@ public sealed class StructureService(
     {
         reason = Guard.Reason(reason);
         settings.Validate();
-        var row = await db.Set<SystemDefaultSettings>().FirstOrDefaultAsync(ct);
+        var row = await db.Set<SystemDefaultSettings>().OrderBy(s => s.Id).FirstOrDefaultAsync(ct);
         var old = row?.SettingsJson;
         if (row is null) db.Set<SystemDefaultSettings>().Add(row = new SystemDefaultSettings());
         row.SettingsJson = SettingsJson.Serialize(settings);

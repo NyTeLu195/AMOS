@@ -184,8 +184,10 @@ app.Use(async (ctx, next) =>
     using (Serilog.Context.LogContext.PushProperty("CorrelationId", correlationId))
         await next();
 });
-app.UseExceptionHandler();
+// Request logging outside the exception handler: it logs the status the client really gets (403, 409, 499...), not a
+// "500" for every exception that the handler then maps to its own status.
 app.UseSerilogRequestLogging();
+app.UseExceptionHandler();
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();

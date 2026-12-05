@@ -124,12 +124,17 @@ public sealed class UsersController(UserService users) : AmosControllerBase
     [RequirePermission(Permissions.UsersManage)]
     public Task<UserDto> Get(Guid id, CancellationToken ct) => users.GetAsync(id, ct);
 
-    /// <summary>Minimal user lookup for staff screens (referee assignment, team account picker): id, name, roles only.</summary>
+    /// <summary>
+    /// Minimal user lookup for staff screens (referee assignment, team account picker): id, name, roles only.
+    /// Change-request users (Approvals page) may look up the staff roles only, to show who requested / reviewed.
+    /// </summary>
     [HttpGet("lookup")]
     public async Task<IReadOnlyList<UserLookupDto>> Lookup([FromQuery] string? search, [FromQuery] string? role, [FromServices] ICurrentUser currentUser, CancellationToken ct)
     {
-        if (!currentUser.HasPermission(Permissions.RefereesAssign) && !currentUser.HasPermission(Permissions.TeamsManage) && !currentUser.HasPermission(Permissions.UsersManage))
-            throw new BuildingBlocks.Errors.ForbiddenException();
+        var any = currentUser.HasPermission(Permissions.RefereesAssign) || currentUser.HasPermission(Permissions.TeamsManage) || currentUser.HasPermission(Permissions.UsersManage);
+        var staffOnly = (currentUser.HasPermission(Permissions.ChangeRequestsCreate) || currentUser.HasPermission(Permissions.ChangeRequestsReview))
+                        && role is Roles.Referee or Roles.RefereeLead or Roles.Admin;
+        if (!any && !staffOnly) throw new BuildingBlocks.Errors.ForbiddenException();
         var page = await users.ListAsync(search, role, new PageQuery(1, 50), ct);
         return page.Items.Where(u => u.Status == "Active").Select(u => new UserLookupDto(u.Id, u.UserName, u.DisplayName, u.Roles)).ToList();
     }

@@ -48,7 +48,7 @@ public sealed class MatchSettingsResolver(AmosDbContext db) : IMatchSettingsReso
 
     public async Task<MatchSettings> GetSystemDefaultAsync(CancellationToken ct)
     {
-        var row = await db.Set<SystemDefaultSettings>().AsNoTracking().FirstOrDefaultAsync(ct);
+        var row = await db.Set<SystemDefaultSettings>().AsNoTracking().OrderBy(s => s.Id).FirstOrDefaultAsync(ct);
         return SettingsJson.Deserialize<MatchSettings>(row?.SettingsJson) ?? MatchSettings.TechnicalDefault;
     }
 }

@@ -11,6 +11,14 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken ct)
     {
         var correlationId = context.Items[RequestHeaders.CorrelationId] as string ?? context.TraceIdentifier;
+        if (context.RequestAborted.IsCancellationRequested)
+        {
+            // The client went away (page closed, poll replaced, refresh): whatever was interrupted (EF reports a cancelled
+            // SQL batch as InvalidOperationException), it is not a server error, and there is nobody to answer.
+            logger.LogDebug("Request aborted by the client ({Type})", exception.GetType().Name);
+            context.Response.StatusCode = 499;
+            return true;
+        }
         ErrorResponse body;
         int status;
         switch (exception)
@@ -25,10 +33,6 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
                 status = 400;
                 body = new ErrorResponse(ErrorCodes.ValidationFailed, new Dictionary<string, object?>(), null, correlationId);
                 break;
-            case OperationCanceledException when context.RequestAborted.IsCancellationRequested:
-                status = 499;
-                body = new ErrorResponse("REQUEST_CANCELLED", new Dictionary<string, object?>(), null, correlationId);
-                break;
             default:
                 status = 500;
                 body = new ErrorResponse(ErrorCodes.Internal, new Dictionary<string, object?>(), null, correlationId);
@@ -37,7 +41,14 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
         }
 
         context.Response.StatusCode = status;
-        await context.Response.WriteAsJsonAsync(body, ct);
+        try
+        {
+            await context.Response.WriteAsJsonAsync(body, ct);
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The client left while the error was being written.
+        }
         return true;
     }
 }
