@@ -5,7 +5,7 @@ namespace Amos.Modules.Matches.Application;
 
 /// <summary>Statistics entered for one completed attempt: at End Game, or supplemented / corrected afterwards.</summary>
 public sealed record GameStatisticsData(int? DurationSeconds, IReadOnlyList<TeamStatisticsInput>? Teams,
-    IReadOnlyList<PlayerStatisticsInput>? Players, Guid? MvpPlayerId, string? ScreenshotPath, string? RefereeNotes);
+    IReadOnlyList<PlayerStatisticsInput>? Players, Guid? MvpPlayerId, IReadOnlyList<string>? ScreenshotPaths, string? RefereeNotes);
 
 /// <summary>A rule violation: error code and, for Required / Disabled fields, the statistic field concerned.</summary>
 public sealed record GameStatisticsProblem(string Code, string? Field = null);
@@ -29,6 +29,8 @@ public static class GameStatisticsRules
             return new(MatchErrors.StatisticInvalid);
         if (players.Select(p => p.PlayerId).Distinct().Count() != players.Count)
             return new(MatchErrors.StatisticInvalid);
+        if (!ResultScreenshots.IsValid(r.ScreenshotPaths))
+            return new(MatchErrors.StatisticInvalid);
         if (!NonNegative(r.DurationSeconds) || teams.Any(t => !NonNegative(t.TowersDestroyed, t.Kills, t.Gold, t.Objectives)) ||
             players.Any(p => !NonNegative(p.Kills, p.Deaths, p.Assists)))
             return new(MatchErrors.StatisticInvalid);
@@ -45,7 +47,7 @@ public static class GameStatisticsRules
             (StatisticFields.Gold, TeamField(StatisticFields.Gold, t => t.Gold)),
             (StatisticFields.Objectives, TeamField(StatisticFields.Objectives, t => t.Objectives)),
             (StatisticFields.Mvp, r.MvpPlayerId is not null),
-            (StatisticFields.ResultScreenshot, !string.IsNullOrWhiteSpace(r.ScreenshotPath)),
+            (StatisticFields.ResultScreenshot, ResultScreenshots.Normalize(r.ScreenshotPaths).Count > 0),
             (StatisticFields.RefereeNotes, !string.IsNullOrWhiteSpace(r.RefereeNotes)),
             (StatisticFields.PlayerKda, Req(StatisticFields.PlayerKda) == StatisticRequirement.Required
                 ? lineupPlayerIds.All(id => players.Any(p => p.PlayerId == id && p.Kills is not null && p.Deaths is not null && p.Assists is not null))

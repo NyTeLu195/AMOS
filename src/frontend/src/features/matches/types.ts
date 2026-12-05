@@ -338,8 +338,8 @@ export interface EndGameRequest {
   teams: TeamStatisticsInput[] | null;
   players: PlayerStatisticsInput[] | null;
   mvpPlayerId: Guid | null;
-  /** Path returned by POST /api/matches/{id}/screenshots. */
-  screenshotPath: string | null;
+  /** Paths returned by POST /api/matches/{id}/screenshots (several images, in order). */
+  screenshotPaths: string[] | null;
   refereeNotes: string | null;
 }
 
@@ -517,7 +517,7 @@ export interface AttemptIdResponse {
 }
 
 export interface ScreenshotUploadResponse {
-  /** Relative private path ("evidence/..."), pass as EndGameRequest.screenshotPath. */
+  /** Relative private path ("evidence/..."), add to EndGameRequest.screenshotPaths. */
   path: string;
 }
 
@@ -639,8 +639,8 @@ export interface AttemptStatistics {
   players: PlayerGameStatisticsView[];
   durationSeconds: number | null;
   mvpPlayerId: Guid | null;
-  /** Staff only (null for Team / OBS): private path, download through GET /api/discipline/evidence?path=. */
-  screenshotPath: string | null;
+  /** Staff only (empty for Team / OBS): private paths, download through GET /api/discipline/evidence?path=. */
+  screenshotPaths: string[];
   /** Staff only. */
   refereeNotes: string | null;
 }

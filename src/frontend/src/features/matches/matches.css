@@ -1127,6 +1127,13 @@ button.draft-slot:hover {
   font-size: var(--fs-sm);
 }
 
+.game-stats__shots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+}
+
 .game-stats__shot {
   display: block;
   max-width: min(100%, 480px);

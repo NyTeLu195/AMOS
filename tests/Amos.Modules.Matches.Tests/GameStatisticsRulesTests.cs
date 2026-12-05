@@ -1,4 +1,4 @@
-using Amos.Modules.Matches.Application;
+﻿using Amos.Modules.Matches.Application;
 using Amos.Modules.Matches.Domain;
 using Amos.Modules.Tournaments.Settings;
 
@@ -18,7 +18,7 @@ public class GameStatisticsRulesTests
     }
 
     private static GameStatisticsData Data(IReadOnlyList<PlayerStatisticsInput>? players = null, IReadOnlyList<TeamStatisticsInput>? teams = null,
-        int? duration = null, Guid? mvp = null) => new(duration, teams, players, mvp, null, null);
+        int? duration = null, Guid? mvp = null, IReadOnlyList<string>? shots = null) => new(duration, teams, players, mvp, shots, null);
 
     private static List<PlayerStatisticsInput> FullKda() => Lineup.Select(p => new PlayerStatisticsInput(p, 1, 2, 3)).ToList();
 
@@ -83,5 +83,31 @@ public class GameStatisticsRulesTests
         Assert.Equal(new GameStatisticsProblem(MatchErrors.StatisticRequired, StatisticFields.TowersDestroyed),
             Validate(settings, Data(teams: [new TeamStatisticsInput(TeamA, 7, null, null, null)])));
         Assert.Null(Validate(settings, Data(teams: [new TeamStatisticsInput(TeamA, 7, null, null, null), new TeamStatisticsInput(TeamB, 2, null, null, null)])));
+    }
+
+    [Fact]
+    public void Several_screenshots_satisfy_a_required_screenshot()
+    {
+        var settings = Settings(overrides: (StatisticFields.ResultScreenshot, StatisticRequirement.Required));
+        Assert.Equal(new GameStatisticsProblem(MatchErrors.StatisticRequired, StatisticFields.ResultScreenshot), Validate(settings, Data(shots: ["", " "])));
+        Assert.Null(Validate(settings, Data(shots: ["evidence/a1/one.png", "evidence/b2/two.png"])));
+    }
+
+    [Fact]
+    public void Screenshots_must_be_evidence_paths_and_at_most_ten()
+    {
+        Assert.Equal(MatchErrors.StatisticInvalid, Validate(Settings(), Data(shots: ["logos/x.png"]))?.Code);
+        var eleven = Enumerable.Range(0, ResultScreenshots.Max + 1).Select(i => $"evidence/aa/{i}.png").ToList();
+        Assert.Equal(MatchErrors.StatisticInvalid, Validate(Settings(), Data(shots: eleven))?.Code);
+        Assert.Null(Validate(Settings(), Data(shots: eleven.Take(ResultScreenshots.Max).ToList())));
+    }
+
+    [Fact]
+    public void Screenshot_paths_round_trip_as_json_without_duplicates()
+    {
+        var json = ResultScreenshots.Serialize(["evidence/a1/one.png", " evidence/a1/one.png ", "evidence/b2/two.png", ""]);
+        Assert.Equal("[\"evidence/a1/one.png\",\"evidence/b2/two.png\"]", json);
+        Assert.Equal(["evidence/a1/one.png", "evidence/b2/two.png"], ResultScreenshots.Parse(json));
+        Assert.Empty(ResultScreenshots.Parse("not json"));
     }
 }

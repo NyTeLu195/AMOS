@@ -18,11 +18,11 @@ public sealed record StartMatchRequest(bool Force, string? Reason);
 public sealed record TeamStatisticsInput(Guid TeamId, int? TowersDestroyed, int? Kills, int? Gold, int? Objectives);
 public sealed record PlayerStatisticsInput(Guid PlayerId, int? Kills, int? Deaths, int? Assists);
 public sealed record EndGameRequest(Guid WinnerTeamId, int? DurationSeconds, IReadOnlyList<TeamStatisticsInput>? Teams,
-    IReadOnlyList<PlayerStatisticsInput>? Players, Guid? MvpPlayerId, string? ScreenshotPath, string? RefereeNotes);
+    IReadOnlyList<PlayerStatisticsInput>? Players, Guid? MvpPlayerId, IReadOnlyList<string>? ScreenshotPaths, string? RefereeNotes);
 
 /// <summary>Supplement / correction of the statistics of a completed game (the result is unchanged); the reason is audited.</summary>
 public sealed record UpdateGameStatisticsRequest(int? DurationSeconds, IReadOnlyList<TeamStatisticsInput>? Teams,
-    IReadOnlyList<PlayerStatisticsInput>? Players, Guid? MvpPlayerId, string? ScreenshotPath, string? RefereeNotes, string Reason);
+    IReadOnlyList<PlayerStatisticsInput>? Players, Guid? MvpPlayerId, IReadOnlyList<string>? ScreenshotPaths, string? RefereeNotes, string Reason);
 
 public sealed record RemakeRequest(RemakeType Type, string Reason, DraftSide? TeamASide, IReadOnlyList<LineupEntry>? TeamALineup, IReadOnlyList<LineupEntry>? TeamBLineup);
 
@@ -667,7 +667,7 @@ public sealed class MatchOperationsService(
 
     // ------------------------------------------------------------------ Statistics (§23.1)
     private static GameStatisticsData StatisticsOf(EndGameRequest r) =>
-        new(r.DurationSeconds, r.Teams, r.Players, r.MvpPlayerId, r.ScreenshotPath, r.RefereeNotes);
+        new(r.DurationSeconds, r.Teams, r.Players, r.MvpPlayerId, r.ScreenshotPaths, r.RefereeNotes);
 
     /// <summary>Validates the statistics against the match settings and writes them (insert or update in place).</summary>
     private async Task SaveStatisticsAsync(Match match, GameAttempt attempt, GameStatisticsData r, MatchSettings settings, CancellationToken ct)
@@ -703,7 +703,7 @@ public sealed class MatchOperationsService(
         if (details is null) db.Set<AttemptResultDetails>().Add(details = new AttemptResultDetails { AttemptId = attempt.Id });
         details.DurationSeconds = r.DurationSeconds;
         details.MvpPlayerId = r.MvpPlayerId;
-        details.ScreenshotPath = Guard.Optional(r.ScreenshotPath, "screenshotPath", 512);
+        details.ScreenshotPathsJson = ResultScreenshots.Serialize(r.ScreenshotPaths);
         details.RefereeNotes = Guard.Optional(r.RefereeNotes, "refereeNotes", 4000);
     }
 
@@ -715,7 +715,7 @@ public sealed class MatchOperationsService(
         {
             durationSeconds = details?.DurationSeconds,
             mvpPlayerId = details?.MvpPlayerId,
-            screenshotPath = details?.ScreenshotPath,
+            screenshotPaths = ResultScreenshots.Parse(details?.ScreenshotPathsJson),
             refereeNotes = details?.RefereeNotes,
             teams = await db.Set<TeamGameStatistics>().AsNoTracking().Where(x => x.AttemptId == attemptId)
                 .Select(x => new { x.TeamId, x.TowersDestroyed, x.Kills, x.Gold, x.Objectives }).ToListAsync(ct),
@@ -746,7 +746,7 @@ public sealed class MatchOperationsService(
             var before = await StatisticsAuditAsync(attempt.Id, ct);
             var towersBefore = await db.Set<TeamGameStatistics>().AsNoTracking().Where(x => x.AttemptId == attempt.Id)
                 .Select(x => new { x.TeamId, x.TowersDestroyed }).ToListAsync(ct);
-            var data = new GameStatisticsData(r.DurationSeconds, r.Teams, r.Players, r.MvpPlayerId, r.ScreenshotPath, r.RefereeNotes);
+            var data = new GameStatisticsData(r.DurationSeconds, r.Teams, r.Players, r.MvpPlayerId, r.ScreenshotPaths, r.RefereeNotes);
             await SaveStatisticsAsync(match, attempt, data, MatchAccess.Settings(match), ct);
             await db.SaveChangesAsync(ct);
 

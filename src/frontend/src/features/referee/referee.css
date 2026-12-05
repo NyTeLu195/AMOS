@@ -394,6 +394,97 @@
   width: 84px;
 }
 
+/* Paste from the stats sheet */
+.ref-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-neutral-soft);
+}
+
+.ref-sheet__input {
+  width: 100%;
+  min-height: 84px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--fs-xs, 12px);
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* Result screenshots: thumbnails, drop target */
+.ref-shots {
+  border: 1px dashed transparent;
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.ref-shots--over {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.ref-shots__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ref-shot {
+  position: relative;
+  margin: 0;
+  width: 128px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ref-shot img,
+.ref-shot__empty {
+  display: block;
+  width: 128px;
+  height: 72px;
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 4px);
+  background: var(--color-neutral-soft);
+}
+
+.ref-shot__empty {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+}
+
+.ref-shot figcaption {
+  font-size: var(--fs-xs, 12px);
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ref-shot__remove {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 60%);
+  color: #fff;
+  font-size: 15px;
+  line-height: 22px;
+  cursor: pointer;
+}
+
+.ref-shot__remove:hover {
+  background: var(--color-danger, #dc2626);
+}
+
 /* ------------------------------------------------------------------ Picker */
 .ref-teams {
   display: inline-flex;

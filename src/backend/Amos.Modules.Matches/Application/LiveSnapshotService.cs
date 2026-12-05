@@ -90,7 +90,7 @@ public sealed class LiveSnapshotService(
                         players = playerStats.Where(x => x.AttemptId == a.Id).Select(x => new { x.PlayerId, x.TeamId, x.Kills, x.Deaths, x.Assists }).ToList(),
                         durationSeconds = details.FirstOrDefault(x => x.AttemptId == a.Id)?.DurationSeconds,
                         mvpPlayerId = details.FirstOrDefault(x => x.AttemptId == a.Id)?.MvpPlayerId,
-                        screenshotPath = viewer.IsReferee ? details.FirstOrDefault(x => x.AttemptId == a.Id)?.ScreenshotPath : null,
+                        screenshotPaths = viewer.IsReferee ? ResultScreenshots.Parse(details.FirstOrDefault(x => x.AttemptId == a.Id)?.ScreenshotPathsJson) : [],
                         refereeNotes = viewer.IsReferee ? details.FirstOrDefault(x => x.AttemptId == a.Id)?.RefereeNotes : null,
                     } : null,
                 }).ToList(),

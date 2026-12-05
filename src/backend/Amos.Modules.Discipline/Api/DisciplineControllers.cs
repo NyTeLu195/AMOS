@@ -124,7 +124,7 @@ public sealed class EvidenceController(IFileStore files, ICurrentUser currentUse
             .Concat(from d in db.Set<AttemptResultDetails>().AsNoTracking()
                     join a in db.Set<GameAttempt>().AsNoTracking() on d.AttemptId equals a.Id
                     join m in db.Set<Match>().AsNoTracking() on a.MatchId equals m.Id
-                    where d.ScreenshotPath == path
+                    where d.ScreenshotPathsJson.Contains(quoted)
                     select m.TournamentId)
             .Distinct().ToListAsync(ct);
         var allowed = tournaments.Count == 0 ? currentUser.IsLeadOrAdmin() : false;

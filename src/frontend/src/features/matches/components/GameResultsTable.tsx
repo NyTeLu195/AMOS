@@ -200,7 +200,7 @@ export function GameResultsTable({ games, match, gameStatistics, playerNames, on
     .map((g) => ({ g, attempt: resultAttempt(g) }))
     .filter(({ attempt }) => {
       const s = attempt?.statistics;
-      return !!s && (showKda || (showShot && !!s.screenshotPath) || (showNotes && !!s.refereeNotes));
+      return !!s && (showKda || (showShot && (s.screenshotPaths?.length ?? 0) > 0) || (showNotes && !!s.refereeNotes));
     });
 
   return (
@@ -358,7 +358,7 @@ function GameStatisticsDetails({
           </div>
         )}
         {showKda && s.players.length === 0 && <div className="subtle">{t('matches.results.noKda')}</div>}
-        {showShot && s.screenshotPath && <ResultScreenshot path={s.screenshotPath} />}
+        {showShot && (s.screenshotPaths?.length ?? 0) > 0 && <ResultScreenshots paths={s.screenshotPaths} />}
         {showNotes && s.refereeNotes && (
           <div>
             <div className="game-stats__label">{labels.statField('RefereeNotes')}</div>
@@ -370,28 +370,43 @@ function GameStatisticsDetails({
   );
 }
 
-/** Staff-only result screenshot: loaded with the bearer token on demand, opened full size in a new tab. */
-function ResultScreenshot({ path }: { path: string }) {
+/** Staff-only result screenshots: loaded with the bearer token on demand, each opened full size in a new tab. */
+function ResultScreenshots({ paths }: { paths: string[] }) {
   const { t } = useTranslation();
   const labels = useMatchLabels();
-  const errorText = useErrorText();
   const [shown, setShown] = useState(false);
-  const file = useProtectedFileUrl(shown ? EVIDENCE_PATH : null, { path });
   return (
     <div className="stack-sm">
       <div className="row" style={{ gap: 8 }}>
-        <span className="game-stats__label">{labels.statField('ResultScreenshot')}</span>
+        <span className="game-stats__label">
+          {labels.statField('ResultScreenshot')}
+          {paths.length > 1 ? ` (${paths.length})` : ''}
+        </span>
         <Button size="sm" variant="ghost" icon={shown ? 'eyeOff' : 'eye'} onClick={() => setShown((v) => !v)}>
           {shown ? t('matches.results.hideScreenshot') : t('matches.results.showScreenshot')}
         </Button>
       </div>
-      {shown && file.error ? <div className="field__error">{errorText(file.error)}</div> : null}
-      {shown && !file.error && !file.url && <div className="subtle">{t('common.loading')}</div>}
-      {shown && file.url && (
-        <a href={file.url} target="_blank" rel="noopener noreferrer" title={t('matches.results.openScreenshot')}>
-          <img className="game-stats__shot" src={file.url} alt={labels.statField('ResultScreenshot')} />
-        </a>
+      {shown && (
+        <div className="game-stats__shots">
+          {paths.map((path, i) => (
+            <ResultScreenshot key={path} path={path} index={i + 1} />
+          ))}
+        </div>
       )}
     </div>
+  );
+}
+
+function ResultScreenshot({ path, index }: { path: string; index: number }) {
+  const { t } = useTranslation();
+  const labels = useMatchLabels();
+  const errorText = useErrorText();
+  const file = useProtectedFileUrl(EVIDENCE_PATH, { path });
+  if (file.error) return <div className="field__error">{errorText(file.error)}</div>;
+  if (!file.url) return <div className="subtle">{t('common.loading')}</div>;
+  return (
+    <a href={file.url} target="_blank" rel="noopener noreferrer" title={t('matches.results.openScreenshot')}>
+      <img className="game-stats__shot" src={file.url} alt={`${labels.statField('ResultScreenshot')} ${index}`} />
+    </a>
   );
 }

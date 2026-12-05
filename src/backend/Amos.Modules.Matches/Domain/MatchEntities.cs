@@ -361,8 +361,34 @@ public sealed class AttemptResultDetails
     public Guid AttemptId { get; set; }
     public int? DurationSeconds { get; set; }
     public Guid? MvpPlayerId { get; set; }
-    public string? ScreenshotPath { get; set; }
+    /// <summary>JSON array of private result screenshot paths ("evidence/..."), in upload order.</summary>
+    public string ScreenshotPathsJson { get; set; } = "[]";
     public string? RefereeNotes { get; set; }
+}
+
+/// <summary>Result screenshots of a game (several images of the in-game result screens), stored as a JSON array.</summary>
+public static class ResultScreenshots
+{
+    public const int Max = 10;
+    public const int MaxPathLength = 512;
+
+    public static IReadOnlyList<string> Normalize(IReadOnlyList<string>? paths) =>
+        (paths ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).Distinct(StringComparer.Ordinal).ToList();
+
+    public static bool IsValid(IReadOnlyList<string>? paths)
+    {
+        var list = Normalize(paths);
+        return list.Count <= Max && list.All(p => p.Length <= MaxPathLength && p.StartsWith("evidence/", StringComparison.Ordinal));
+    }
+
+    public static string Serialize(IReadOnlyList<string>? paths) => System.Text.Json.JsonSerializer.Serialize(Normalize(paths));
+
+    public static IReadOnlyList<string> Parse(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return [];
+        try { return System.Text.Json.JsonSerializer.Deserialize<List<string>>(json) ?? []; }
+        catch (System.Text.Json.JsonException) { return []; }
+    }
 }
 
 public enum ChangeRequestType

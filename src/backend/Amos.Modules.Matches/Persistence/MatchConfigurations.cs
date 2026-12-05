@@ -243,7 +243,7 @@ internal sealed class AttemptResultDetailsConfiguration : IEntityTypeConfigurati
         b.ToTable("AttemptResultDetails", Schema.Name);
         b.HasKey(x => x.AttemptId);
         b.HasOne<GameAttempt>().WithMany().HasForeignKey(x => x.AttemptId).OnDelete(DeleteBehavior.Restrict);
-        b.Property(x => x.ScreenshotPath).HasMaxLength(512);
+        b.Property(x => x.ScreenshotPathsJson).HasMaxLength(6000).HasDefaultValue("[]");
         b.Property(x => x.RefereeNotes).HasMaxLength(4000);
     }
 }
