@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
+import { Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { LoadingState } from '@/components/ui';
@@ -6,6 +6,7 @@ import { LandingRedirect, RequireAuth, RequirePermission } from '@/features/auth
 import LoginPage from '@/features/auth/LoginPage';
 import { NotFoundPage } from '@/features/auth/StatusPages';
 import { Permissions } from '@/lib/auth/permissions';
+import { lazyPage } from '@/lib/staleBuild';
 import { NAV_ITEMS, type NavKey } from './navigation';
 
 /**
@@ -13,33 +14,33 @@ import { NAV_ITEMS, type NavKey } from './navigation';
  * Pages are code-split so each workspace only downloads what it uses.
  */
 const PAGES: Record<NavKey, LazyExoticComponent<ComponentType>> = {
-  adminHome: lazy(() => import('@/features/admin/home/AdminHomePage')),
-  refereeWorkspace: lazy(() => import('@/features/referee/RefereeWorkspacePage')),
-  teamWorkspace: lazy(() => import('@/features/team-workspace/TeamWorkspacePage')),
-  obsWorkspace: lazy(() => import('@/features/obs/ObsWorkspacePage')),
-  schedule: lazy(() => import('@/features/schedule/SchedulePage')),
-  tournaments: lazy(() => import('@/features/tournaments/TournamentsPage')),
-  overview: lazy(() => import('@/features/competition/OverviewPage')),
-  teams: lazy(() => import('@/features/teams/TeamsPage')),
-  standings: lazy(() => import('@/features/competition/StandingsPage')),
-  competition: lazy(() => import('@/features/competition/CompetitionPage')),
-  discipline: lazy(() => import('@/features/discipline/DisciplinePage')),
-  approvals: lazy(() => import('@/features/approvals/ApprovalsPage')),
-  heroes: lazy(() => import('@/features/heroes/HeroesPage')),
-  heroSync: lazy(() => import('@/features/heroes/HeroSyncPage')),
-  users: lazy(() => import('@/features/admin/users/UsersPage')),
-  roles: lazy(() => import('@/features/admin/roles/RolesPage')),
-  sessions: lazy(() => import('@/features/admin/sessions/SessionsPage')),
-  devices: lazy(() => import('@/features/admin/devices/DevicesPage')),
-  dataSync: lazy(() => import('@/features/sync/SyncPage')),
-  auditLog: lazy(() => import('@/features/audit/AuditLogPage')),
-  notifications: lazy(() => import('@/features/notifications/NotificationsPage')),
-  profile: lazy(() => import('@/features/profile/ProfilePage')),
+  adminHome: lazyPage(() => import('@/features/admin/home/AdminHomePage')),
+  refereeWorkspace: lazyPage(() => import('@/features/referee/RefereeWorkspacePage')),
+  teamWorkspace: lazyPage(() => import('@/features/team-workspace/TeamWorkspacePage')),
+  obsWorkspace: lazyPage(() => import('@/features/obs/ObsWorkspacePage')),
+  schedule: lazyPage(() => import('@/features/schedule/SchedulePage')),
+  tournaments: lazyPage(() => import('@/features/tournaments/TournamentsPage')),
+  overview: lazyPage(() => import('@/features/competition/OverviewPage')),
+  teams: lazyPage(() => import('@/features/teams/TeamsPage')),
+  standings: lazyPage(() => import('@/features/competition/StandingsPage')),
+  competition: lazyPage(() => import('@/features/competition/CompetitionPage')),
+  discipline: lazyPage(() => import('@/features/discipline/DisciplinePage')),
+  approvals: lazyPage(() => import('@/features/approvals/ApprovalsPage')),
+  heroes: lazyPage(() => import('@/features/heroes/HeroesPage')),
+  heroSync: lazyPage(() => import('@/features/heroes/HeroSyncPage')),
+  users: lazyPage(() => import('@/features/admin/users/UsersPage')),
+  roles: lazyPage(() => import('@/features/admin/roles/RolesPage')),
+  sessions: lazyPage(() => import('@/features/admin/sessions/SessionsPage')),
+  devices: lazyPage(() => import('@/features/admin/devices/DevicesPage')),
+  dataSync: lazyPage(() => import('@/features/sync/SyncPage')),
+  auditLog: lazyPage(() => import('@/features/audit/AuditLogPage')),
+  notifications: lazyPage(() => import('@/features/notifications/NotificationsPage')),
+  profile: lazyPage(() => import('@/features/profile/ProfilePage')),
 };
 
-const DesktopPage = lazy(() => import('@/features/desktop/DesktopPage'));
+const DesktopPage = lazyPage(() => import('@/features/desktop/DesktopPage'));
 // Printable match reports (ADR-048): full page without the app shell, so it prints as A4 pages.
-const MatchReportPage = lazy(() => import('@/features/match-report/MatchReportPage'));
+const MatchReportPage = lazyPage(() => import('@/features/match-report/MatchReportPage'));
 
 function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<LoadingState />}>{children}</Suspense>;

@@ -7,6 +7,9 @@ import './styles/components.css';
 import './styles/layout.css';
 import { App } from './app/App';
 import { syncServerClock } from './lib/time/serverClock';
+import { installStaleBuildHandler } from './lib/staleBuild';
+
+installStaleBuildHandler();
 
 void syncServerClock();
 

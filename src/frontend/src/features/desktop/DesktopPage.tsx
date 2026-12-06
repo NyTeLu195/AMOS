@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { ConnectionIndicator, Icon, LoadingState } from '@/components/ui';
@@ -8,12 +8,13 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useErrorText } from '@/i18n/helpers';
 import { isApiError } from '@/lib/api/errors';
 import { tokenManager } from '@/lib/auth/tokenManager';
+import { lazyPage } from '@/lib/staleBuild';
 import type { DesktopWindowState } from '@/lib/api/types';
 import { isDesktopHost, onWindowState, reportState, requestCredential, sendCommand, sendPolicy, setAttention, type DesktopCredential } from '@/lib/desktop/host';
 import { useRealtimeEvent } from '@/lib/realtime/RealtimeProvider';
 import './desktop.css';
 
-const TeamWorkspacePage = lazy(() => import('@/features/team-workspace/TeamWorkspacePage'));
+const TeamWorkspacePage = lazyPage(() => import('@/features/team-workspace/TeamWorkspacePage'));
 
 /** Retry delay after a failed machine sign-in (the endpoint is rate limited like a password login). */
 const LOGIN_RETRY_MS = 15_000;
