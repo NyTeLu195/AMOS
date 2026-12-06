@@ -1,0 +1,34 @@
+{
+  "AMOS-GT-01": {
+    "1.0": {
+      "date": "2026-12-05",
+      "released": "2026-12-05",
+      "sha256": "1217534a7ba043028b18ff99def691dfdc9c892d0fdb7855fafd3e59ef5d3300",
+      "source": "docs/overview/01-chuc-nang-va-luong.md",
+      "pdf": "docs/overview/pdf/AMOS-GT-01_chuc-nang-va-luong_v1.0.pdf"
+    },
+    "1.1": {
+      "date": "2026-12-06",
+      "released": "2026-12-06",
+      "sha256": "46cdcc5a7272acad06d6556b1910fe6eb57337d7c96232ba1cbe1c0c2431768c",
+      "source": "docs/overview/01-chuc-nang-va-luong.md",
+      "pdf": "docs/overview/pdf/AMOS-GT-01_chuc-nang-va-luong_v1.1.pdf"
+    },
+    "1.2": {
+      "date": "2026-12-06",
+      "released": "2026-12-06",
+      "sha256": "15ea63796bf333ebb4913397ede14cbb9499c74d908fb42bf7ef32c61c7976fe",
+      "source": "docs/overview/01-chuc-nang-va-luong.md",
+      "pdf": "docs/overview/pdf/AMOS-GT-01_chuc-nang-va-luong_v1.2.pdf"
+    }
+  },
+  "AMOS-GT-02": {
+    "1.0": {
+      "date": "2026-12-05",
+      "released": "2026-12-05",
+      "sha256": "172fda85cbfd4d549ebeae68e3065f6998f0a08af905b2cc52d34c437fde0c6c",
+      "source": "docs/overview/02-tinh-huong-dac-biet.md",
+      "pdf": "docs/overview/pdf/AMOS-GT-02_tinh-huong-dac-biet_v1.0.pdf"
+    }
+  }
+}
