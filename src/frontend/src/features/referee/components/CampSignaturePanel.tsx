@@ -7,7 +7,8 @@ import { useRefereeCommand } from '../hooks';
 
 /**
  * "Sign for Camp Selection" on the referee desk (ADR-049): after Prepare (Game 1) both teams sign here, at the desk;
- * for later games teams sign with their confirmation, and the referee can record one here (e.g. after an assist).
+ * for later games the side chooser signs with its confirmation and the other team signs on receiving the side (ADR-053);
+ * the referee can record one here (e.g. after an assist).
  * The signatures are printed on the Match Report.
  */
 export function CampSignaturePanel({ snapshot, game, canSign }: { snapshot: LiveSnapshot; game: LiveGame; canSign: boolean }) {

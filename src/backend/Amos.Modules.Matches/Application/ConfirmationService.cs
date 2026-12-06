@@ -15,7 +15,8 @@ namespace Amos.Modules.Matches.Application;
 public sealed record TeamSelectionRequest(DraftSide? Side, IReadOnlyList<LineupEntry> Lineup);
 /// <summary>
 /// Password: required when settings.TeamConfirmationPassword (default), otherwise ignored. Signature: the camp
-/// selection signature (PNG data URL), required when settings.CampSignatureRequired (ADR-049).
+/// selection signature (PNG data URL), required when settings.CampSignatureRequired (ADR-049) for the team choosing the
+/// side; the team receiving it may send it only once the side is chosen (ADR-053).
 /// </summary>
 public sealed record TeamConfirmRequest(string? Password, DraftSide? Side, IReadOnlyList<LineupEntry> Lineup, string? Signature = null);
 public sealed record RefereeAssistRequest(Guid TeamId, DraftSide? Side, IReadOnlyList<LineupEntry> Lineup, string Reason);
@@ -62,11 +63,18 @@ public sealed class ConfirmationService(
         await EnsureOpenAsync(window, match, ct);
         var tc = await db.Set<TeamConfirmation>().FirstAsync(t => t.WindowId == windowId && t.TeamId == teamId, ct);
         if (tc.Status != TeamConfirmationStatus.Pending) throw new ConflictException(MatchErrors.ConfirmationAlreadyConfirmed);
+        // The side chooser signs its choice with Confirm. The other team signs on receiving the side (ADR-053): with
+        // Confirm when the side is already chosen, otherwise afterwards with "Ký nhận màu" — never before it is known.
+        var receiver = await signatures.IsSideReceiverAsync(window.Id, tc, ct);
         if (string.IsNullOrWhiteSpace(r.Signature))
         {
-            if (MatchAccess.Settings(match).CampSignatureRequired) throw new BusinessRuleException(MatchErrors.CampSignatureRequired);
+            if (!receiver && MatchAccess.Settings(match).CampSignatureRequired) throw new BusinessRuleException(MatchErrors.CampSignatureRequired);
         }
-        else await signatures.SaveFromTeamAsync(match, game.Id, teamId, r.Signature, ct);
+        else
+        {
+            if (receiver) await signatures.EnsureSideChosenAsync(window.Id, teamId, ct);
+            await signatures.SaveFromTeamAsync(match, game.Id, teamId, r.Signature, ct);
+        }
 
         await ApplyConfirmationAsync(match, game, window, tc, r.Side, r.Lineup, assisted: false, reason: null, ct);
         try

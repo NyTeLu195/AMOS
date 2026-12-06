@@ -78,6 +78,8 @@ public static class MatchErrors
     public const string CampSignatureMissing = "CAMP_SIGNATURE_MISSING";
     public const string CampSignatureInvalid = "CAMP_SIGNATURE_INVALID";
     public const string CampSignatureNotFound = "CAMP_SIGNATURE_NOT_FOUND";
+    /// <summary>The team receiving the side signs once the chooser has chosen it, not before (ADR-053).</summary>
+    public const string CampSideNotChosen = "CAMP_SIDE_NOT_CHOSEN";
     public const string SelectionConfirmed = "MATCH_SELECTION_CONFIRMED";
     public const string SelectionNotConfirmed = "MATCH_SELECTION_NOT_CONFIRMED";
     public const string TimerInvalidAction = "TIMER_INVALID_ACTION";

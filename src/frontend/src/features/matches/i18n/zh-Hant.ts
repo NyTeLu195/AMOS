@@ -375,6 +375,7 @@ export const zhHant: MatchesMessages = {
     CAMP_SIGNATURE_MISSING: '比賽開始前兩隊必須完成第 1 局選邊簽名（或使用強制開始）。',
     CAMP_SIGNATURE_INVALID: '無法讀取簽名，請清除後重新簽名。',
     CAMP_SIGNATURE_NOT_FOUND: '該局該隊伍尚無簽名。',
+    CAMP_SIDE_NOT_CHOSEN: '對手尚未選擇陣營：請在陣營選定後再簽名。',
     MATCH_SELECTION_CONFIRMED: '第 1 局的選擇已確認並鎖定。如需重新簽名，請先解鎖（需填寫原因）。',
     MATCH_SELECTION_NOT_CONFIRMED: '第 1 局的選擇尚未確認。',
     MATCH_NOT_EDITABLE: '此處僅能編輯已排程或已延期的比賽，且不可變更賽季。已開始的比賽請使用審核流程。',

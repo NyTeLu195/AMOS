@@ -36,6 +36,7 @@ import {
   toEntries,
   type LineupDraft,
 } from '../lineup';
+import { receivedSide, useSignReceivedSide } from '../receivedSide';
 import { PasswordDialog } from './PasswordDialog';
 import { InChip, OutChip, SwapLine } from './SwapChips';
 
@@ -63,6 +64,9 @@ type Step = 'closed' | 'form' | 'password';
  * The form is a popup — opened by itself once when the window opens — with the optional side choice, the
  * substitutions editor (continuing players keep their position, bench/returning players any position, limits), private
  * Save selection (repeatable) and ONE Confirm button, followed by the password popup; then read-only "Confirmed".
+ * Signatures (ADR-049/053): the team choosing the side signs its choice with Confirm. The team receiving the side
+ * confirms only its lineup; it signs the side ("Ký nhận màu") in the same popup when the opponent has chosen already,
+ * otherwise in a separate step once it has (opponent notice, or the button on the bar).
  */
 export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster, rosterNames, rosterError, suspended, onPopupChange }: ConfirmationPanelProps) {
   const { t } = useTranslation();
@@ -132,6 +136,13 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
   // Camp selection signature, shown on the Match Report (ADR-049); required when the match settings say so.
   const requireSignature = snapshot.settings?.campSignatureRequired ?? false;
   const [signature, setSignature] = useState<string | null>(null);
+  const received = receivedSide(snapshot, teamId);
+  /** Confirm carries the signature: always for the chooser (or nobody chooses), for the receiver once the side is known. */
+  const signWithConfirm = !received || (received.chosen && !received.signed);
+  const signReceived = useSignReceivedSide(match.id);
+  /** Separate "Ký nhận màu" after confirming the lineup (the notice was acknowledged elsewhere, or closed). */
+  const [signingSide, setSigningSide] = useState(false);
+  const [sideSignature, setSideSignature] = useState<string | null>(null);
   const confirm = useMatchCommand(
     match.id,
     (body: { windowId: Guid; password: string | null; side: DraftSide | null; lineup: ReturnType<typeof toEntries>; signature: string | null }) =>
@@ -168,7 +179,12 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
     .map(([inId, outId]) => ({ inId, outId, position: shownLineup.find((l) => l.playerId === inId)!.position }))
     .sort((a, b) => PLAYER_POSITIONS.indexOf(a.position) - PLAYER_POSITIONS.indexOf(b.position));
   const nameOf = (id: Guid) => allNames[id] ?? '?';
-  const sideView = (
+  const chooserName = teamName(match, opponentId);
+  /** Receiver before the opponent chose: the side is not known yet. */
+  const sideWaiting = !!received && !received.chosen && !confirmed;
+  const sideView = sideWaiting ? (
+    <span className="tw-brief__none">{t('teamWorkspace.confirmation.sideWaiting', { team: chooserName })}</span>
+  ) : (
     <span className="tw-brief__value">
       <SideBadge side={shownSide} long size="lg" />
       {/* The side is a choice (never a "switch"): tag it when this team is the one choosing. */}
@@ -312,6 +328,17 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
             />
             <div className="subtle">{t('teamWorkspace.confirmation.sideChooserHint')}</div>
           </>
+        ) : received ? (
+          received.chosen ? (
+            <Alert tone="info">
+              <div className="row">
+                <SideBadge side={currentSide} long size="lg" />
+                <span>{t('teamWorkspace.confirmation.sideReceived', { team: chooserName })}</span>
+              </div>
+            </Alert>
+          ) : (
+            <div className="subtle">{t('teamWorkspace.confirmation.sideReceiveLater', { team: chooserName })}</div>
+          )
         ) : (
           <div className="row">
             <SideBadge side={currentSide} long size="lg" />
@@ -471,6 +498,18 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
           </span>
         )}
         {opponentState}
+        {confirmed && received?.chosen && received.open && !received.signed && canAct && (
+          <Button
+            variant="primary"
+            icon="edit"
+            onClick={() => {
+              setSideSignature(null);
+              setSigningSide(true);
+            }}
+          >
+            {t('teamWorkspace.notices.signAndAcknowledge')}
+          </Button>
+        )}
         <Button variant={editable ? 'primary' : undefined} icon={editable ? 'edit' : undefined} onClick={() => setStep('form')} className="tw-confirm-bar__open">
           {editable ? t('teamWorkspace.confirmation.openForm') : t('teamWorkspace.confirmation.viewDetails')}
         </Button>
@@ -491,11 +530,14 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
         message={t('teamWorkspace.confirmation.confirmMessage')}
         confirmLabel={t('teamWorkspace.confirmation.confirm')}
         requirePassword={requirePassword}
-        blocked={requireSignature && !signature}
+        blocked={requireSignature && signWithConfirm && !signature}
         onClose={() => setStep(confirmedRef.current ? 'closed' : 'form')}
         onFailed={(e) => toast.error(errorText(e))}
         onSubmit={async (password) => {
-          await confirm.mutateAsync({ windowId: cw.id, password: requirePassword ? password : null, side: sideToSend, lineup: entries, signature });
+          const signed = signWithConfirm ? signature : null;
+          await confirm.mutateAsync({ windowId: cw.id, password: requirePassword ? password : null, side: sideToSend, lineup: entries, signature: signed });
+          // The receiver signed the side here: its side notice is answered too (best effort, the notice stays otherwise).
+          if (received && signed) void signReceived.mutateAsync({ gameId: game.id, gameNumber: game.gameNumber, signature: null }).catch(() => undefined);
           confirmedRef.current = true;
           setDirty(false);
           toast.success(t('teamWorkspace.confirmation.confirmedToast'));
@@ -504,16 +546,62 @@ export function ConfirmationPanel({ snapshot, teamId, receivedAt, canAct, roster
         <div className="tw-confirm-summary">
           {brief}
           <LineupView lineup={entries} playerNames={allNames} replacements={Object.fromEntries(swaps.map((s) => [s.inId, nameOf(s.outId)]))} />
-          <SignaturePad
-            label={t('teamWorkspace.confirmation.signLabel')}
-            hint={requireSignature ? t('teamWorkspace.confirmation.signHintRequired') : t('teamWorkspace.confirmation.signHintOptional')}
-            invalid={requireSignature}
-            height={160}
-            onChange={setSignature}
-          />
+          {signWithConfirm ? (
+            <SignaturePad
+              label={received ? t('teamWorkspace.notices.signLabel') : t('teamWorkspace.confirmation.signLabel')}
+              hint={requireSignature ? t('teamWorkspace.confirmation.signHintRequired') : t('teamWorkspace.confirmation.signHintOptional')}
+              invalid={requireSignature}
+              height={160}
+              onChange={setSignature}
+            />
+          ) : received && !received.chosen ? (
+            <Alert tone="info">{t('teamWorkspace.confirmation.signLater', { team: chooserName })}</Alert>
+          ) : null}
           <Alert tone="warning">{t('teamWorkspace.confirmation.finalWarning')}</Alert>
         </div>
       </PasswordDialog>
+
+      <Modal
+        open={signingSide && !!received}
+        title={t('teamWorkspace.confirmation.signSideTitle', { number: game.gameNumber })}
+        onClose={() => setSigningSide(false)}
+        busy={signReceived.isPending}
+        footer={
+          <>
+            <Button onClick={() => setSigningSide(false)} disabled={signReceived.isPending}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="primary"
+              icon="check"
+              loading={signReceived.isPending}
+              disabled={!sideSignature}
+              onClick={() =>
+                signReceived.mutate(
+                  { gameId: game.id, gameNumber: game.gameNumber, signature: sideSignature },
+                  {
+                    onSuccess: () => {
+                      setSigningSide(false);
+                      toast.success(t('teamWorkspace.notices.sideSigned'));
+                    },
+                    onError: (e) => toast.error(errorText(e)),
+                  },
+                )
+              }
+            >
+              {t('teamWorkspace.notices.signAndAcknowledge')}
+            </Button>
+          </>
+        }
+      >
+        <div className="stack">
+          <div className="row">
+            <SideBadge side={currentSide} long size="lg" />
+            <span>{t('teamWorkspace.confirmation.sideReceived', { team: chooserName })}</span>
+          </div>
+          {signingSide && <SignaturePad label={t('teamWorkspace.notices.signLabel')} height={200} onChange={setSideSignature} />}
+        </div>
+      </Modal>
     </section>
   );
 }

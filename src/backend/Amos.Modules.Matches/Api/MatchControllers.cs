@@ -85,6 +85,11 @@ public sealed class MatchesController(
     [RequirePermission(Permissions.MatchesOperate)]
     public async Task<IActionResult> Prepare(Guid id, [FromBody] PrepareMatchRequest r, CancellationToken ct) { await operations.PrepareAsync(id, r, ct); return NoContent(); }
 
+    /// <summary>Prepared, selection not locked yet: change the Game 1 side and starting lineups (ADR-054).</summary>
+    [HttpPut("{id:guid}/prepare")]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public async Task<IActionResult> UpdatePreparation(Guid id, [FromBody] PrepareMatchRequest r, CancellationToken ct) { await operations.UpdatePreparationAsync(id, r, ct); return NoContent(); }
+
     /// <summary>Prepared → Waiting for teams (takes the single-active lock, ADR-049).</summary>
     [HttpPost("{id:guid}/ready")]
     [RequirePermission(Permissions.MatchesOperate)]
@@ -177,6 +182,15 @@ public sealed class GamesController(MatchOperationsService operations, CampSigna
     public async Task<IActionResult> Sign(Guid id, Guid teamId, [FromBody] CampSignatureRequest r, CancellationToken ct)
     {
         await signatures.RecordByRefereeAsync(id, teamId, r, ct);
+        return NoContent();
+    }
+
+    /// <summary>Team: "Ký nhận màu" — signs the side chosen by the opponent, Game 2+, before the game starts (ADR-053).</summary>
+    [HttpPut("{id:guid}/camp-signature")]
+    [RequirePermission(Permissions.TeamParticipate)]
+    public async Task<IActionResult> SignReceivedSide(Guid id, [FromBody] CampSignatureRequest r, CancellationToken ct)
+    {
+        await signatures.SignReceivedSideAsync(id, r, ct);
         return NoContent();
     }
 

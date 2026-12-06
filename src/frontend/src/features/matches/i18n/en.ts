@@ -376,6 +376,7 @@ export const en = {
     CAMP_SIGNATURE_MISSING: 'Both teams must sign the camp selection of Game 1 before the match starts (or use Force Start).',
     CAMP_SIGNATURE_INVALID: 'The signature could not be read. Clear it and sign again.',
     CAMP_SIGNATURE_NOT_FOUND: 'No signature for this game and team.',
+    CAMP_SIDE_NOT_CHOSEN: 'The opponent has not chosen the side yet: sign for it once it is chosen.',
     MATCH_SELECTION_CONFIRMED: 'The Game 1 selection is already confirmed and locked. Unlock it first (with a reason) to change a signature.',
     MATCH_SELECTION_NOT_CONFIRMED: 'The Game 1 selection is not confirmed.',
     MATCH_NOT_EDITABLE: 'Only scheduled or postponed matches can be edited here, and the season cannot change. Use the approval workflow for started matches.',

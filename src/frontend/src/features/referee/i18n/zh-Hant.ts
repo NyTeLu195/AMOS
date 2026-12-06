@@ -35,6 +35,7 @@ export const zhHant: RefereeMessages = {
       },
     },
     actions: {
+      editPreparation: '修改陣營和陣容',
       start: '開始比賽',
       readyToStart: '準備開始',
       confirmSelection: '確認並鎖定選擇',
@@ -49,6 +50,7 @@ export const zhHant: RefereeMessages = {
       endMatch: '結束比賽',
     },
     reasons: {
+      noChanges: '尚無任何更改。',
       noPermission: '您沒有執行此操作的權限。',
       notScheduled: '只能準備已排程的比賽。',
       anotherActive: '另一場比賽正在進行。',
@@ -75,6 +77,7 @@ export const zhHant: RefereeMessages = {
       lineupInvalid: '請先修正出賽名單。',
     },
     toast: {
+      preparationUpdated: '已更新第1局的陣營和陣容。',
       started: '比賽已開始。',
       readyToStart: '比賽已準備開始：等待隊伍。',
       selectionConfirmed: '第 1 局的選擇已確認並鎖定。',
@@ -99,6 +102,12 @@ export const zhHant: RefereeMessages = {
       completed: '比賽已結束：{{winner}} 以 {{a}} – {{b}} 獲勝。',
     },
     prepare: {
+      editTitle: '修改第1局的陣營和陣容',
+      editSubtitle: '僅在選擇未鎖定時可修改。房間內兩隊會立即看到更改。',
+      saveEdit: '儲存更改',
+      editConfirmTitle: '儲存比賽 {{code}} 第1局的更改？',
+      editConfirmMessage: '第1局的陣營和陣容將被更新並記錄到稽核日誌。',
+      signaturesCleared: '陣營已更改，兩隊第1局的簽名將被刪除，需要依新陣營重新簽名。',
       title: '準備比賽',
       subtitle: '核對兩隊資訊，選擇第 1 局的選邊與先發名單及位置。',
       teamASide: '{{team}}（A 隊）第 1 局的陣營',

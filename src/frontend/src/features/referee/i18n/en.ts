@@ -39,6 +39,7 @@ export const en = {
       },
     },
     actions: {
+      editPreparation: 'Edit side & lineups',
       start: 'Start match',
       readyToStart: 'Ready to start',
       confirmSelection: 'Confirm & lock selection',
@@ -53,6 +54,7 @@ export const en = {
       endMatch: 'End match',
     },
     reasons: {
+      noChanges: 'Nothing has changed yet.',
       noPermission: 'You do not have permission for this action.',
       notScheduled: 'Only a scheduled match can be prepared.',
       anotherActive: 'Another match is active.',
@@ -79,6 +81,7 @@ export const en = {
       lineupInvalid: 'Fix the lineups first.',
     },
     toast: {
+      preparationUpdated: 'Game 1 side and lineups updated.',
       started: 'Match started.',
       readyToStart: 'The match is ready to start: waiting for the teams.',
       selectionConfirmed: 'Game 1 selection confirmed and locked.',
@@ -103,6 +106,12 @@ export const en = {
       completed: 'Match completed: {{winner}} won {{a}} – {{b}}.',
     },
     prepare: {
+      editTitle: 'Edit the Game 1 side and lineups',
+      editSubtitle: 'Only while the selection is not locked. Both teams in the room see the change at once.',
+      saveEdit: 'Save changes',
+      editConfirmTitle: 'Save the Game 1 changes of match {{code}}?',
+      editConfirmMessage: 'The Game 1 side and lineups are updated and recorded in the audit log.',
+      signaturesCleared: 'The side changes, so both teams\' Game 1 signatures are removed; they sign again for the new side.',
       title: 'Prepare match',
       subtitle: 'Check both teams, choose the sides of Game 1 and the starting lineups with positions.',
       teamASide: 'Side of {{team}} (Team A) in Game 1',
@@ -151,7 +160,7 @@ export const en = {
     },
     unlockSelection: {
       title: 'Unlock the selection of {{code}}?',
-      message: 'The Game 1 signatures can be redone again. The reason is saved in the audit log.',
+      message: 'The Game 1 side, lineups and signatures can be changed again. The reason is saved in the audit log.',
     },
     room: {
       title: 'Match room',

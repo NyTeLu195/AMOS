@@ -36,6 +36,7 @@ export interface Capabilities {
 
 export interface CommandGates {
   prepare: Gate;
+  editPreparation: Gate;
   confirmSelection: Gate;
   unlockSelection: Gate;
   readyToStart: Gate;
@@ -82,6 +83,13 @@ export function computeGates({ snapshot, caps, liveMatchId, bothJoined }: GateCo
   const signaturesMissing = (): boolean =>
     !!snapshot.settings?.campSignatureRequired && !!game && (snapshot.campSignatures ?? []).filter((s) => s.gameId === game.id).length < 2;
   const selectionConfirmed = !!snapshot.selectionConfirmedAt;
+
+  // Prepared, not locked yet: the Game 1 side and lineups can still be changed (ADR-054).
+  const editPreparation = needs(caps.operate, () => {
+    if (m.status !== 'Preparing') return no('notPrepared');
+    if (selectionConfirmed) return no('selectionConfirmed');
+    return OK;
+  });
 
   // Prepared: lock the Game 1 selection right after the teams signed, even while another match is played (ADR-051).
   const confirmSelection = needs(caps.operate, () => {
@@ -199,6 +207,7 @@ export function computeGates({ snapshot, caps, liveMatchId, bothJoined }: GateCo
 
   return {
     prepare,
+    editPreparation,
     confirmSelection,
     unlockSelection,
     readyToStart,

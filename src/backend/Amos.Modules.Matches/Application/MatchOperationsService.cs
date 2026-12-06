@@ -124,6 +124,51 @@ public sealed class MatchOperationsService(
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    /// Prepared match, Game 1 selection not locked yet (ADR-051): the referee changes the Game 1 side and the starting
+    /// lineups (ADR-054). The teams signed for a side: when it changes, their Game 1 signatures are removed and they sign
+    /// again. Locked selection → unlock first (with a reason).
+    /// </summary>
+    public async Task UpdatePreparationAsync(Guid matchId, PrepareMatchRequest r, CancellationToken ct)
+    {
+        var match = await access.GetMatchAsync(matchId, ct);
+        await access.EnsureCanOperateAsync(match, Permissions.MatchesOperate, ct);
+        if (match.Status != MatchStatus.Preparing) throw new BusinessRuleException(MatchErrors.InvalidState, new Dictionary<string, object?> { ["status"] = match.Status.ToString() });
+        if (match.SelectionConfirmedAt is not null) throw new BusinessRuleException(MatchErrors.SelectionConfirmed);
+        var now = clock.UtcNow;
+        var namesA = await access.ValidateLineupAsync(match, match.TeamAId, r.TeamALineup, suspensions, now, ct);
+        var namesB = await access.ValidateLineupAsync(match, match.TeamBId, r.TeamBLineup, suspensions, now, ct);
+        if (r.TeamALineup.Select(l => l.PlayerId).Intersect(r.TeamBLineup.Select(l => l.PlayerId)).Any())
+            throw new BusinessRuleException(MatchErrors.LineupDuplicatePlayer);
+
+        var game = await db.Set<Game>().FirstAsync(g => g.MatchId == matchId && g.GameNumber == 1, ct);
+        var oldA = await access.GameLineupAsync(game.Id, match.TeamAId, ct);
+        var oldB = await access.GameLineupAsync(game.Id, match.TeamBId, ct);
+        var oldSide = game.BlueTeamId == match.TeamAId ? DraftSide.Blue : DraftSide.Red;
+        var sideChanged = oldSide != r.TeamASide;
+        var lineupChanged = !LineupRules.SameLineup(oldA, r.TeamALineup) || !LineupRules.SameLineup(oldB, r.TeamBLineup);
+        if (!sideChanged && !lineupChanged) return;
+
+        if (sideChanged)
+        {
+            (game.BlueTeamId, game.RedTeamId) = r.TeamASide == DraftSide.Blue ? (match.TeamAId, match.TeamBId) : (match.TeamBId, match.TeamAId);
+            // The signatures were given for the other side: the teams sign the new one.
+            db.Set<CampSignature>().RemoveRange(await db.Set<CampSignature>().Where(s => s.GameId == game.Id).ToListAsync(ct));
+        }
+        if (lineupChanged)
+        {
+            await access.SetGameLineupAsync(game.Id, match.TeamAId, r.TeamALineup, namesA, ct);
+            await access.SetGameLineupAsync(game.Id, match.TeamBId, r.TeamBLineup, namesB, ct);
+        }
+
+        audit.Log(AuditActions.MatchPreparation, nameof(Match), match.Id,
+            new { TeamASide = oldSide, TeamALineup = oldA, TeamBLineup = oldB },
+            new { r.TeamASide, r.TeamALineup, r.TeamBLineup, signaturesCleared = sideChanged }, scope: new AuditScope(match.TournamentId, match.Id, game.Id));
+        access.PublishAll(match, MatchEvents.SnapshotInvalidated, new { matchId = match.Id, reason = "preparationUpdated" });
+        access.PublishOperations(match, MatchEvents.Updated);
+        await db.SaveChangesAsync(ct);
+    }
+
     // ------------------------------------------------------------------ Ready to start (ADR-049)
     /// <summary>
     /// Prepared → Waiting for teams: this match becomes the one being run (single-active lock, §15), so OBS follows it.

@@ -14,8 +14,9 @@ public sealed record CampSignatureRequest(string Signature);
 
 /// <summary>
 /// Signatures on the camp (side) selection, one per game and team (ADR-049), shown in "Sign for Camp Selection" of
-/// the Match Report. Teams sign with their confirmation (Game 2+); the Referee records them on the desk (Game 1 after
-/// Prepare, or any game not played yet, e.g. after a referee assist). The PNG is stored in the private "signatures"
+/// the Match Report. Game 2+: the team choosing the side signs with its confirmation; the team receiving the side signs
+/// once it is chosen — with its confirmation if it confirms after, otherwise with "Ký nhận màu" (ADR-053). The Referee
+/// records them on the desk (Game 1 after Prepare, or any game not played yet, e.g. after a referee assist). The PNG is stored in the private "signatures"
 /// category and is only served to the Referees of the match and to the signing team.
 /// </summary>
 public sealed class CampSignatureService(
@@ -44,6 +45,36 @@ public sealed class CampSignatureService(
         if (game.GameNumber == 1 && match.SelectionConfirmedAt is not null) throw new BusinessRuleException(MatchErrors.SelectionConfirmed);
         await SaveAsync(match, game.Id, teamId, r.Signature, CampSignatureSource.Referee, ct);
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// "Ký nhận màu" (ADR-053): the team that does not choose the side signs it once the opponent has chosen, Game 2+,
+    /// before the game starts. Separate from its confirmation, which only carries the lineup.
+    /// </summary>
+    public async Task SignReceivedSideAsync(Guid gameId, CampSignatureRequest r, CancellationToken ct)
+    {
+        var game = await access.GetGameAsync(gameId, ct);
+        var match = await access.GetMatchAsync(game.MatchId, ct);
+        var teamId = await access.RequireParticipatingTeamAsync(match, ct);
+        if (game.Status is not (GameStatus.Ready or GameStatus.AwaitingConfirmation)) throw new BusinessRuleException(MatchErrors.GameInvalidState);
+        // One confirmation window per game (Game 2+); no window yet → the side cannot have been chosen.
+        var windowId = await db.Set<ConfirmationWindow>().Where(w => w.GameId == game.Id).Select(w => (Guid?)w.Id).FirstOrDefaultAsync(ct)
+            ?? throw new BusinessRuleException(MatchErrors.CampSideNotChosen);
+        await EnsureSideChosenAsync(windowId, teamId, ct);
+        await SaveAsync(match, game.Id, teamId, r.Signature, CampSignatureSource.Team, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>In this window the opponent chooses the side, so this team receives it (ADR-053).</summary>
+    internal async Task<bool> IsSideReceiverAsync(Guid windowId, TeamConfirmation tc, CancellationToken ct) =>
+        !tc.CanChooseSide && await db.Set<TeamConfirmation>().AnyAsync(t => t.WindowId == windowId && t.TeamId != tc.TeamId && t.CanChooseSide, ct);
+
+    /// <summary>The team receiving the side signs only once the chooser has confirmed it (or the referee did for it).</summary>
+    internal async Task EnsureSideChosenAsync(Guid windowId, Guid teamId, CancellationToken ct)
+    {
+        var chosen = await db.Set<TeamConfirmation>().AnyAsync(t => t.WindowId == windowId && t.TeamId != teamId && t.CanChooseSide
+            && t.Status == TeamConfirmationStatus.Confirmed, ct);
+        if (!chosen) throw new BusinessRuleException(MatchErrors.CampSideNotChosen);
     }
 
     /// <summary>Team confirmation (Game 2+): stores the signature sent with Confirm. Saved by the caller.</summary>

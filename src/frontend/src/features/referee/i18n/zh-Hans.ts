@@ -35,6 +35,7 @@ export const zhHans: RefereeMessages = {
       },
     },
     actions: {
+      editPreparation: '修改阵营和阵容',
       start: '开始比赛',
       readyToStart: '准备开始',
       confirmSelection: '确认并锁定选择',
@@ -49,6 +50,7 @@ export const zhHans: RefereeMessages = {
       endMatch: '结束比赛',
     },
     reasons: {
+      noChanges: '尚无任何更改。',
       noPermission: '您没有执行此操作的权限。',
       notScheduled: '只能准备已排期的比赛。',
       anotherActive: '另一场比赛正在进行。',
@@ -75,6 +77,7 @@ export const zhHans: RefereeMessages = {
       lineupInvalid: '请先修正出场阵容。',
     },
     toast: {
+      preparationUpdated: '已更新第1局的阵营和阵容。',
       started: '比赛已开始。',
       readyToStart: '比赛已准备开始：等待队伍。',
       selectionConfirmed: '第 1 局的选择已确认并锁定。',
@@ -99,6 +102,12 @@ export const zhHans: RefereeMessages = {
       completed: '比赛已结束：{{winner}} 以 {{a}} – {{b}} 获胜。',
     },
     prepare: {
+      editTitle: '修改第1局的阵营和阵容',
+      editSubtitle: '仅在选择未锁定时可修改。房间内两队会立即看到更改。',
+      saveEdit: '保存更改',
+      editConfirmTitle: '保存比赛 {{code}} 第1局的更改？',
+      editConfirmMessage: '第1局的阵营和阵容将被更新并记录到审计日志。',
+      signaturesCleared: '阵营已更改，两队第1局的签名将被删除，需要按新阵营重新签名。',
       title: '准备比赛',
       subtitle: '核对两队信息，选择第 1 局的阵营以及首发阵容和位置。',
       teamASide: '{{team}}（A 队）第 1 局的阵营',

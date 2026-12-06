@@ -1,5 +1,20 @@
 # PROGRESS
 
+## 2026-12-06 – Sửa bên sân và đội hình ván 1 trước khi khóa lựa chọn (ADR-054)
+
+- Trận Đã chuẩn bị, chưa khóa: nút **Sửa bên sân & đội hình** mở lại form Chuẩn bị với lựa chọn hiện tại; **Lưu thay đổi**
+  gọi `PUT /api/matches/{id}/prepare`. Đổi bên sân thì xóa chữ ký ván 1 (hai đội ký lại), chỉ đổi đội hình thì giữ.
+- Đã khóa: nút bị vô hiệu, server từ chối; Mở khóa lựa chọn (kèm lý do) để sửa.
+
+## 2026-12-06 – Ký nhận màu: đội nhận màu ký khi nhận màu, khung xác nhận chỉ còn đội hình (ADR-053)
+
+- Ván 2+: đội chọn phe vẫn ký trong hộp thoại Xác nhận. Đội còn lại chỉ xác nhận đội hình, không bị chặn vì chưa ký.
+- Đối thủ đã chọn màu trước khi đội submit: màu hiện ngay trên form, ô **Ký nhận màu** nằm trong hộp thoại Xác nhận, thông
+  báo màu tự được đánh dấu đã nhận. Đội submit trước: bước riêng, thông báo màu có ô ký và nút **Ký nhận màu**; thanh xác
+  nhận cũng có nút này nếu thông báo đã bấm nhận ở chỗ khác.
+- API `PUT /api/games/{id}/camp-signature` (Team.Participate); server chỉ nhận chữ ký của đội nhận màu sau khi đội chọn phe
+  đã xác nhận (`CAMP_SIDE_NOT_CHOSEN`) và trước khi ván bắt đầu.
+
 ## 2026-12-04 – Xác nhận & khóa lựa chọn ván 1 khi trận khác đang đấu (ADR-051)
 
 - Trận **Đã chuẩn bị**: sau khi 2 đội ký ván 1 tại bàn, trọng tài bấm **Xác nhận & khóa lựa chọn**, bấm được cả khi trận khác

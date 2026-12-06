@@ -1,16 +1,13 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Icon, Modal, useToast } from '@/components/ui';
-import { opponentOf, SideBadge, teamLogo, teamName, type DraftSide, type MatchSummaryDto } from '@/features/matches';
+import { Button, Icon, Modal, SignaturePad, useToast } from '@/components/ui';
+import { opponentOf, SideBadge, teamLogo, teamName, type DraftSide, type Guid, type LiveSnapshot, type MatchSummaryDto } from '@/features/matches';
 import { TeamTag, useAcknowledge, useNotifications, type NotificationDto } from '@/features/notifications';
 import { useErrorText } from '@/i18n/helpers';
+import { receivedSide, SIDE_NOTICE_KEYS as SIDE_KEYS, useSignReceivedSide } from '../receivedSide';
 import { SwapLine } from './SwapChips';
 
-/**
- * Side choices (changed or kept from the previous game) and lineup changes the opponent must acknowledge (ADR-044 keys,
- * plus the older ones still stored).
- */
-const SIDE_KEYS: ReadonlySet<string> = new Set(['notifications.sides.changed', 'notifications.sides.chosen', 'notifications.confirmation.sideChanged']);
+/** Lineup changes the opponent must acknowledge (ADR-044 key, plus the older one still stored). */
 const LINEUP_KEYS: ReadonlySet<string> = new Set(['notifications.lineup.substituted', 'notifications.confirmation.substitution']);
 
 /** Placeholder for the team name in a translated title: replaced by the name with its logo. */
@@ -29,6 +26,9 @@ interface LineupChange {
 
 export interface OpponentChangeNoticesProps {
   match: MatchSummaryDto;
+  /** Live snapshot and own team: the side notice of the current game asks for the "Ký nhận màu" signature (ADR-053). */
+  snapshot?: LiveSnapshot;
+  teamId?: Guid;
   /** Another popup of the room is open: wait before opening this one. */
   suspended?: boolean;
   /** Reports whether the popup is open (the room shows one popup at a time). */
@@ -37,16 +37,21 @@ export interface OpponentChangeNoticesProps {
 
 /**
  * The opponent chose its side or changed its lineup between games: this team must confirm it received the information
- * ("Đã nhận thông tin"). Shown as a popup (one entry per notice); when closed without answering, a bar keeps the count
+ * ("Đã nhận thông tin"); for the side of a game not started yet, it signs the side at the same time ("Ký nhận màu",
+ * ADR-053) unless it already signed it with its confirmation. Shown as a popup (one entry per notice); when closed without answering, a bar keeps the count
  * with a button to reopen it. The referee follows the acknowledgement state (Notifications.Monitor). Kept fresh by the
  * global NotificationsListener (`notification.created` / `notification.acknowledged`).
  */
-export function OpponentChangeNotices({ match, suspended, onPopupChange }: OpponentChangeNoticesProps) {
+export function OpponentChangeNotices({ match, snapshot, teamId, suspended, onPopupChange }: OpponentChangeNoticesProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const errorText = useErrorText();
   const query = useNotifications({ page: 1, pageSize: 50 });
   const acknowledge = useAcknowledge();
+  const signReceived = useSignReceivedSide(match.id);
+  const received = snapshot && teamId ? receivedSide(snapshot, teamId) : null;
+  /** Drawn "Ký nhận màu" signatures, per notice. */
+  const [signatures, setSignatures] = useState<Record<string, string | null>>({});
   const [ackId, setAckId] = useState<string | null>(null);
   /** Notices the user closed the popup on (still pending: the bar offers to reopen). */
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
@@ -79,6 +84,25 @@ export function OpponentChangeNotices({ match, suspended, onPopupChange }: Oppon
       onError: (e) => toast.error(errorText(e)),
       onSettled: () => setAckId(null),
     });
+  };
+
+  /** The side notice of the current game, side known, game not started, not signed yet: sign it with the acknowledgement. */
+  const signsSide = (n: NotificationDto): boolean => {
+    const p = (n.parameters ?? {}) as Record<string, unknown>;
+    return !!received && SIDE_KEYS.has(n.messageKey) && received.chosen && received.open && !received.signed && p.gameNumber === received.game.gameNumber;
+  };
+
+  const onSignSide = (n: NotificationDto) => {
+    if (!received) return;
+    setAckId(n.id);
+    signReceived.mutate(
+      { gameId: received.game.id, gameNumber: received.game.gameNumber, signature: signatures[n.id] ?? null },
+      {
+        onSuccess: () => toast.success(t('teamWorkspace.notices.sideSigned')),
+        onError: (e) => toast.error(errorText(e)),
+        onSettled: () => setAckId(null),
+      },
+    );
   };
 
   const notice = (n: NotificationDto) => {
@@ -116,6 +140,8 @@ export function OpponentChangeNotices({ match, suspended, onPopupChange }: Oppon
       details = changes.map((c, i) => <SwapLine key={i} position={c.position} playerIn={c.playerIn ?? '?'} playerOut={c.playerOut ?? '?'} />);
       if (details.length === 0) details = [t('teamWorkspace.notices.lineupGeneric')];
     }
+    const sign = signsSide(n);
+    const signature = signatures[n.id] ?? null;
     return (
       <div key={n.id} className="tw-notice" role="alert">
         <Icon name="info" className="tw-notice__icon" />
@@ -126,10 +152,31 @@ export function OpponentChangeNotices({ match, suspended, onPopupChange }: Oppon
               <li key={i}>{d}</li>
             ))}
           </ul>
+          {sign && (
+            <SignaturePad
+              label={t('teamWorkspace.notices.signLabel')}
+              hint={received?.required ? t('teamWorkspace.notices.signHintRequired') : t('teamWorkspace.notices.signHintOptional')}
+              invalid={received?.required}
+              height={150}
+              onChange={(v) => setSignatures((s) => ({ ...s, [n.id]: v }))}
+            />
+          )}
         </div>
-        <Button variant="primary" icon="check" loading={ackId === n.id} disabled={!!ackId && ackId !== n.id} onClick={() => onAcknowledge(n)}>
-          {t('teamWorkspace.notices.acknowledge')}
-        </Button>
+        {sign ? (
+          <Button
+            variant="primary"
+            icon="check"
+            loading={ackId === n.id}
+            disabled={(!!ackId && ackId !== n.id) || (!!received?.required && !signature)}
+            onClick={() => onSignSide(n)}
+          >
+            {t('teamWorkspace.notices.signAndAcknowledge')}
+          </Button>
+        ) : (
+          <Button variant="primary" icon="check" loading={ackId === n.id} disabled={!!ackId && ackId !== n.id} onClick={() => onAcknowledge(n)}>
+            {t('teamWorkspace.notices.acknowledge')}
+          </Button>
+        )}
       </div>
     );
   };

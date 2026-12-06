@@ -35,6 +35,7 @@ export const id: RefereeMessages = {
       },
     },
     actions: {
+      editPreparation: 'Ubah sisi & lineup',
       start: 'Mulai pertandingan',
       readyToStart: 'Siap dimulai',
       confirmSelection: 'Konfirmasi & kunci pilihan',
@@ -49,6 +50,7 @@ export const id: RefereeMessages = {
       endMatch: 'Akhiri pertandingan',
     },
     reasons: {
+      noChanges: 'Belum ada perubahan.',
       noPermission: 'Anda tidak memiliki izin untuk tindakan ini.',
       notScheduled: 'Hanya pertandingan terjadwal yang dapat disiapkan.',
       anotherActive: 'Pertandingan lain sedang aktif.',
@@ -75,6 +77,7 @@ export const id: RefereeMessages = {
       lineupInvalid: 'Perbaiki susunan pemain terlebih dahulu.',
     },
     toast: {
+      preparationUpdated: 'Sisi dan lineup game 1 diperbarui.',
       started: 'Pertandingan dimulai.',
       readyToStart: 'Pertandingan siap dimulai: menunggu tim.',
       selectionConfirmed: 'Pilihan Game 1 dikonfirmasi dan dikunci.',
@@ -99,6 +102,12 @@ export const id: RefereeMessages = {
       completed: 'Pertandingan selesai: {{winner}} menang {{a}} – {{b}}.',
     },
     prepare: {
+      editTitle: 'Ubah sisi dan lineup game 1',
+      editSubtitle: 'Hanya selama pilihan belum dikunci. Kedua tim di ruangan langsung melihat perubahan.',
+      saveEdit: 'Simpan perubahan',
+      editConfirmTitle: 'Simpan perubahan game 1 pertandingan {{code}}?',
+      editConfirmMessage: 'Sisi dan lineup game 1 diperbarui dan dicatat di log audit.',
+      signaturesCleared: 'Sisi berubah sehingga tanda tangan game 1 kedua tim dihapus; mereka menandatangani ulang untuk sisi baru.',
       title: 'Siapkan pertandingan',
       subtitle: 'Periksa kedua tim, pilih sisi untuk Game 1 dan susunan pemain inti beserta posisinya.',
       teamASide: 'Sisi {{team}} (Tim A) di Game 1',

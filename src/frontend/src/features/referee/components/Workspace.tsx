@@ -36,7 +36,7 @@ import {
 } from '@/features/matches';
 import { useFormat } from '@/i18n/helpers';
 import { useHeroDtos, useRefereeCommand } from '../hooks';
-import { computeGates, previousGame, type CommandGates, type Gate } from '../logic';
+import { computeGates, lineupFromEntries, previousGame, type CommandGates, type Gate } from '../logic';
 import { ActionTile, CommandButton, type ActionTone } from './CommandButton';
 import { CampSignaturePanel } from './CampSignaturePanel';
 import { ConfirmationPanel } from './ConfirmationPanel';
@@ -458,6 +458,13 @@ function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, hero
   const labels = useMatchLabels();
   const m = snapshot.match;
   const attempt = currentAttempt(snapshot);
+  /** Prepared, not locked: changing the Game 1 side and lineups (ADR-054). */
+  const [editingPreparation, setEditingPreparation] = useState(false);
+  const editAllowed = gates.editPreparation.ok;
+  useEffect(() => {
+    // Locked (or moved on) meanwhile, e.g. by another referee: back to the Prepared view.
+    if (!editAllowed) setEditingPreparation(false);
+  }, [editAllowed]);
 
   // Planned lineups of the current game as the shared live cards (IN/OUT against the previous game), like OBS / teams.
   const plannedLineups = () => (
@@ -472,6 +479,19 @@ function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, hero
       return <Alert tone="warning">{t('referee.stage.notOperable', { status: labels.matchStatus(m.status) })}</Alert>;
     case 'Preparing':
       // Prepared (ADR-049): teams are in the room and sign Game 1 here; "Ready to start" makes it the match being run.
+      if (editingPreparation && game)
+        return (
+          <PreparePanel
+            snapshot={snapshot}
+            gate={gates.editPreparation}
+            initial={{
+              side: game.blueTeamId === m.teamAId ? 'Blue' : 'Red',
+              lineupA: lineupFromEntries(game.plannedLineups[m.teamAId]),
+              lineupB: lineupFromEntries(game.plannedLineups[m.teamBId]),
+            }}
+            onClose={() => setEditingPreparation(false)}
+          />
+        );
       return (
         <Card title={t('referee.prepared.title')} subtitle={t('referee.prepared.subtitle')}>
           <div className="stack">
@@ -493,9 +513,14 @@ function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, hero
                   {t('referee.actions.unlockSelection')}
                 </CommandButton>
               ) : (
-                <CommandButton gate={gates.confirmSelection} variant="primary" icon="lock" block={false} loading={confirming} onClick={onConfirmSelection}>
-                  {t('referee.actions.confirmSelection')}
-                </CommandButton>
+                <>
+                  <CommandButton gate={gates.editPreparation} icon="edit" block={false} onClick={() => setEditingPreparation(true)}>
+                    {t('referee.actions.editPreparation')}
+                  </CommandButton>
+                  <CommandButton gate={gates.confirmSelection} variant="primary" icon="lock" block={false} loading={confirming} onClick={onConfirmSelection}>
+                    {t('referee.actions.confirmSelection')}
+                  </CommandButton>
+                </>
               )}
               <CommandButton
                 gate={gates.readyToStart}

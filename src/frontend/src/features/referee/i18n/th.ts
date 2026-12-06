@@ -35,6 +35,7 @@ export const th: RefereeMessages = {
       },
     },
     actions: {
+      editPreparation: 'แก้ไขฝั่งและรายชื่อ',
       start: 'เริ่มแมตช์',
       readyToStart: 'พร้อมเริ่ม',
       confirmSelection: 'ยืนยันและล็อกการเลือก',
@@ -49,6 +50,7 @@ export const th: RefereeMessages = {
       endMatch: 'จบแมตช์',
     },
     reasons: {
+      noChanges: 'ยังไม่มีการเปลี่ยนแปลง',
       noPermission: 'คุณไม่มีสิทธิ์ดำเนินการนี้',
       notScheduled: 'เตรียมได้เฉพาะแมตช์ที่อยู่ในตาราง',
       anotherActive: 'มีแมตช์อื่นกำลังดำเนินอยู่',
@@ -75,6 +77,7 @@ export const th: RefereeMessages = {
       lineupInvalid: 'โปรดแก้ไขรายชื่อผู้เล่นก่อน',
     },
     toast: {
+      preparationUpdated: 'อัปเดตฝั่งและรายชื่อเกม 1 แล้ว',
       started: 'เริ่มแมตช์แล้ว',
       readyToStart: 'แมตช์พร้อมเริ่มแล้ว: กำลังรอทีม',
       selectionConfirmed: 'ยืนยันและล็อกการเลือกเกม 1 แล้ว',
@@ -99,6 +102,12 @@ export const th: RefereeMessages = {
       completed: 'จบแมตช์แล้ว: {{winner}} ชนะ {{a}} – {{b}}',
     },
     prepare: {
+      editTitle: 'แก้ไขฝั่งและรายชื่อเกม 1',
+      editSubtitle: 'แก้ไขได้เฉพาะตอนที่ยังไม่ล็อกการเลือก ทั้งสองทีมในห้องเห็นการเปลี่ยนแปลงทันที',
+      saveEdit: 'บันทึกการเปลี่ยนแปลง',
+      editConfirmTitle: 'บันทึกการเปลี่ยนแปลงเกม 1 ของแมตช์ {{code}}?',
+      editConfirmMessage: 'ฝั่งและรายชื่อเกม 1 จะถูกอัปเดตและบันทึกใน audit log',
+      signaturesCleared: 'ฝั่งเปลี่ยน ลายเซ็นเกม 1 ของทั้งสองทีมจะถูกลบ ทั้งสองทีมต้องลงชื่อใหม่ตามฝั่งใหม่',
       title: 'เตรียมแมตช์',
       subtitle: 'ตรวจสอบทั้งสองทีม เลือกฝั่งของเกม 1 และรายชื่อผู้เล่นตัวจริงพร้อมตำแหน่ง',
       teamASide: 'ฝั่งของ {{team}} (ทีม A) ในเกม 1',

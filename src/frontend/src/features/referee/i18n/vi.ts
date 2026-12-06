@@ -35,6 +35,7 @@ export const vi: RefereeMessages = {
       },
     },
     actions: {
+      editPreparation: 'Sửa bên sân & đội hình',
       start: 'Bắt đầu trận',
       readyToStart: 'Chuẩn bị bắt đầu',
       confirmSelection: 'Xác nhận & khóa lựa chọn',
@@ -49,6 +50,7 @@ export const vi: RefereeMessages = {
       endMatch: 'Kết thúc trận',
     },
     reasons: {
+      noChanges: 'Chưa có thay đổi nào.',
       noPermission: 'Bạn không có quyền thực hiện thao tác này.',
       notScheduled: 'Chỉ trận đã lên lịch mới có thể chuẩn bị.',
       anotherActive: 'Đang có trận khác hoạt động.',
@@ -75,6 +77,7 @@ export const vi: RefereeMessages = {
       lineupInvalid: 'Hãy sửa đội hình trước.',
     },
     toast: {
+      preparationUpdated: 'Đã cập nhật bên sân và đội hình ván 1.',
       started: 'Trận đấu đã bắt đầu.',
       readyToStart: 'Trận đã sẵn sàng: đang chờ các đội.',
       selectionConfirmed: 'Đã xác nhận và khóa lựa chọn ván 1.',
@@ -99,6 +102,12 @@ export const vi: RefereeMessages = {
       completed: 'Trận đấu đã kết thúc: {{winner}} thắng {{a}} – {{b}}.',
     },
     prepare: {
+      editTitle: 'Sửa bên sân và đội hình ván 1',
+      editSubtitle: 'Chỉ sửa được khi chưa khóa lựa chọn. Hai đội trong phòng thấy thay đổi ngay.',
+      saveEdit: 'Lưu thay đổi',
+      editConfirmTitle: 'Lưu thay đổi ván 1 của trận {{code}}?',
+      editConfirmMessage: 'Bên sân và đội hình ván 1 được cập nhật và ghi vào nhật ký kiểm toán.',
+      signaturesCleared: 'Bên sân thay đổi nên chữ ký ván 1 của hai đội sẽ bị xóa; hai đội cần ký lại theo bên sân mới.',
       title: 'Chuẩn bị trận',
       subtitle: 'Kiểm tra thông tin hai đội, chọn bên sân cho Ván 1 và đội hình xuất phát kèm vị trí.',
       teamASide: 'Bên sân của {{team}} (Đội A) ở Ván 1',
@@ -147,7 +156,7 @@ export const vi: RefereeMessages = {
     },
     unlockSelection: {
       title: 'Mở khóa lựa chọn của trận {{code}}?',
-      message: 'Chữ ký ván 1 sẽ có thể ký lại. Lý do được lưu vào nhật ký kiểm toán.',
+      message: 'Bên sân, đội hình và chữ ký ván 1 sẽ sửa lại được. Lý do được lưu vào nhật ký kiểm toán.',
     },
     room: {
       title: 'Phòng thi đấu',

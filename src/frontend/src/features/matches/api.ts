@@ -94,6 +94,8 @@ export const matchesApi = {
   // ---------------------------------------------------------------- Lifecycle (Matches.Operate)
   /** POST /api/matches/{id}/prepare — Scheduled → Preparing ("Prepared"); creates Game 1 + settings snapshot. */
   prepare: (id: Guid, body: PrepareMatchRequest, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/prepare`, body, options),
+  /** PUT /api/matches/{id}/prepare — Prepared, selection not locked: change the Game 1 side and lineups (ADR-054). */
+  updatePreparation: (id: Guid, body: PrepareMatchRequest, options?: CommandOptions) => api.put(`/api/matches/${enc(id)}/prepare`, body, options),
   /** POST /api/matches/{id}/ready — Preparing → WaitingForTeams; takes the single-active lock (ADR-049). */
   readyToStart: (id: Guid, options?: CommandOptions) => api.post(`/api/matches/${enc(id)}/ready`, {}, options),
   /** POST /api/matches/{id}/confirm-selection — Preparing: locks Game 1 selection + signatures; not blocked by another match (ADR-051). */
@@ -157,6 +159,9 @@ export const matchesApi = {
   /** PUT /api/games/{gameId}/camp-signatures/{teamId} — Referee desk: a team signs the camp selection (ADR-049). */
   signCamp: (gameId: Guid, teamId: Guid, signature: string, options?: CommandOptions) =>
     api.put(`/api/games/${enc(gameId)}/camp-signatures/${enc(teamId)}`, { signature }, options),
+  /** PUT /api/games/{gameId}/camp-signature — Team: "Ký nhận màu", signs the side the opponent chose (ADR-053). */
+  signReceivedSide: (gameId: Guid, signature: string, options?: CommandOptions) =>
+    api.put(`/api/games/${enc(gameId)}/camp-signature`, { signature }, options),
   /** GET /api/games/{gameId}/camp-signatures/{teamId} — the signature PNG (protected). */
   campSignature: (gameId: Guid, teamId: Guid) => api.blob(`/api/games/${enc(gameId)}/camp-signatures/${enc(teamId)}`),
   /** POST /api/confirmations/{windowId}/assist — Referee Override Case 1 (Matches.Override). */

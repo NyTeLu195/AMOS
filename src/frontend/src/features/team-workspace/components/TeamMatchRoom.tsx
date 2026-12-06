@@ -115,7 +115,7 @@ export function TeamMatchRoom({ snapshot, teamId, receivedAt, canAct, roster, ro
           <LiveMatchHeader snapshot={snapshot} ownTeamId={teamId} />
           {stateAlert && <Alert tone={stateAlert.tone}>{stateAlert.text}</Alert>}
 
-          <OpponentChangeNotices match={match} suspended={busyExcept('notices')} onPopupChange={onNoticesPopup} />
+          <OpponentChangeNotices match={match} snapshot={snapshot} teamId={teamId} suspended={busyExcept('notices')} onPopupChange={onNoticesPopup} />
           <OverridePanel
             snapshot={snapshot}
             teamId={teamId}
