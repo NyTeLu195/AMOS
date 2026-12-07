@@ -114,6 +114,11 @@ export const id: RefereeMessages = {
       submit: 'Siapkan pertandingan',
       confirmTitle: 'Siapkan {{code}}?',
       confirmMessage: 'Ruang pertandingan dibuka untuk kedua tim dan pertandingan ini menjadi pertandingan aktif. OBS menerima susunan pemain inti.',
+      lineupPrefilled: 'Diisi dari susunan pemain yang dikirim tim pada {{time}} – oleh {{name}}.',
+      lineupSameAsSubmitted: 'Sama dengan susunan pemain yang dikirim tim pada {{time}} – oleh {{name}}.',
+      lineupChangedFromSubmitted: 'Diubah dari susunan pemain yang dikirim tim pada {{time}} – oleh {{name}}.',
+      useSubmittedLineup: 'Pakai susunan dari tim',
+      lineupNotSubmitted: 'Tim belum mengirim susunan pemain.',
     },
     lineup: {
       choose: '— Pilih pemain —',

@@ -110,6 +110,8 @@ export const en = {
     notifications: 'Notifications',
     profile: 'My profile',
     toggleSidebar: 'Toggle navigation',
+    itemReview: 'Item requests',
+    venues: 'Venues',
   },
   modules: {
     adminHome: 'Shortcuts to everything your role can manage.',
@@ -134,6 +136,8 @@ export const en = {
     auditLog: 'Who did what, when and why.',
     notifications: 'Notification history and acknowledgements.',
     profile: 'Your account, language and password.',
+    itemReview: 'Items the teams request to bring into the venue areas: approve, reject and print per area.',
+    venues: 'Venues and their areas (waiting room, strategy room, …), and which venue each season, stage and round uses.',
   },
   placeholder: {
     title: 'Coming in a later phase',
@@ -586,6 +590,7 @@ export const en = {
     Matches_DirectEdit: 'Directly edit match data',
     Matches_Reset: 'Reset matches (test support)',
     Team_Participate: 'Participate as a team',
+    Items_Review: 'Review item requests',
     Incidents_Manage: 'Manage incidents',
     Violations_Record: 'Record violations',
     Penalties_Warn: 'Issue warnings',

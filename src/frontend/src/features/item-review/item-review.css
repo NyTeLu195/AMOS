@@ -1,0 +1,423 @@
+/* Item requests review (ADR-055). Reuses the shared tokens and component classes; prematch.css styles the chips / thumbs. */
+
+.ir-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ir-layout__list {
+  position: sticky;
+  top: var(--space-4);
+}
+
+.ir-layout__list .card__body {
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+}
+
+@media (max-width: 1023px) {
+  .ir-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ir-layout__list {
+    position: static;
+  }
+
+  .ir-layout__list .card__body {
+    max-height: 360px;
+  }
+}
+
+/* ------------------------------------------------------------------ Match list */
+
+.ir-matches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ir-matches li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.ir-match {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-left: 3px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ir-match:hover {
+  background: var(--color-surface-hover);
+}
+
+.ir-match--selected {
+  border-left-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.ir-match--selected:hover {
+  background: var(--color-primary-soft);
+}
+
+.ir-match__head,
+.ir-match__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+.ir-match__meta {
+  justify-content: flex-start;
+  color: var(--color-text-muted);
+}
+
+.ir-match__code {
+  font-weight: 600;
+}
+
+.ir-match__small {
+  font-size: var(--fs-xs);
+}
+
+.ir-match__teams {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+
+.ir-match__team {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ------------------------------------------------------------------ Items */
+
+.ir-notice {
+  padding: var(--space-3) var(--space-4);
+}
+
+.ir-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ir-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid transparent;
+}
+
+.ir-item + .ir-item {
+  border-top: 1px solid var(--color-border);
+}
+
+.ir-item--Pending {
+  border-left-color: var(--color-warning);
+}
+
+.ir-item--Cancelled,
+.ir-item--Rejected {
+  background: var(--color-surface-2);
+}
+
+.ir-item--Cancelled .ir-item__main {
+  color: var(--color-text-muted);
+}
+
+.ir-item__photos {
+  min-width: 64px;
+}
+
+.ir-item__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ir-item__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ir-item__qty {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+.ir-item__note {
+  white-space: pre-wrap;
+}
+
+.ir-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--fs-xs);
+}
+
+.ir-item__review {
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+}
+
+.ir-item__history {
+  margin-top: var(--space-2);
+}
+
+.ir-item__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .ir-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ir-item__actions {
+    flex-direction: row;
+  }
+}
+
+/* ------------------------------------------------------------------ Print sheets (preview on screen) */
+
+.ir-print-controls {
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.ir-sheets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ir-sheet {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #fff;
+  color: #111;
+  font-size: 11pt;
+}
+
+.ir-sheet__head {
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 2px solid #111;
+}
+
+.ir-sheet__title {
+  margin: 0;
+  font-size: 15pt;
+  font-weight: 700;
+}
+
+.ir-sheet__area-note {
+  margin-top: 2px;
+  font-style: italic;
+  color: #444;
+}
+
+.ir-sheet__info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px var(--space-4);
+  margin: var(--space-2) 0 0;
+}
+
+.ir-sheet__info > div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ir-sheet__info dt {
+  font-weight: 600;
+}
+
+.ir-sheet__info dt::after {
+  content: ':';
+}
+
+.ir-sheet__info dd {
+  margin: 0;
+}
+
+.ir-sheet__team + .ir-sheet__team {
+  margin-top: var(--space-3);
+}
+
+.ir-sheet__team h3 {
+  margin: 0 0 4px;
+  font-size: 12pt;
+}
+
+.ir-sheet__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ir-sheet__table th,
+.ir-sheet__table td {
+  padding: 4px 6px;
+  border: 1px solid #555;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ir-sheet__table th {
+  background: #eee;
+  font-weight: 600;
+}
+
+.ir-sheet__table tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.ir-sheet__check,
+.ir-sheet__no,
+.ir-sheet__qty {
+  width: 1%;
+  white-space: nowrap;
+  text-align: center !important;
+}
+
+.ir-sheet__box {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #111;
+}
+
+.ir-sheet__photo {
+  width: 64px;
+  text-align: center !important;
+}
+
+.ir-sheet__img {
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto;
+  object-fit: cover;
+}
+
+.ir-sheet__empty {
+  margin: var(--space-3) 0;
+  font-style: italic;
+}
+
+.ir-sheet__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  font-size: 9pt;
+  color: #444;
+}
+
+.ir-sheet__sign {
+  min-width: 60mm;
+  padding-top: 14mm;
+  border-bottom: 1px dotted #111;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ Print: only the sheets, one page per area */
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html:has(body.ir-print-mode),
+  body.ir-print-mode {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body.ir-print-mode > *:not(.modal-overlay) {
+    display: none !important;
+  }
+
+  body.ir-print-mode .modal-overlay {
+    position: static;
+    display: block;
+    padding: 0;
+    background: none;
+    overflow: visible;
+    animation: none;
+  }
+
+  body.ir-print-mode .modal {
+    max-width: none;
+    max-height: none;
+    display: block;
+    box-shadow: none;
+    border-radius: 0;
+    background: #fff;
+  }
+
+  body.ir-print-mode .modal__header,
+  body.ir-print-mode .modal__footer,
+  body.ir-print-mode .ir-print-controls {
+    display: none !important;
+  }
+
+  body.ir-print-mode .modal__body {
+    padding: 0;
+    overflow: visible;
+  }
+
+  .ir-sheets {
+    display: block;
+  }
+
+  .ir-sheet {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .ir-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .ir-sheet__table th {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

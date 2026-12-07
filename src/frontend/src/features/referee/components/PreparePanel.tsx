@@ -1,9 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button, Card, ConfirmDialog, ErrorState, LoadingState } from '@/components/ui';
 import { matchesApi, useMatchRosters, type DraftSide, type LiveSnapshot } from '@/features/matches';
+import { useSubmittedLineups } from '@/features/prematch/api';
+import type { SubmittedLineup } from '@/features/prematch/types';
+import { useFormat } from '@/i18n/helpers';
 import { useRefereeCommand } from '../hooks';
-import { emptyLineup, lineupToEntries, lineupsOverlap, sameLineup, suggestLineup, validateLineup, type Gate, type LineupDraft } from '../logic';
+import {
+  emptyLineup,
+  lineupFromEntries,
+  lineupToEntries,
+  lineupsOverlap,
+  sameLineup,
+  suggestLineup,
+  validateLineup,
+  type Gate,
+  type LineupDraft,
+} from '../logic';
 import { CommandButton } from './CommandButton';
 import { LineupEditor, SideSelect } from './LineupEditor';
 
@@ -42,13 +55,30 @@ export function PreparePanel({ snapshot, gate, initial, onClose }: PreparePanelP
   const [touched, setTouched] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  // Pre-fill once with the suggested lineups (primary positions) when the roster arrives.
+  // Game 1 lineups the teams submitted (ADR-055). A failed request (no access…) just means no prefill.
+  const submitted = useSubmittedLineups(m.id);
+  const subA = submitted.data?.lineups.find((s) => s.teamId === m.teamAId) ?? null;
+  const subB = submitted.data?.lineups.find((s) => s.teamId === m.teamBId) ?? null;
+  const waitSubmitted = !editing && submitted.isLoading;
+  /** What each lineup was last filled with automatically and from which source ("suggest" or the submission time). */
+  const autoFill = useRef<{ A: { key: string; value: LineupDraft } | null; B: { key: string; value: LineupDraft } | null }>({ A: null, B: null });
+
+  // Pre-fill each team with its submitted lineup, otherwise the suggested one (primary positions), once the roster and
+  // the submissions are known. A later (re)submission replaces the lineup only while the referee has not changed it.
   useEffect(() => {
-    if (seeded || !roster.data) return;
-    setLineupA(suggestLineup(rosterA));
-    setLineupB(suggestLineup(rosterB));
+    if (editing || !roster.data || waitSubmitted) return;
+    const fill = (team: 'A' | 'B', sub: SubmittedLineup | null, teamRoster: typeof rosterA, current: LineupDraft, set: (v: LineupDraft) => void) => {
+      const key = sub ? sub.submittedAt : 'suggest';
+      const prev = autoFill.current[team];
+      if (prev && (prev.key === key || !sub || !sameLineup(current, prev.value))) return;
+      const value = sub ? lineupFromEntries(sub.lineup) : suggestLineup(teamRoster);
+      autoFill.current[team] = { key, value };
+      set(value);
+    };
+    fill('A', subA, rosterA, lineupA, setLineupA);
+    fill('B', subB, rosterB, lineupB, setLineupB);
     setSeeded(true);
-  }, [roster.data, seeded, rosterA, rosterB]);
+  }, [editing, roster.data, waitSubmitted, subA, subB, rosterA, rosterB, lineupA, lineupB]);
 
   const prepare = useRefereeCommand(m.id, () =>
     matchesApi.prepare(m.id, { teamASide: side, teamALineup: lineupToEntries(lineupA), teamBLineup: lineupToEntries(lineupB) }),
@@ -69,7 +99,7 @@ export function PreparePanel({ snapshot, gate, initial, onClose }: PreparePanelP
   const show = (code: string | null) => (code && (touched || seeded) ? t(`errors.${code}`) : null);
 
   if (roster.error) return <ErrorState error={roster.error} onRetry={() => void roster.refetch()} />;
-  if (roster.isLoading) return <LoadingState />;
+  if (roster.isLoading || waitSubmitted) return <LoadingState />;
 
   const formGate: Gate = !gate.ok ? gate : !valid ? { ok: false, reason: 'lineupInvalid' } : unchanged ? { ok: false, reason: 'noChanges' } : gate;
 
@@ -87,26 +117,36 @@ export function PreparePanel({ snapshot, gate, initial, onClose }: PreparePanelP
           opponentName={m.teamBName}
         />
         <div className="ref-grid-2">
-          <LineupEditor
-            title={`${t('matches.teamA')} · ${m.teamAName}`}
-            side={side}
-            roster={rosterA}
-            value={lineupA}
-            onChange={setLineupA}
-            disabled={!gate.ok}
-            allowSuggest
-            error={show(errA)}
-          />
-          <LineupEditor
-            title={`${t('matches.teamB')} · ${m.teamBName}`}
-            side={side === 'Blue' ? 'Red' : 'Blue'}
-            roster={rosterB}
-            value={lineupB}
-            onChange={setLineupB}
-            disabled={!gate.ok}
-            allowSuggest
-            error={show(errB)}
-          />
+          <div className="stack-sm">
+            <LineupEditor
+              title={`${t('matches.teamA')} · ${m.teamAName}`}
+              side={side}
+              roster={rosterA}
+              value={lineupA}
+              onChange={setLineupA}
+              disabled={!gate.ok}
+              allowSuggest
+              error={show(errA)}
+            />
+            {submitted.isSuccess && (submitted.data.enabled || !!subA) && (
+              <SubmittedNote submission={subA} value={lineupA} editing={editing} disabled={!gate.ok} onUse={setLineupA} />
+            )}
+          </div>
+          <div className="stack-sm">
+            <LineupEditor
+              title={`${t('matches.teamB')} · ${m.teamBName}`}
+              side={side === 'Blue' ? 'Red' : 'Blue'}
+              roster={rosterB}
+              value={lineupB}
+              onChange={setLineupB}
+              disabled={!gate.ok}
+              allowSuggest
+              error={show(errB)}
+            />
+            {submitted.isSuccess && (submitted.data.enabled || !!subB) && (
+              <SubmittedNote submission={subB} value={lineupB} editing={editing} disabled={!gate.ok} onUse={setLineupB} />
+            )}
+          </div>
         </div>
         {overlap && <Alert tone="danger">{t(`errors.${overlap}`)}</Alert>}
         {sideChanged && hasSignatures && <Alert tone="warning">{t('referee.prepare.signaturesCleared')}</Alert>}
@@ -152,5 +192,41 @@ export function PreparePanel({ snapshot, gate, initial, onClose }: PreparePanelP
         }}
       />
     </Card>
+  );
+}
+
+/**
+ * Where a team's Game 1 lineup comes from (ADR-055): prefilled from / same as / changed from the lineup the team
+ * submitted (with a way back to it), or a warning when the team did not submit one.
+ */
+function SubmittedNote({
+  submission,
+  value,
+  editing,
+  disabled,
+  onUse,
+}: {
+  submission: SubmittedLineup | null;
+  value: LineupDraft;
+  editing: boolean;
+  disabled: boolean;
+  onUse: (lineup: LineupDraft) => void;
+}) {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  if (!submission) return <Alert tone="warning">{t('referee.prepare.lineupNotSubmitted')}</Alert>;
+  const lineup = lineupFromEntries(submission.lineup);
+  const params = { time: fmt.dateTime(submission.submittedAt), name: submission.submittedBy };
+  if (sameLineup(value, lineup))
+    return <div className="subtle">{editing ? t('referee.prepare.lineupSameAsSubmitted', params) : t('referee.prepare.lineupPrefilled', params)}</div>;
+  return (
+    <div className="row subtle">
+      <span>{t('referee.prepare.lineupChangedFromSubmitted', params)}</span>
+      {!disabled && (
+        <Button size="sm" variant="ghost" icon="refresh" onClick={() => onUse(lineup)}>
+          {t('referee.prepare.useSubmittedLineup')}
+        </Button>
+      )}
+    </div>
   );
 }

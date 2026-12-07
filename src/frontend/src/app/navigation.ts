@@ -10,6 +10,8 @@ export type NavKey =
   | 'teamWorkspace'
   | 'obsWorkspace'
   | 'schedule'
+  | 'itemReview'
+  | 'venues'
   | 'tournaments'
   | 'overview'
   | 'teams'
@@ -51,8 +53,10 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'teamWorkspace', path: '/team', icon: 'flag', section: 'workspace', requirement: { anyOf: [P.TeamParticipate] } },
   { key: 'obsWorkspace', path: '/obs', icon: 'broadcast', section: 'workspace', requirement: { anyOf: [P.MatchesViewLive] } },
   { key: 'schedule', path: '/schedule', icon: 'calendar', section: 'workspace', requirement: { anyOf: [P.MatchesViewSchedule] } },
+  { key: 'itemReview', path: '/item-review', icon: 'package', section: 'workspace', requirement: { anyOf: [P.ItemsReview, P.MatchesOperate] } },
 
   { key: 'tournaments', path: '/tournaments', icon: 'trophy', section: 'competition', requirement: { anyOf: [P.TournamentsView, P.TournamentsManage] } },
+  { key: 'venues', path: '/venues', icon: 'pin', section: 'competition', requirement: { anyOf: [P.TournamentsManage] } },
   { key: 'overview', path: '/overview', icon: 'bracket', section: 'competition', requirement: { anyOf: [P.StandingsView] } },
   {
     key: 'teams',

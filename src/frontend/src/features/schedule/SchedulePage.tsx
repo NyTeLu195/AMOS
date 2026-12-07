@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocalName } from '@/features/prematch/names';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Alert,
@@ -9,6 +10,7 @@ import {
   ConfirmDialog,
   DataTable,
   EmptyState,
+  Icon,
   Input,
   PageHeader,
   Pagination,
@@ -60,6 +62,7 @@ type Dialog =
  */
 export default function SchedulePage() {
   const { t } = useTranslation();
+  const localName = useLocalName();
   const labels = useMatchLabels();
   const fmt = useFormat();
   const toast = useToast();
@@ -169,6 +172,11 @@ export default function SchedulePage() {
               {[seasonName(m.seasonId), stageName(m.stageId), m.bracketPosition ? t('schedule.bracket', { position: m.bracketPosition }) : null]
                 .filter(Boolean)
                 .join(' · ')}
+            </span>
+          )}
+          {m.venueName && (
+            <span className="table__cell-sub" title={t('venues.schedule.column')}>
+              <Icon name="pin" size={12} /> {localName({ name: m.venueName, nameEn: m.venueNameEn })}
             </span>
           )}
         </span>

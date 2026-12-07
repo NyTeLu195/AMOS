@@ -114,6 +114,11 @@ export const zhHans: RefereeMessages = {
       submit: '准备比赛',
       confirmTitle: '准备 {{code}}？',
       confirmMessage: '将为两队开启比赛房间，本场成为进行中的比赛，OBS 会收到首发阵容。',
+      lineupPrefilled: '已按战队于 {{time}} 提交的阵容预填（提交人：{{name}}）。',
+      lineupSameAsSubmitted: '与战队于 {{time}} 提交的阵容一致（提交人：{{name}}）。',
+      lineupChangedFromSubmitted: '已在战队于 {{time}} 提交的阵容基础上调整（提交人：{{name}}）。',
+      useSubmittedLineup: '使用战队提交的阵容',
+      lineupNotSubmitted: '战队尚未提交阵容。',
     },
     lineup: {
       choose: '— 选择选手 —',

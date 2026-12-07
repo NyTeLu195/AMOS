@@ -1,5 +1,26 @@
 # PROGRESS
 
+## 2026-12-07 – Cổng đội trên web: đội hình ván 1, đăng ký vật dụng, khu thi đấu (ADR-055)
+
+- Cấu hình trận (Hệ thống → Mùa → Giai đoạn → Trận) có nhóm mới **Cổng đội & đăng ký trước trận**: phòng thi đấu trên web
+  (tắt = chỉ vào phòng bằng AMOS Team Desktop), hạn nộp đội hình ván 1, hạn đăng ký vật dụng (Tắt / Không hạn / Giờ cố định
+  trong ngày hoặc N ngày trước / X phút trước giờ bắt đầu), múi giờ sự kiện.
+- Tài khoản đội trên web: trang **Lịch thi đấu & đăng ký** với các trận sắp tới (đối thủ, giờ, khu thi đấu, trạng thái đội
+  hình và vật dụng, hạn chốt), kết quả gần đây; mỗi trận có tab **Đội hình ván 1** (lưu là nộp, sửa được đến hạn) và
+  **Vật dụng** (nháp, gửi duyệt nhiều cái, sửa & gửi lại khi bị từ chối, hủy, sao chép từ trận trước, lọc theo khu vực,
+  lịch sử từng vật dụng). Khi trận đang mở và web được phép, trang đội vẫn hiện phòng thi đấu như trước.
+- Trọng tài: form Chuẩn bị trận điền sẵn đội hình đội đã nộp (vẫn sửa được); khác bản đội nộp thì đội được báo và lịch sử ghi lại.
+- Trang **Duyệt vật dụng** (Trưởng trọng tài, Admin; trọng tài xem): duyệt toàn bộ / một số khu vực (kèm lý do), từ chối,
+  hủy duyệt, duyệt tất cả của một đội, in theo khu vực. Quyền mới `Items.Review` (migration cấp cho Trưởng trọng tài và Admin).
+- Trang **Khu thi đấu**: danh mục khu thi đấu và khu vực (mẫu 4 khu vực khi tạo); gán cho mùa, giai đoạn, vòng; ghi đè theo
+  trận trong form lịch thi đấu.
+- Khu thi đấu và khu vực có thêm **Tên tiếng Anh** (không bắt buộc; mẫu khu vực điền sẵn). Giao diện ngôn ngữ khác tiếng Việt
+  hiện tên tiếng Anh; bản in theo khu vực và lịch sử vật dụng ghi cả hai tên ("Phòng đội (Team room)"). Sao chép vật dụng giữa
+  hai khu thi đấu khớp khu vực theo tên tiếng Việt, rồi theo tên tiếng Anh. Migration `VenueEnglishNames`.
+- Lịch sử vật dụng: các mục ghi trong cùng một thao tác (Tạo + Gửi, Sửa + Gửi lại) cách nhau ít nhất 1 ms để luôn đúng thứ tự.
+- Migration `TeamPortalItemsAndVenues` (Venues, VenueAreas, StageRoundVenues, Season/Stage/Match.VenueId,
+  TeamLineupSubmissions, ItemRequests, PreMatchHistory). Ảnh vật dụng lưu trong kho file (`items/…`), xem qua `GET /api/item-images`.
+
 ## 2026-12-06 – Sửa bên sân và đội hình ván 1 trước khi khóa lựa chọn (ADR-054)
 
 - Trận Đã chuẩn bị, chưa khóa: nút **Sửa bên sân & đội hình** mở lại form Chuẩn bị với lựa chọn hiện tại; **Lưu thay đổi**

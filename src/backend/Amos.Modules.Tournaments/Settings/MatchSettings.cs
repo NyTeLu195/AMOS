@@ -83,6 +83,13 @@ public static class StatisticFields
 /// Teams re-enter their account password to Confirm side / lineup between games (§25.1, default true). Optional
 /// parameter so snapshots and defaults stored before the setting existed keep requiring the password.
 /// </param>
+/// <param name="TeamWebMatchAccess">
+/// Team accounts may open the match room in a web browser (default true). False: only the Team Desktop app enters the
+/// match; on the web teams see their schedule, Game 1 lineup and item requests (ADR-055).
+/// </param>
+/// <param name="LineupDeadline">Teams submit their Game 1 lineup before the match (null = disabled, ADR-055).</param>
+/// <param name="ItemDeadline">Teams register the items they bring into the venue areas (null = disabled, ADR-055).</param>
+/// <param name="EventTimeZone">Time zone of fixed-time deadlines (null = Asia/Ho_Chi_Minh).</param>
 /// <param name="CampSignatureRequired">
 /// Both teams must sign the camp (side) selection of every game before it can go on: Game 1 on the referee desk after
 /// Prepare, Game 2+ in the team confirmation (ADR-049, default false). Signatures always show on the Match Report.
@@ -104,8 +111,16 @@ public sealed record MatchSettings(
     IReadOnlyDictionary<string, StatisticRequirement> GameStatistics,
     RankingSettings Ranking,
     bool TeamConfirmationPassword = true,
-    bool CampSignatureRequired = false)
+    bool CampSignatureRequired = false,
+    bool TeamWebMatchAccess = true,
+    SubmissionDeadline? LineupDeadline = null,
+    SubmissionDeadline? ItemDeadline = null,
+    string? EventTimeZone = null)
 {
+    [JsonIgnore] public SubmissionDeadline LineupDeadlineRule => LineupDeadline ?? SubmissionDeadline.Off;
+    [JsonIgnore] public SubmissionDeadline ItemDeadlineRule => ItemDeadline ?? SubmissionDeadline.Off;
+    [JsonIgnore] public TimeZoneInfo EventZone => Settings.EventTimeZone.Resolve(EventTimeZone);
+
     public bool UnlimitedSubstitutions => MaxSubstitutionsPerGame is null && MaxSubstitutionsPerMatch is null;
 
     /// <summary>True when the deciding game of this series uses the Deciding Game rules (see <see cref="DecidingGameSettings.MinimumBestOf"/>).</summary>
@@ -144,7 +159,11 @@ public sealed record MatchSettings(
         GameStatistics: StatisticFields.All.ToDictionary(f => f, f => StatisticRequirement.Optional),
         Ranking: new RankingSettings(RankingPointsMode.PerMatchWin, 1, 0, [], TieBreakerCriteria.Default),
         TeamConfirmationPassword: true,
-        CampSignatureRequired: false);
+        CampSignatureRequired: false,
+        TeamWebMatchAccess: true,
+        LineupDeadline: SubmissionDeadline.Off,
+        ItemDeadline: SubmissionDeadline.Off,
+        EventTimeZone: Settings.EventTimeZone.Default);
 
 
     public void Validate()
@@ -162,6 +181,9 @@ public sealed record MatchSettings(
         if (GameStatistics.Keys.Any(k => !StatisticFields.All.Contains(k))) Fail("gameStatistics");
         if (Ranking.TieBreakers.Any(t => !TieBreakerCriteria.All.Contains(t)) || Ranking.TieBreakers.Distinct().Count() != Ranking.TieBreakers.Count) Fail("ranking.tieBreakers");
         if (Ranking.ScoreRules.Any(r => r.WinnerGames != r.BestOf / 2 + 1 || r.LoserGames < 0 || r.LoserGames >= r.WinnerGames)) Fail("ranking.scoreRules");
+        if (LineupDeadline?.Problem() is { } lp) Fail("lineupDeadline." + lp);
+        if (ItemDeadline?.Problem() is { } ip) Fail("itemDeadline." + ip);
+        if (EventTimeZone is not null && !Settings.EventTimeZone.TryResolve(EventTimeZone, out _)) Fail("eventTimeZone");
     }
 
     private static void ValidateSequence(IReadOnlyList<DraftStep> steps, string field)
@@ -182,6 +204,10 @@ public sealed record SettingsOverride
     public bool? OverridePasswordConfirmation { get; init; }
     public bool? TeamConfirmationPassword { get; init; }
     public bool? CampSignatureRequired { get; init; }
+    public bool? TeamWebMatchAccess { get; init; }
+    public SubmissionDeadline? LineupDeadline { get; init; }
+    public SubmissionDeadline? ItemDeadline { get; init; }
+    public string? EventTimeZone { get; init; }
     public bool? GlobalBanPickEnabled { get; init; }
     public DraftValidationMode? DraftValidationMode { get; init; }
     public IReadOnlyList<DraftStep>? DraftSequence { get; init; }
@@ -214,6 +240,10 @@ public sealed record SettingsOverride
             OverridePasswordConfirmation = OverridePasswordConfirmation ?? b.OverridePasswordConfirmation,
             TeamConfirmationPassword = TeamConfirmationPassword ?? b.TeamConfirmationPassword,
             CampSignatureRequired = CampSignatureRequired ?? b.CampSignatureRequired,
+            TeamWebMatchAccess = TeamWebMatchAccess ?? b.TeamWebMatchAccess,
+            LineupDeadline = LineupDeadline ?? b.LineupDeadline,
+            ItemDeadline = ItemDeadline ?? b.ItemDeadline,
+            EventTimeZone = EventTimeZone ?? b.EventTimeZone,
             GlobalBanPickEnabled = GlobalBanPickEnabled ?? b.GlobalBanPickEnabled,
             DraftValidationMode = DraftValidationMode ?? b.DraftValidationMode,
             DraftSequence = DraftSequence ?? b.DraftSequence,

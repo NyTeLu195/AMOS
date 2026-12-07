@@ -58,6 +58,7 @@ internal sealed class MatchConfiguration : IEntityTypeConfiguration<Match>
         b.HasIndex(x => x.OperationLock).IsUnique().HasFilter("[OperationLock] = 1").HasDatabaseName("UX_Matches_SingleActive");
         b.HasIndex(x => new { x.SeasonId, x.Status });
         b.HasIndex(x => x.ScheduledStartTime);
+        b.HasOne<Venue>().WithMany().HasForeignKey(x => x.VenueId).OnDelete(DeleteBehavior.Restrict);
         b.Ignore(x => x.IsActive);
     }
 }
@@ -266,5 +267,52 @@ internal sealed class ChangeRequestConfiguration : IEntityTypeConfiguration<Chan
         b.Property(x => x.ImpactJson).HasMaxLength(-1);
         b.HasIndex(x => new { x.Status, x.RequestedAt });
         b.HasIndex(x => x.MatchId);
+    }
+}
+
+internal sealed class TeamLineupSubmissionConfiguration : IEntityTypeConfiguration<TeamLineupSubmission>
+{
+    public void Configure(EntityTypeBuilder<TeamLineupSubmission> b)
+    {
+        b.ToTable("TeamLineupSubmissions", Schema.Name);
+        b.HasOne<Match>().WithMany().HasForeignKey(x => x.MatchId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Team>().WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.MatchId, x.TeamId }).IsUnique();
+        b.Property(x => x.LineupJson).HasMaxLength(2000);
+        b.Property(x => x.SubmittedByName).HasMaxLength(200);
+    }
+}
+
+internal sealed class ItemRequestConfiguration : IEntityTypeConfiguration<ItemRequest>
+{
+    public void Configure(EntityTypeBuilder<ItemRequest> b)
+    {
+        b.ToTable("ItemRequests", Schema.Name, t => t.HasCheckConstraint("CK_ItemRequests_Quantity", "[Quantity] BETWEEN 1 AND 999"));
+        b.HasOne<Match>().WithMany().HasForeignKey(x => x.MatchId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Team>().WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Restrict);
+        b.Property(x => x.Name).HasMaxLength(200);
+        b.Property(x => x.Note).HasMaxLength(1000);
+        b.Property(x => x.ImagesJson).HasMaxLength(2000);
+        b.Property(x => x.AreaIdsJson).HasMaxLength(2000);
+        b.Property(x => x.ApprovedAreaIdsJson).HasMaxLength(2000);
+        b.Property(x => x.ReviewNote).HasMaxLength(1000);
+        b.Property(x => x.ReviewedByName).HasMaxLength(200);
+        b.Property(x => x.CreatedByName).HasMaxLength(200);
+        b.HasIndex(x => new { x.MatchId, x.TeamId, x.Status });
+    }
+}
+
+internal sealed class PreMatchHistoryConfiguration : IEntityTypeConfiguration<PreMatchHistory>
+{
+    public void Configure(EntityTypeBuilder<PreMatchHistory> b)
+    {
+        b.ToTable("PreMatchHistory", Schema.Name);
+        b.HasOne<Match>().WithMany().HasForeignKey(x => x.MatchId).OnDelete(DeleteBehavior.Cascade);
+        b.Property(x => x.Action).HasMaxLength(32);
+        b.Property(x => x.ActorName).HasMaxLength(200);
+        b.Property(x => x.ActorRole).HasMaxLength(32);
+        b.Property(x => x.ChangesJson).HasMaxLength(-1);
+        b.Property(x => x.Reason).HasMaxLength(1000);
+        b.HasIndex(x => new { x.MatchId, x.TeamId, x.ItemId });
     }
 }

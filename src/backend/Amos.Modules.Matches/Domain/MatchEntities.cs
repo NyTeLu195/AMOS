@@ -35,6 +35,8 @@ public sealed class Match : AggregateRoot
     /// <summary>Best Of chosen at scheduling; null = inherited from configuration.</summary>
     public int? BestOfOverride { get; set; }
     public DateTime? ScheduledStartTime { get; set; }
+    /// <summary>Venue chosen for this match; null = from the configuration (Stage round &gt; Stage &gt; Season, ADR-055).</summary>
+    public Guid? VenueId { get; set; }
     public DateTime? ActualStartTime { get; set; }
     public DateTime? ActualEndTime { get; set; }
     /// <summary>Official score (used by standings/bracket).</summary>

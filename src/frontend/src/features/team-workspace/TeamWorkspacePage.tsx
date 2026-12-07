@@ -1,146 +1,53 @@
+import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import { Alert, Button, ConnectionIndicator, EmptyState, ErrorState, LoadingState, PageHeader, useToast } from '@/components/ui';
-import { useAuth } from '@/features/auth/AuthProvider';
-import {
-  MatchEvents,
-  matchKeys,
-  useCurrentMatch,
-  useLiveMatch,
-  DataFreshnessBanner,
-  useMatchRosters,
-  type MatchEventPayloads,
-} from '@/features/matches';
-import { isApiError } from '@/lib/api/errors';
-import { Permissions } from '@/lib/auth/permissions';
-import { TeamMatchRoom } from './components/TeamMatchRoom';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { LoadingState } from '@/components/ui';
+import { useCurrentMatch } from '@/features/matches';
+import { prematchKeys, usePreMatchRealtime, useTeamPortal } from '@/features/prematch/api';
+import { PortalMatchPage } from './portal/PortalMatchPage';
+import { PortalOverview } from './portal/PortalOverview';
+import { TeamRoom } from './TeamRoomPage';
 import './teamWorkspace.css';
 
+/** Path of the team's schedule / pre-match pages inside the workspace (ADR-055). */
+export const TEAM_PORTAL_PATH = '/team/schedule';
+
 /**
- * Team workspace (§45.2, §17): no history — only the team's current active match. States: no active match
- * (waiting screen, refreshed by `match.prepared` pushed to the team account) and the Match Room.
+ * Team workspace on the web (ADR-055): the match room when the team has an active match and the room is allowed in a
+ * browser (multi-level setting "Match room on the web"), otherwise the team's schedule with the Game 1 lineup and item
+ * requests of each upcoming match. Team Desktop renders {@link TeamRoom} directly (DesktopPage).
  */
 export default function TeamWorkspacePage() {
-  const { t } = useTranslation();
-  const { hasPermission } = useAuth();
-  const toast = useToast();
+  usePreMatchRealtime();
+  return (
+    <Routes>
+      <Route index element={<TeamHome />} />
+      <Route path="schedule" element={<PortalOverview />} />
+      <Route path="matches/:matchId" element={<PortalMatchPage />} />
+      <Route path="*" element={<Navigate to="/team" replace />} />
+    </Routes>
+  );
+}
+
+function TeamHome() {
   const queryClient = useQueryClient();
-  const canAct = hasPermission(Permissions.TeamParticipate);
   const current = useCurrentMatch();
+  const portal = useTeamPortal();
   const matchId = current.data ?? null;
 
-  const live = useLiveMatch(matchId, {
-    onEvent: (event, data) => {
-      switch (event) {
-        case MatchEvents.Started:
-          toast.info(t('teamWorkspace.events.started'));
-          break;
-        case MatchEvents.ConfirmationOpened:
-          toast.show(t('teamWorkspace.events.confirmationOpened', { number: (data as MatchEventPayloads['confirmation.opened']).gameNumber }), 'warning', 10_000);
-          break;
-        case MatchEvents.OverrideRequested: {
-          const o = data as MatchEventPayloads['override.requested'];
-          if (o.targetTeamId === live.snapshot?.viewer.teamId) toast.show(t('teamWorkspace.events.overrideRequested'), 'warning', 10_000);
-          break;
-        }
-        case MatchEvents.GameStarted:
-          toast.info(t('teamWorkspace.events.gameStarted', { number: (data as MatchEventPayloads['game.started']).gameNumber }));
-          break;
-        case MatchEvents.Completed:
-          // The backend revokes every Team session right after this event (§17.3); the global handler then
-          // returns to the login page. Keep a long toast so the reason is visible there.
-          toast.show(t('teamWorkspace.events.completed'), 'info', 15_000);
-          break;
-        default:
-          break;
-      }
-    },
-  });
+  // A match was prepared / started / ended: the portal's current match and room permission change too.
+  useEffect(() => {
+    void queryClient.invalidateQueries({ queryKey: prematchKeys.portal });
+  }, [matchId, queryClient]);
 
-  const snapshot = live.snapshot;
-  const teamId = snapshot?.viewer.teamId ?? null;
-  // Team accounts receive only their own roster (eligibility + suspension) — the substitution candidates.
-  const rosters = useMatchRosters(matchId, { enabled: !!teamId });
-
-  const title = t('teamWorkspace.title');
-
-  if (current.isLoading) {
+  if (current.isLoading || (matchId && portal.isLoading)) {
     return (
       <div className="page">
-        <PageHeader title={title} />
         <LoadingState />
       </div>
     );
   }
-
-  if (current.error) {
-    return (
-      <div className="page">
-        <PageHeader title={title} />
-        <ErrorState error={current.error} onRetry={() => void current.refetch()} />
-      </div>
-    );
-  }
-
-  // 403/404 on the live snapshot: the match ended or this account no longer participates → back to waiting.
-  const notParticipant = live.accessLost || (isApiError(live.error) && (live.error.status === 403 || live.error.status === 404));
-
-  if (!matchId || notParticipant) {
-    return (
-      <div className="page">
-        <PageHeader title={title} subtitle={t('teamWorkspace.subtitle')} actions={<ConnectionIndicator />} />
-        <div className="tw-waiting">
-          <EmptyState
-            icon="flag"
-            title={t('teamWorkspace.waiting.title')}
-            description={t('teamWorkspace.waiting.description')}
-            action={
-              <Button
-                icon="refresh"
-                loading={current.isFetching}
-                onClick={() => void queryClient.invalidateQueries({ queryKey: matchKeys.current })}
-              >
-                {t('common.refresh')}
-              </Button>
-            }
-          />
-          <p className="subtle tw-waiting__hint">{t('teamWorkspace.waiting.hint')}</p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="page">
-      <PageHeader
-        title={snapshot ? t('teamWorkspace.roomTitle', { code: snapshot.match.code }) : title}
-        subtitle={snapshot ? `${snapshot.match.teamAName} ${t('matches.vs')} ${snapshot.match.teamBName}` : undefined}
-        actions={
-          <Button size="sm" icon="refresh" loading={live.isFetching} onClick={() => void live.refetch()}>
-            {t('common.refresh')}
-          </Button>
-        }
-      />
-      <DataFreshnessBanner freshness={snapshot?.dataFreshness} />
-      {live.isLoading || !snapshot ? (
-        live.error ? (
-          <ErrorState error={live.error} onRetry={() => void live.refetch()} />
-        ) : (
-          <LoadingState />
-        )
-      ) : !teamId ? (
-        <Alert tone="info">{t('teamWorkspace.notTeamViewer')}</Alert>
-      ) : (
-        <TeamMatchRoom
-          snapshot={snapshot}
-          teamId={teamId}
-          receivedAt={live.receivedAt}
-          canAct={canAct}
-          roster={rosters.data ? (rosters.byTeam[teamId] ?? []) : null}
-          rosterNames={rosters.names}
-          rosterError={rosters.error}
-        />
-      )}
-    </div>
-  );
+  const roomAllowed = portal.data?.roomAllowed ?? true;
+  if (matchId && roomAllowed) return <TeamRoom fallback={<PortalOverview />} portalLink={TEAM_PORTAL_PATH} />;
+  return <PortalOverview />;
 }

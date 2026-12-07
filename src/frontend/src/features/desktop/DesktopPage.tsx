@@ -14,7 +14,7 @@ import { isDesktopHost, onWindowState, reportState, requestCredential, sendComma
 import { useRealtimeEvent } from '@/lib/realtime/RealtimeProvider';
 import './desktop.css';
 
-const TeamWorkspacePage = lazyPage(() => import('@/features/team-workspace/TeamWorkspacePage'));
+const TeamRoomPage = lazyPage(() => import('@/features/team-workspace/TeamRoomPage'));
 
 /** Retry delay after a failed machine sign-in (the endpoint is rate limited like a password login). */
 const LOGIN_RETRY_MS = 15_000;
@@ -124,7 +124,7 @@ export default function DesktopPage() {
         </header>
         <main className="desktop-main">
           <Suspense fallback={<LoadingState />}>
-            <TeamWorkspacePage />
+            <TeamRoomPage />
           </Suspense>
         </main>
       </div>

@@ -16,6 +16,8 @@ public sealed class TournamentsModule : IModule
         services.AddScoped<TournamentDirectory>();
         services.AddScoped<ITournamentDirectory>(sp => sp.GetRequiredService<TournamentDirectory>());
         services.AddScoped<StructureService>();
+        services.AddScoped<VenueService>();
+        services.AddScoped<IVenueDirectory>(sp => sp.GetRequiredService<VenueService>());
         services.AddScoped<ParticipantService>();
         services.AddScoped<HeroAvailabilityService>();
         services.AddScoped<IDataSeeder, TournamentSeeder>();

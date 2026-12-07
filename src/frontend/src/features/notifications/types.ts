@@ -28,6 +28,7 @@ export const NOTIFICATION_CATEGORIES = [
   'SessionRevocation',
   'ForceLogout',
   'StartingLineup',
+  'ItemRequest',
   'System',
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];

@@ -49,6 +49,7 @@ public sealed class MatchOperationsService(
     MatchAccess access,
     ITournamentDirectory tournaments,
     IMatchSettingsResolver settingsResolver,
+    PreMatchSupport preMatch,
     IParticipantSuspensionChecker suspensions,
     IMatchPenaltyEffects penalties,
     DraftService drafts,
@@ -111,6 +112,8 @@ public sealed class MatchOperationsService(
         db.Set<Game>().Add(game);
         await access.SetGameLineupAsync(game.Id, match.TeamAId, r.TeamALineup, namesA, ct);
         await access.SetGameLineupAsync(game.Id, match.TeamBId, r.TeamBLineup, namesB, ct);
+        await preMatch.RecordRefereeLineupAsync(match, match.TeamAId, null, r.TeamALineup, namesA, now, ct);
+        await preMatch.RecordRefereeLineupAsync(match, match.TeamBId, null, r.TeamBLineup, namesB, now, ct);
 
         audit.Log(AuditActions.MatchPreparation, nameof(Match), match.Id, null,
             new { r.TeamASide, r.TeamALineup, r.TeamBLineup, settings.BestOf }, scope: new AuditScope(match.TournamentId, match.Id, game.Id));
@@ -159,6 +162,8 @@ public sealed class MatchOperationsService(
         {
             await access.SetGameLineupAsync(game.Id, match.TeamAId, r.TeamALineup, namesA, ct);
             await access.SetGameLineupAsync(game.Id, match.TeamBId, r.TeamBLineup, namesB, ct);
+            await preMatch.RecordRefereeLineupAsync(match, match.TeamAId, oldA, r.TeamALineup, namesA, now, ct);
+            await preMatch.RecordRefereeLineupAsync(match, match.TeamBId, oldB, r.TeamBLineup, namesB, now, ct);
         }
 
         audit.Log(AuditActions.MatchPreparation, nameof(Match), match.Id,

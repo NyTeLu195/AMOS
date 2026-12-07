@@ -157,4 +157,10 @@ public static class AuditActions
     public const string HeroModification = "Hero.Modification";
     public const string HeroAvailability = "Hero.Availability";
     public const string ConfigurationChanged = "Configuration.Changed";
+    /// <summary>Venues (khu thi đấu), their areas and their assignment to seasons / stages / rounds (ADR-055).</summary>
+    public const string VenueConfiguration = "Venue.Configuration";
+    /// <summary>Game 1 lineup submitted by a team before the match (ADR-055).</summary>
+    public const string LineupSubmission = "Team.LineupSubmission";
+    /// <summary>Item requests: team edits / submissions and Referee Lead decisions (ADR-055).</summary>
+    public const string ItemRequest = "Team.ItemRequest";
 }

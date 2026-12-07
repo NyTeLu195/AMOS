@@ -118,6 +118,11 @@ export const en = {
       submit: 'Prepare match',
       confirmTitle: 'Prepare {{code}}?',
       confirmMessage: 'The match room opens for both teams and this match becomes the active match. OBS receives the starting lineups.',
+      lineupPrefilled: 'Prefilled from the lineup the team submitted at {{time}} – by {{name}}.',
+      lineupSameAsSubmitted: 'Same as the lineup the team submitted at {{time}} – by {{name}}.',
+      lineupChangedFromSubmitted: 'Changed from the lineup the team submitted at {{time}} – by {{name}}.',
+      useSubmittedLineup: 'Use the team\'s lineup',
+      lineupNotSubmitted: 'The team has not submitted a lineup.',
     },
     lineup: {
       choose: '— Choose a player —',

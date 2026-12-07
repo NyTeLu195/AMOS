@@ -253,6 +253,13 @@ export interface MatchSummaryDto {
    * Note: the `bestOf` of the schedule request is a separate column (not returned); `bestOf` above is the effective value.
    */
   settingsOverride: SettingsOverride | null;
+  /** Per-match venue override (ADR-055); null = inherited from the season/stage/round assignment. */
+  venueId?: Guid | null;
+  /** Venue in effect: match override ?? stage round ?? stage ?? season default. */
+  effectiveVenueId?: Guid | null;
+  /** Name of the effective venue. */
+  venueName?: string | null;
+  venueNameEn?: string | null;
 }
 
 /** GET /api/matches query (MatchListQuery). */
@@ -291,6 +298,8 @@ export interface ScheduleMatchRequest {
   /** TieBreak requires Matches.CreateTieBreak, the others Matches.Schedule. */
   kind: MatchKind;
   settings: SettingsOverride | null;
+  /** Per-match venue override (ADR-055); null = inherited. */
+  venueId?: Guid | null;
 }
 
 export interface UpdateScheduleRequest {

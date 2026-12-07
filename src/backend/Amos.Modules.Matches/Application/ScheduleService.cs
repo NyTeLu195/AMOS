@@ -13,14 +13,20 @@ namespace Amos.Modules.Matches.Application;
 public sealed record ScheduleMatchRequest(
     Guid SeasonId, Guid TeamAId, Guid TeamBId, int? BestOf, Guid? StageId, Guid? GroupId, int? Round,
     DateTime? ScheduledStartTime, int? MatchOrder, string? Code, string? BracketPosition, Guid? AssignedRefereeId,
-    string? Description, MatchKind Kind, SettingsOverride? Settings);
+    string? Description, MatchKind Kind, SettingsOverride? Settings, Guid? VenueId = null);
 
 public sealed record MatchSummaryDto(
     Guid Id, string Code, Guid TournamentId, Guid SeasonId, Guid? StageId, Guid? GroupId, int? Round, int? MatchOrder, string? BracketPosition,
     string Kind, Guid TeamAId, string TeamAName, string? TeamALogo, Guid TeamBId, string TeamBName, string? TeamBLogo, int BestOf,
     DateTime? ScheduledStartTime, DateTime? ActualStartTime, DateTime? ActualEndTime, int TeamAScore, int TeamBScore,
     int ActualTeamAScore, int ActualTeamBScore, Guid? WinnerTeamId, Guid? AssignedRefereeId, string Status, string ResultType,
-    string? Description, SettingsOverride? SettingsOverride);
+    string? Description, SettingsOverride? SettingsOverride,
+    /// <summary>Venue chosen for the match (null = from the configuration).</summary>
+    Guid? VenueId = null,
+    /// <summary>Venue the match is played at: <see cref="VenueId"/> or Stage round &gt; Stage &gt; Season (ADR-055).</summary>
+    Guid? EffectiveVenueId = null,
+    string? VenueName = null,
+    string? VenueNameEn = null);
 
 public sealed record MatchListQuery(Guid? TournamentId, Guid? SeasonId, Guid? StageId, Guid? TeamId, string? Status, DateTime? From, DateTime? To, int Page = 1, int PageSize = 100);
 
@@ -31,7 +37,9 @@ public sealed class ScheduleService(
     IMatchSettingsResolver settingsResolver,
     IAuditLogger audit,
     ICurrentUser currentUser,
-    MatchAccess access)
+    MatchAccess access,
+    IVenueDirectory venueDirectory,
+    MatchVenueResolver venues)
 {
     public async Task<PagedResult<MatchSummaryDto>> ListAsync(MatchListQuery q, CancellationToken ct)
     {
@@ -157,6 +165,8 @@ public sealed class ScheduleService(
         }
         Guard.Optional(r.Description, "description", 2000);
         Guard.Optional(r.BracketPosition, "bracketPosition", 64);
+        if (r.VenueId is { } venueId && !(await venueDirectory.GetVenuesAsync([venueId], ct)).ContainsKey(venueId))
+            throw new NotFoundException(TournamentErrors.VenueNotFound);
     }
 
     private static void Apply(Match match, ScheduleMatchRequest r)
@@ -174,6 +184,7 @@ public sealed class ScheduleService(
         match.Description = Guard.Optional(r.Description, "description", 2000);
         match.Kind = r.Kind;
         match.SettingsOverrideJson = r.Settings is null ? null : SettingsJson.Serialize(r.Settings);
+        match.VenueId = r.VenueId;
     }
 
     private async Task<string> GenerateCodeAsync(SeasonInfo season, CancellationToken ct)
@@ -193,6 +204,7 @@ public sealed class ScheduleService(
         var bestOfByScope = new Dictionary<(Guid, Guid?), int>();
         foreach (var scope in matches.Where(m => m.SettingsSnapshotJson is null && m.BestOfOverride is null).Select(m => (m.SeasonId, m.StageId)).Distinct())
             bestOfByScope[scope] = (await settingsResolver.ResolveAsync(scope.SeasonId, scope.StageId, null, ct)).BestOf;
+        var venueOf = await venues.ResolveAsync(matches, ct);
         int BestOfOf(Match m) => m.SettingsSnapshotJson is not null ? MatchAccess.Settings(m).BestOf
             : m.BestOfOverride ?? bestOfByScope.GetValueOrDefault((m.SeasonId, m.StageId), 3);
         return matches.Select(m =>
@@ -207,7 +219,8 @@ public sealed class ScheduleService(
                 m.TeamBId, b?.ShortName ?? tb?.ShortName ?? "?", b?.LogoPath ?? tb?.LogoPath,
                 BestOfOf(m), m.ScheduledStartTime, m.ActualStartTime, m.ActualEndTime, m.TeamAScore, m.TeamBScore,
                 m.ActualTeamAScore, m.ActualTeamBScore, m.WinnerTeamId, m.AssignedRefereeId, m.Status.ToString(), m.ResultType.ToString(), m.Description,
-                SettingsJson.Deserialize<SettingsOverride>(m.SettingsOverrideJson));
+                SettingsJson.Deserialize<SettingsOverride>(m.SettingsOverrideJson),
+                m.VenueId, venueOf.GetValueOrDefault(m.Id)?.Id, venueOf.GetValueOrDefault(m.Id)?.Name, venueOf.GetValueOrDefault(m.Id)?.NameEn);
         }).ToList();
     }
 }

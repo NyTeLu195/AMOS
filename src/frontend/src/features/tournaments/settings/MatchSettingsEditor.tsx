@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge, Checkbox, Select } from '@/components/ui';
+import { Badge, Checkbox, Input, Select } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { Permissions } from '@/lib/auth/permissions';
 import { useHeroCatalog, useHeroLookup } from '../api';
@@ -20,8 +20,9 @@ import {
   statisticsSummary,
   type HeroOption,
 } from './editors';
+import { DeadlineEditor, deadlineSummary } from './deadlineEditor';
 import { applyOverride, isOverridden, validateSettings, type SettingField, type SettingsErrors } from './model';
-import { DRAFT_VALIDATION_MODES, TECHNICAL_DEFAULT, type DraftValidationMode, type MatchSettings, type SettingsOverride } from './types';
+import { DEADLINE_OFF, DEFAULT_EVENT_TIME_ZONE, DRAFT_VALIDATION_MODES, TECHNICAL_DEFAULT, type DraftValidationMode, type MatchSettings, type SettingsOverride } from './types';
 
 export interface MatchSettingsEditorProps {
   /**
@@ -89,6 +90,12 @@ export function MatchSettingsEditor({ value, effective, onChange, readOnly, mode
       }
     } else if (!enabled) {
       delete next[f];
+    } else if (f === 'teamWebMatchAccess') {
+      next.teamWebMatchAccess = base.teamWebMatchAccess ?? true;
+    } else if (f === 'lineupDeadline' || f === 'itemDeadline') {
+      next[f] = structuredClone(base[f] ?? DEADLINE_OFF);
+    } else if (f === 'eventTimeZone') {
+      next.eventTimeZone = base.eventTimeZone ?? DEFAULT_EVENT_TIME_ZONE;
     } else if (f === 'disabledHeroIds') {
       next.disabledHeroIds = [];
     } else if (f === 'availableHeroIds') {
@@ -363,6 +370,51 @@ export function MatchSettingsEditor({ value, effective, onChange, readOnly, mode
           wide: true,
         })}
       </section>
+
+      <section className="ms-section">
+        <h3 className="ms-section__title">{t('tournaments.settings.sections.teamPortal')}</h3>
+        {row(
+          'teamWebMatchAccess',
+          onOff(base.teamWebMatchAccess ?? true),
+          <BoolSelect
+            label={t('tournaments.settings.fields.teamWebMatchAccess')}
+            value={merged.teamWebMatchAccess ?? true}
+            disabled={disabled}
+            onChange={(v) => patch({ teamWebMatchAccess: v })}
+          />,
+        )}
+        {row(
+          'lineupDeadline',
+          deadlineSummary(t, base.lineupDeadline),
+          <DeadlineEditor
+            label={t('tournaments.settings.fields.lineupDeadline')}
+            value={merged.lineupDeadline}
+            disabled={disabled}
+            onChange={(v) => patch({ lineupDeadline: v })}
+          />,
+        )}
+        {row(
+          'itemDeadline',
+          deadlineSummary(t, base.itemDeadline),
+          <DeadlineEditor
+            label={t('tournaments.settings.fields.itemDeadline')}
+            value={merged.itemDeadline}
+            disabled={disabled}
+            onChange={(v) => patch({ itemDeadline: v })}
+          />,
+        )}
+        {row(
+          'eventTimeZone',
+          base.eventTimeZone ?? DEFAULT_EVENT_TIME_ZONE,
+          <Input
+            aria-label={t('tournaments.settings.fields.eventTimeZone')}
+            value={merged.eventTimeZone ?? ''}
+            placeholder={DEFAULT_EVENT_TIME_ZONE}
+            disabled={disabled}
+            onChange={(e) => patch({ eventTimeZone: e.target.value })}
+          />,
+        )}
+      </section>
     </div>
   );
 }
@@ -409,6 +461,10 @@ export function MatchSettingsSummary({ settings, heroNames }: { settings: MatchS
     ],
     ['gameStatistics', statisticsSummary(t, settings.gameStatistics)],
     ['ranking', rankingSummary(t, settings.ranking)],
+    ['teamWebMatchAccess', onOff(settings.teamWebMatchAccess ?? true)],
+    ['lineupDeadline', deadlineSummary(t, settings.lineupDeadline)],
+    ['itemDeadline', deadlineSummary(t, settings.itemDeadline)],
+    ['eventTimeZone', settings.eventTimeZone ?? DEFAULT_EVENT_TIME_ZONE],
   ];
   return (
     <dl className="kv ms-summary">

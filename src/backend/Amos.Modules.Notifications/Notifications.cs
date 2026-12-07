@@ -22,6 +22,8 @@ public enum NotificationCategory
     MatchPreparation, TeamConnection, MatchStart, GameStart, DraftUpdate, DraftSave, HiddenDraftReveal, GameEnd,
     SideSelection, Substitution, TeamConfirmation, ConfirmationTimeout, TimerAdjustment, RefereeOverride, Approval,
     Incident, Remake, Penalty, ResultModification, MatchCompletion, SessionRevocation, ForceLogout, StartingLineup, System,
+    /// <summary>Items teams register to bring into the venue areas (ADR-055).</summary>
+    ItemRequest,
 }
 
 public enum NotificationSeverity { Info, Important, Critical }

@@ -4,6 +4,12 @@
  * absent/null inherits from the level above.
  */
 import type { Guid } from '@/lib/api/types';
+import type { SubmissionDeadline } from '@/features/prematch/types';
+
+export type { SubmissionDeadline } from '@/features/prematch/types';
+
+export const DEFAULT_EVENT_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+export const DEADLINE_OFF: SubmissionDeadline = { mode: 'Disabled', time: null, daysBefore: 0, minutesBefore: 0 };
 
 export const DRAFT_SIDES = ['Blue', 'Red'] as const;
 export type DraftSide = (typeof DRAFT_SIDES)[number];
@@ -109,6 +115,14 @@ export interface MatchSettings {
   maxSubstitutionsPerMatch: number | null;
   gameStatistics: Record<string, StatisticRequirement>;
   ranking: RankingSettings;
+  /** Teams may open the match room in a web browser; false = only in AMOS Team Desktop (ADR-055). Absent = true. */
+  teamWebMatchAccess?: boolean;
+  /** Game 1 lineup submission by the teams (ADR-055). Absent / null = off. */
+  lineupDeadline?: SubmissionDeadline | null;
+  /** Item requests by the teams (ADR-055). Absent / null = off. */
+  itemDeadline?: SubmissionDeadline | null;
+  /** Time zone of fixed-time deadlines; null = Asia/Ho_Chi_Minh. */
+  eventTimeZone?: string | null;
   /** Computed by the server (read-only). */
   unlimitedSubstitutions?: boolean;
   winsRequired?: number;
@@ -137,6 +151,10 @@ export interface SettingsOverride {
   /** Merged per statistic with the inherited map. */
   gameStatistics?: Record<string, StatisticRequirement> | null;
   ranking?: RankingSettings | null;
+  teamWebMatchAccess?: boolean | null;
+  lineupDeadline?: SubmissionDeadline | null;
+  itemDeadline?: SubmissionDeadline | null;
+  eventTimeZone?: string | null;
 }
 
 const B = 'Blue' as const;
@@ -184,4 +202,8 @@ export const TECHNICAL_DEFAULT: MatchSettings = {
     scoreRules: [],
     tieBreakers: ['MatchWins', 'RankingPoints', 'GameDifference', 'HeadToHead', 'TieBreakMatch'],
   },
+  teamWebMatchAccess: true,
+  lineupDeadline: DEADLINE_OFF,
+  itemDeadline: DEADLINE_OFF,
+  eventTimeZone: DEFAULT_EVENT_TIME_ZONE,
 };

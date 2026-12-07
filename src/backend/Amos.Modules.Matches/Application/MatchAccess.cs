@@ -76,7 +76,10 @@ public sealed class MatchAccess(
             var team = await tournaments.GetTeamByAccountAsync(currentUser.RequireUserId(), ct);
             // Teams only see the current active match of their own team (§39.1).
             if (team is not null && (team.Id == match.TeamAId || team.Id == match.TeamBId) && match.IsActive)
+            {
+                if (!await TeamRoomAllowedAsync(match, ct)) throw new ForbiddenException(PreMatchErrors.WebMatchAccessDisabled);
                 return new MatchViewer(MatchViewerRole.Team, team.Id);
+            }
         }
         throw new ForbiddenException(MatchErrors.NotParticipant);
     }
@@ -88,8 +91,25 @@ public sealed class MatchAccess(
         var team = await tournaments.GetTeamByAccountAsync(currentUser.RequireUserId(), ct);
         if (team is null || (team.Id != match.TeamAId && team.Id != match.TeamBId) || !match.IsActive)
             throw new ForbiddenException(MatchErrors.NotParticipant);
+        if (!await TeamRoomAllowedAsync(match, ct)) throw new ForbiddenException(PreMatchErrors.WebMatchAccessDisabled);
         return team.Id;
     }
+
+    /// <summary>
+    /// Whether the current Team session may use the match room (ADR-055): always from the Team Desktop app; from a web
+    /// browser only when the match configuration (snapshot taken at Prepare) allows it.
+    /// </summary>
+    public async Task<bool> TeamRoomAllowedAsync(Match match, CancellationToken ct)
+    {
+        var settings = match.SettingsSnapshotJson is not null ? Settings(match)
+            : await settingsResolver.ResolveAsync(match.SeasonId, match.StageId, SettingsJson.Deserialize<SettingsOverride>(match.SettingsOverrideJson), ct);
+        return settings.TeamWebMatchAccess || await IsTeamDesktopSessionAsync(ct);
+    }
+
+    /// <summary>The current session was opened by a registered Team Desktop app (device sign-in or password on that machine).</summary>
+    public async Task<bool> IsTeamDesktopSessionAsync(CancellationToken ct) =>
+        currentUser.DeviceId is { } deviceId
+        && await db.Set<Amos.Modules.Identity.Domain.Device>().AsNoTracking().AnyAsync(d => d.Id == deviceId && d.DeviceType == Amos.Modules.Identity.Domain.DeviceType.TeamDesktop, ct);
 
     public static MatchSettings Settings(Match match) =>
         SettingsJson.Deserialize<MatchSettings>(match.SettingsSnapshotJson) ?? throw new BusinessRuleException(MatchErrors.InvalidState);

@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · Cổng đội: đội hình ván 1, item, khu thi đấu</title>
+<style>
+  :root{
+    --bg:#f4f6fa;--surface:#fff;--surface-2:#f8f9fc;--hover:#eef2f8;--border:#dfe4ec;--border-strong:#c5cdd9;
+    --text:#18202e;--muted:#5b6678;--subtle:#8792a3;
+    --primary:#1f4fd1;--primary-soft:#e7eeff;--primary-text:#1a43b3;
+    --success:#138a4b;--success-soft:#e3f6ec;--warning:#b26a00;--warning-soft:#fff4dc;
+    --danger:#c62f3b;--danger-soft:#fde8ea;--info:#0f6fa8;--info-soft:#e2f2fb;--neutral-soft:#eceff4;
+    --sidebar:#111a2c;--sidebar-text:#c2cadb;--sidebar-active:#23345a;
+    --r-sm:4px;--r-md:6px;--r-lg:10px;
+    font-family:'Inter','Segoe UI','Noto Sans',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+  .top{position:sticky;top:0;z-index:5;background:var(--sidebar);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .top b{font-size:15px;margin-right:8px}
+  .tabs{display:flex;gap:4px;flex-wrap:wrap}
+  .tabs button{background:transparent;border:1px solid #2a3a5e;color:var(--sidebar-text);padding:6px 10px;border-radius:var(--r-md);cursor:pointer;font:inherit;font-size:13px}
+  .tabs button.on{background:var(--sidebar-active);color:#fff;border-color:#3b5590}
+  .tabs .grp{color:#7c88a1;font-size:11px;align-self:center;margin:0 2px 0 8px;text-transform:uppercase;letter-spacing:.04em}
+  .screen{display:none;max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+  .screen.on{display:block}
+  .who{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);background:var(--neutral-soft);padding:3px 8px;border-radius:99px;margin-bottom:10px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 16px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;margin-bottom:14px}
+  .card h2{font-size:15px;margin:0 0 2px}
+  .card .cs{color:var(--muted);font-size:13px;margin:0 0 12px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .between{justify-content:space-between}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);padding:7px 12px;border-radius:var(--r-md);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+  .btn.p{background:var(--primary);border-color:var(--primary);color:#fff}
+  .btn.d{color:var(--danger);border-color:#efb7bd}
+  .btn.s{color:var(--success);border-color:#a8dcc0}
+  .btn.sm{padding:4px 9px;font-size:12px}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+  .c-ok{background:var(--success-soft);color:var(--success)}
+  .c-wait{background:var(--warning-soft);color:var(--warning)}
+  .c-bad{background:var(--danger-soft);color:var(--danger)}
+  .c-info{background:var(--info-soft);color:var(--info)}
+  .c-mute{background:var(--neutral-soft);color:var(--muted)}
+  .c-pri{background:var(--primary-soft);color:var(--primary-text)}
+  .alert{border-radius:var(--r-md);padding:10px 12px;font-size:13px;margin-bottom:12px;border:1px solid}
+  .a-info{background:var(--info-soft);border-color:#b9def3;color:#0b4f78}
+  .a-warn{background:var(--warning-soft);border-color:#f2d59a;color:#7a4900}
+  .a-ok{background:var(--success-soft);border-color:#a8dcc0;color:#0d6136}
+  .a-bad{background:var(--danger-soft);border-color:#efb7bd;color:#8e1f29}
+  .muted{color:var(--muted)} .subtle{color:var(--subtle);font-size:12px}
+  .mono{font-family:'JetBrains Mono',Consolas,monospace}
+  .match{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start}
+  .vs{font-size:16px;font-weight:700}
+  .meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--muted);font-size:13px;margin-top:4px}
+  .meta span{display:inline-flex;gap:5px;align-items:center}
+  .tasks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  @media(max-width:620px){.tasks{grid-template-columns:1fr}.match{grid-template-columns:1fr}}
+  .task{border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;background:var(--surface-2)}
+  .task .t{font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .task .d{font-size:12px;color:var(--muted);margin:4px 0 8px}
+  .countdown{font-weight:700;color:var(--warning)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:8px;border-bottom:1px solid var(--border);background:var(--surface-2)}
+  td{padding:8px;border-bottom:1px solid var(--border);vertical-align:middle}
+  .field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+  .field label{font-size:12px;font-weight:600;color:var(--muted)}
+  .input,select,textarea{border:1px solid var(--border-strong);border-radius:var(--r-md);padding:7px 9px;font:inherit;font-size:13px;background:var(--surface);color:var(--text)}
+  textarea{min-height:64px;resize:vertical}
+  .pos{display:grid;grid-template-columns:130px 1fr;gap:8px;align-items:center;margin-bottom:6px}
+  .pos b{font-size:13px}
+  .item{display:grid;grid-template-columns:84px 1fr auto;gap:12px;border:1px solid var(--border);border-radius:var(--r-md);padding:10px;margin-bottom:10px;background:var(--surface)}
+  @media(max-width:620px){.item{grid-template-columns:64px 1fr}.item .acts{grid-column:1/-1}}
+  .thumb{width:84px;height:84px;border-radius:var(--r-md);background:var(--neutral-soft);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+  @media(max-width:620px){.thumb{width:64px;height:64px}}
+  .thumb .n{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;padding:0 5px;border-radius:99px}
+  .item .name{font-weight:700}
+  .item .note{font-size:13px;color:var(--muted);margin:2px 0 0;background:none;border:0;padding:0}
+  .acts{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+  @media(max-width:620px){.acts{flex-direction:row;justify-content:flex-end;flex-wrap:wrap}}
+  details{margin-top:8px}
+  summary{cursor:pointer;font-size:12px;color:var(--primary-text);font-weight:600}
+  .tl{list-style:none;margin:8px 0 0;padding:0 0 0 14px;border-left:2px solid var(--border)}
+  .tl li{position:relative;font-size:12px;padding:0 0 8px 6px;color:var(--muted)}
+  .tl li:before{content:"";position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--border-strong);border:2px solid var(--surface)}
+  .tl li.ok:before{background:var(--success)} .tl li.bad:before{background:var(--danger)} .tl li.edit:before{background:var(--info)} .tl li.new:before{background:var(--primary)}
+  .tl b{color:var(--text)}
+  .diff{display:inline-block;background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:0 5px;margin:2px 0;color:var(--text)}
+  .diff del{color:var(--danger)} .diff ins{color:var(--success);text-decoration:none}
+  .modal-wrap{background:rgba(17,26,44,.45);border-radius:var(--r-lg);padding:24px;display:flex;justify-content:center}
+  .modal{background:var(--surface);border-radius:var(--r-lg);width:100%;max-width:560px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+  .modal header{padding:14px 16px;border-bottom:1px solid var(--border);font-weight:700}
+  .modal .body{padding:16px}
+  .modal footer{padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+  .upload{border:2px dashed var(--border-strong);border-radius:var(--r-md);padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .upload .thumb{width:64px;height:64px}
+  .plus{width:64px;height:64px;border-radius:var(--r-md);border:1px dashed var(--border-strong);display:flex;align-items:center;justify-content:center;color:var(--subtle);font-size:24px}
+  .split{display:grid;grid-template-columns:300px 1fr;gap:14px}
+  @media(max-width:900px){.split{grid-template-columns:1fr}}
+  .mlist{padding:0}
+  .mlist .mi{padding:10px 12px;border-bottom:1px solid var(--border);cursor:pointer}
+  .mlist .mi.on{background:var(--primary-soft);border-left:3px solid var(--primary)}
+  .mlist .mi:last-child{border-bottom:0}
+  .inherit{font-size:11px;color:var(--subtle);font-weight:600}
+  .setting{display:grid;grid-template-columns:260px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+  .setting:last-child{border-bottom:0}
+  @media(max-width:760px){.setting{grid-template-columns:1fr}}
+  .setting .l b{display:block}
+  .seg{display:inline-flex;border:1px solid var(--border-strong);border-radius:var(--r-md);overflow:hidden}
+  .seg span{padding:6px 10px;font-size:13px;border-right:1px solid var(--border-strong);cursor:pointer}
+  .seg span:last-child{border-right:0}
+  .seg span.on{background:var(--primary);color:#fff}
+  .toggle{width:38px;height:22px;border-radius:99px;background:var(--border-strong);position:relative;display:inline-block;vertical-align:middle}
+  .toggle:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+  .toggle.on{background:var(--primary)} .toggle.on:after{left:19px}
+  .note{background:#fffbea;border:1px solid #f1e2a6;border-radius:var(--r-md);padding:10px 12px;font-size:13px;margin-top:10px}
+  .note b{color:#7a5a00}
+  .assump li{margin-bottom:6px}
+  .zone{display:inline-flex;gap:5px;align-items:center;font-weight:600;color:var(--primary-text)}
+  .kbd{font-size:11px;border:1px solid var(--border-strong);border-radius:4px;padding:0 4px;color:var(--muted)}
+  .hl{outline:2px dashed var(--primary);outline-offset:3px;border-radius:var(--r-md)}
+  .area{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid var(--border-strong);color:var(--muted);background:var(--surface)}
+  .area.ok{border-color:#a8dcc0;color:var(--success);background:var(--success-soft)}
+  .area.no{border-color:#efb7bd;color:var(--danger);background:var(--danger-soft);text-decoration:line-through}
+  .areas{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .chk{display:flex;flex-wrap:wrap;gap:6px}
+  .chk label{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--border-strong);border-radius:var(--r-md);padding:5px 9px;font-size:13px}
+  .chk label.on{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-text)}
+  .item.draft{border-style:dashed;background:var(--surface-2)}
+  .item .sel{position:absolute;margin:-4px 0 0 -4px}
+  .bulk{position:sticky;top:52px;z-index:3;background:var(--primary-soft);border:1px solid #c3d3ff;border-radius:var(--r-md);padding:8px 12px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .tag-new{font-size:10px;font-weight:700;color:#fff;background:var(--primary);padding:1px 6px;border-radius:99px;margin-left:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <b>AMOS · Mockup</b>
+  <div class="tabs" id="tabs">
+    <span class="grp">Đội (web)</span>
+    <button data-s="s1" class="on">1. Trận sắp tới</button>
+    <button data-s="s2">2. Nộp đội hình ván 1</button>
+    <button data-s="s3">3. Item mang vào khu thi đấu</button>
+    <button data-s="s4">4. Thêm / sửa item · Sao chép</button>
+    <span class="grp">Trọng tài</span>
+    <button data-s="s5">5. Duyệt item (Trưởng TT)</button>
+    <button data-s="s6">6. Chuẩn bị trận</button>
+    <span class="grp">Cấu hình</span>
+    <button data-s="s7">7. Cấu hình trận</button>
+    <button data-s="s8">8. Khu thi đấu</button>
+    <span class="grp"></span>
+    <button data-s="s9">Giả định cần xác nhận</button>
+  </div>
+</div>
+
+<!-- ============ 1. TRẬN SẮP TỚI ============ -->
+<section class="screen on" id="s1">
+  <div class="who">👥 Tài khoản đội · Saigon Phantom · trình duyệt web</div>
+  <h1>Đội tuyển</h1>
+  <p class="sub">Trang chính của đội trên web khi cấu hình <b>"Cho đội vào trận trên web" = Tắt</b>.</p>
+
+  <div class="alert a-info">🖥️ <b>Vào trận bằng ứng dụng Team Desktop.</b> Trên web, đội xem lịch, nộp đội hình ván 1 và đăng ký item mang vào khu thi đấu. Phòng trận (xác nhận đội hình, chọn bên, cấm/chọn) chỉ mở trong Team Desktop.</div>
+
+  <div class="card">
+    <div class="match">
+      <div>
+        <div class="row"><span class="chip c-pri">Trận tiếp theo</span><span class="mono subtle">AICT-M014</span></div>
+        <div class="vs" style="margin-top:6px">Saigon Phantom <span class="muted" style="font-weight:400">vs</span> Box Gaming</div>
+        <div class="meta">
+          <span>📅 Thứ Bảy 12/12/2026 · 14:00</span>
+          <span>🏆 AIC 2026 · Vòng bảng · Bảng A · Vòng 3</span>
+          <span class="zone">📍 Studio Cát Lái</span>
+          <span>BO3</span>
+        </div>
+      </div>
+      <div style="text-align:right"><span class="subtle">Bắt đầu sau</span><div class="countdown">5 ngày 15 giờ</div></div>
+    </div>
+    <div class="tasks">
+      <div class="task">
+        <div class="t">Đội hình ván 1 <span class="chip c-ok">✓ Đã nộp</span></div>
+        <div class="d">Nộp lúc 07/12 09:12 bởi <b>phantom.manager</b> · Hạn chốt <b>12/12 10:00</b> (còn 5 ngày 11 giờ)</div>
+        <button class="btn sm" onclick="go('s2')">Xem / sửa đội hình</button>
+      </div>
+      <div class="task">
+        <div class="t">Item mang vào khu thi đấu <span class="chip c-wait">1 chờ duyệt</span></div>
+        <div class="d"><span class="chip c-mute">2 nháp chưa gửi</span> <span class="chip c-ok">4 đã duyệt</span> <span class="chip c-bad">1 bị từ chối</span> · Hạn chốt <b>11/12 18:00</b> (còn 4 ngày 19 giờ)</div>
+        <button class="btn sm" onclick="go('s3')">Quản lý item</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="match">
+      <div>
+        <div class="row"><span class="mono subtle">AICT-M021</span></div>
+        <div class="vs" style="margin-top:6px">Team Flash <span class="muted" style="font-weight:400">vs</span> Saigon Phantom</div>
+        <div class="meta">
+          <span>📅 Chủ Nhật 20/12/2026 · 19:00</span>
+          <span>🏆 AIC 2026 · Chung kết</span>
+          <span class="zone">📍 Nhà thi đấu Quân khu 7</span>
+          <span>BO5</span>
+        </div>
+      </div>
+      <div style="text-align:right"><span class="subtle">Bắt đầu sau</span><div class="countdown" style="color:var(--muted)">13 ngày</div></div>
+    </div>
+    <div class="tasks">
+      <div class="task">
+        <div class="t">Đội hình ván 1 <span class="chip c-mute">Chưa nộp</span></div>
+        <div class="d">Hạn chốt <b>20/12 17:00</b> (2 giờ trước giờ bắt đầu)</div>
+        <button class="btn sm p">Nộp đội hình</button>
+      </div>
+      <div class="task">
+        <div class="t">Item mang vào khu thi đấu <span class="chip c-mute">Chưa có item</span></div>
+        <div class="d">Hạn chốt <b>19/12 18:00</b></div>
+        <div class="row"><button class="btn sm p">+ Thêm item</button><button class="btn sm">⧉ Sao chép từ trận trước</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row between"><h2>Trận đã đấu</h2><span class="subtle">chỉ xem: đội hình đã nộp và item đã duyệt</span></div>
+    <table style="margin-top:8px">
+      <tr><th>Trận</th><th>Thời gian</th><th>Khu thi đấu</th><th>Kết quả</th></tr>
+      <tr><td><span class="mono subtle">AICT-M006</span> vs V Gaming</td><td>05/12 14:00</td><td>Studio Cát Lái</td><td><span class="chip c-ok">Thắng 2–1</span></td></tr>
+      <tr><td><span class="mono subtle">AICT-M002</span> vs Team Flash</td><td>03/12 19:00</td><td>Studio Cát Lái</td><td><span class="chip c-bad">Thua 0–2</span></td></tr>
+    </table>
+  </div>
+
+  <div class="note"><b>Khi cấu hình "Cho đội vào trận trên web" = Bật</b> (như hiện nay): trang này vẫn giữ nguyên, thêm nút <b>"Vào phòng trận"</b> trên thẻ trận đang diễn ra.</div>
+</section>
+
+<!-- ============ 2. ĐỘI HÌNH VÁN 1 ============ -->
+<section class="screen" id="s2">
+  <div class="who">👥 Tài khoản đội · Saigon Phantom</div>
+  <h1>Đội hình ván 1 · AICT-M014</h1>
+  <p class="sub">Saigon Phantom vs Box Gaming · 12/12/2026 14:00 · <span class="zone">📍 Studio Cát Lái</span></p>
+
+  <div class="alert a-warn">⏰ Hạn chốt: <b>10:00 ngày 12/12/2026</b> (giờ cố định trong ngày thi đấu) · còn <b>5 ngày 11 giờ</b>. Đội sửa thoải mái cho tới hạn chốt; sau đó đội hình bị khóa.</div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Đội hình xuất phát</h2>
+      <p class="cs">5 tuyển thủ, mỗi người một vị trí. Chỉ chọn tuyển thủ đủ điều kiện (không bị treo giò).</p>
+      <div class="pos"><b>Đường Caesar</b><select><option>Lai Bâng</option></select></div>
+      <div class="pos"><b>Rừng</b><select><option>Hachi</option></select></div>
+      <div class="pos"><b>Đường giữa</b><select><option>Nesh</option></select></div>
+      <div class="pos"><b>Đường Rồng</b><select><option>Celestial</option></select></div>
+      <div class="pos"><b>Trợ thủ</b><select><option>Rin</option></select></div>
+      <div class="subtle" style="margin:6px 0 12px">Dự bị: Ega (bị treo giò trận này: không chọn được) · Mio</div>
+      <div class="row"><button class="btn p">Lưu đội hình</button><button class="btn">Hoàn tác về bản đã nộp</button></div>
+    </div>
+    <div class="card">
+      <h2>Trạng thái</h2>
+      <p class="cs">Đã nộp · trọng tài sẽ thấy đội hình này điền sẵn khi chuẩn bị trận.</p>
+      <ul class="tl">
+        <li class="edit"><b>08/12 21:40</b> · phantom.manager sửa: <span class="diff">Trợ thủ: <del>Mio</del> → <ins>Rin</ins></span></li>
+        <li class="new"><b>07/12 09:12</b> · phantom.manager nộp đội hình</li>
+      </ul>
+      <div class="alert a-info" style="margin-top:10px">ℹ️ Bên sân ván 1 (Xanh/Đỏ) vẫn do trọng tài quyết định khi chuẩn bị trận. Nếu trọng tài điều chỉnh đội hình ở bàn trọng tài, đội nhận thông báo và thấy thay đổi tại đây.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Sau hạn chốt</h2>
+    <div class="alert a-ok" style="margin:8px 0 0">🔒 Đội hình đã chốt lúc 12/12 10:00. Mọi thay đổi sau thời điểm này do trọng tài thực hiện tại bàn trọng tài (trước khi khóa lựa chọn).</div>
+  </div>
+</section>
+
+<!-- ============ 3. ITEM ============ -->
+<section class="screen" id="s3">
+  <div class="who">👥 Tài khoản đội · Saigon Phantom</div>
+  <h1>Item mang vào khu thi đấu · AICT-M014</h1>
+  <p class="sub">Saigon Phantom vs Box Gaming · 12/12/2026 14:00 · <span class="zone">📍 Studio Cát Lái</span></p>
+
+  <div class="alert a-warn">⏰ Hạn chốt đăng ký item: <b>18:00 ngày 11/12/2026</b> (1 ngày trước ngày thi đấu) · còn <b>4 ngày 19 giờ</b>. Mỗi item chọn các <b>khu vực</b> được mang vào (theo khu thi đấu của trận: Studio Cát Lái). Item mới và item sao chép là <b>Nháp</b> (trọng tài chưa thấy); đội xem lại rồi <b>gửi duyệt một hoặc nhiều item</b>. Trưởng trọng tài duyệt từng item, có thể duyệt một phần khu vực. <b>Đã gửi duyệt là khóa</b>; chỉ khi bị từ chối mới sửa và nộp lại được.</div>
+
+  <div class="row between" style="margin-bottom:12px">
+    <div class="row"><span class="chip c-mute">2 nháp</span><span class="chip c-wait">1 chờ duyệt</span><span class="chip c-ok">4 đã duyệt</span><span class="chip c-bad">1 bị từ chối</span><span class="chip c-mute">1 đã hủy</span><select style="margin-left:8px"><option>Mọi khu vực</option><option>🛋 Phòng chờ</option><option>🧠 Phòng chiến thuật</option><option>💄 Phòng makeup</option><option>🎮 Bàn thi đấu</option></select></div>
+    <div class="row"><button class="btn" onclick="go('s4')">⧉ Sao chép từ trận trước</button><button class="btn p" onclick="go('s4')">+ Thêm item</button></div>
+  </div>
+
+  <div class="bulk">
+    <label class="row" style="gap:6px"><input type="checkbox" checked> <b>Đã chọn 2 item nháp</b> <span class="subtle">(chọn tất cả nháp)</span></label>
+    <div class="row"><button class="btn sm d">Xóa nháp đã chọn</button><button class="btn sm p">➤ Gửi duyệt 2 item</button></div>
+  </div>
+
+  <div class="item draft">
+    <div class="thumb">👓<span class="n">2 ảnh</span></div>
+    <div>
+      <div class="row"><input type="checkbox" checked><span class="name">Mắt kính cận (gọng nhựa)</span><span class="chip c-mute">Nháp</span></div>
+      <div class="note">SL: 2 · Ghi chú: Của tuyển thủ Nesh và Rin.</div>
+      <div class="areas"><span class="area">🛋 Phòng chờ</span><span class="area">🧠 Phòng chiến thuật</span><span class="area">💄 Phòng makeup</span><span class="area">🎮 Bàn thi đấu</span></div>
+      <details><summary>Lịch sử (1)</summary>
+        <ul class="tl"><li class="new"><b>09/12 08:40</b> · <b>phantom.manager</b> tạo nháp</li></ul>
+      </details>
+    </div>
+    <div class="acts"><button class="btn sm">Sửa</button><button class="btn sm p">➤ Gửi duyệt</button><button class="btn sm d">Xóa nháp</button></div>
+  </div>
+
+  <div class="item draft">
+    <div class="thumb">🎒<span class="n">1 ảnh</span></div>
+    <div>
+      <div class="row"><input type="checkbox" checked><span class="name">Balo thiết bị</span><span class="chip c-mute">Nháp</span></div>
+      <div class="note">SL: 1 · Sao chép từ AICT-M006</div>
+      <div class="areas"><span class="area">🛋 Phòng chờ</span></div>
+      <details><summary>Lịch sử (1)</summary>
+        <ul class="tl"><li class="new"><b>09/12 08:35</b> · <b>phantom.manager</b> tạo nháp (sao chép từ AICT-M006)</li></ul>
+      </details>
+    </div>
+    <div class="acts"><button class="btn sm">Sửa</button><button class="btn sm p">➤ Gửi duyệt</button><button class="btn sm d">Xóa nháp</button></div>
+  </div>
+
+  <div class="item">
+    <div class="thumb">🎧<span class="n">2 ảnh</span></div>
+    <div>
+      <div class="row"><span class="name">Tai nghe HyperX Cloud II</span><span class="chip c-bad">Bị từ chối</span></div>
+      <div class="note">SL: 5 · Ghi chú: Tai nghe riêng của tuyển thủ, có dây.</div>
+      <div class="areas"><span class="area">🎮 Bàn thi đấu</span><span class="area">🧠 Phòng chiến thuật</span></div>
+      <div class="alert a-bad" style="margin:8px 0 0;padding:6px 10px">Lý do từ chối (Trần Minh – Trưởng trọng tài): <i>Khu thi đấu dùng tai nghe của BTC. Chỉ cho mang nút tai trong.</i></div>
+      <details open><summary>Lịch sử (4)</summary>
+        <ul class="tl">
+          <li class="bad"><b>08/12 10:05</b> · <b>Trần Minh</b> (Trưởng trọng tài) từ chối · "Khu thi đấu dùng tai nghe của BTC…"</li>
+          <li class="new"><b>07/12 09:31</b> · <b>phantom.manager</b> gửi duyệt</li>
+          <li class="edit"><b>07/12 09:30</b> · <b>phantom.manager</b> sửa nháp: <span class="diff">SL: <del>3</del> → <ins>5</ins></span> <span class="diff">Ảnh: <ins>+1 ảnh</ins></span></li>
+          <li class="new"><b>07/12 09:20</b> · <b>phantom.manager</b> tạo nháp (sao chép từ AICT-M006)</li>
+        </ul>
+      </details>
+    </div>
+    <div class="acts"><button class="btn sm p">Sửa &amp; nộp lại</button><button class="btn sm d">Hủy item</button></div>
+  </div>
+
+  <div class="item">
+    <div class="thumb">⌨️<span class="n">1 ảnh</span></div>
+    <div>
+      <div class="row"><span class="name">Bàn phím cơ (không dây)</span><span class="chip c-wait">Chờ duyệt</span></div>
+      <div class="note">SL: 1 · Ghi chú: Dùng cho HLV ghi chép ở khu chờ.</div>
+      <div class="areas"><span class="area">🛋 Phòng chờ</span><span class="area">🧠 Phòng chiến thuật</span></div>
+      <details><summary>Lịch sử (3)</summary>
+        <ul class="tl">
+          <li class="new"><b>08/12 21:12</b> · <b>phantom.coach</b> gửi duyệt (cùng 1 item khác)</li>
+          <li class="edit"><b>08/12 21:10</b> · <b>phantom.coach</b> sửa nháp: <span class="diff">Ghi chú: <del>Cho HLV</del> → <ins>Dùng cho HLV ghi chép ở khu chờ.</ins></span></li>
+          <li class="new"><b>08/12 21:02</b> · <b>phantom.coach</b> tạo nháp</li>
+        </ul>
+      </details>
+    </div>
+    <div class="acts"><span class="subtle">🔒 Đã gửi, chờ duyệt: không sửa được</span><button class="btn sm d">Hủy item</button></div>
+  </div>
+
+  <div class="item">
+    <div class="thumb">🧸<span class="n">1 ảnh</span></div>
+    <div>
+      <div class="row"><span class="name">Gấu bông linh vật</span><span class="chip c-ok">Đã duyệt</span></div>
+      <div class="note">SL: 1 · Ghi chú: Đặt trên bàn thi đấu.</div>
+      <div class="areas"><span class="area ok">✓ 🎮 Bàn thi đấu</span><span class="area ok">✓ 🛋 Phòng chờ</span></div>
+      <details><summary>Lịch sử (2)</summary>
+        <ul class="tl">
+          <li class="ok"><b>08/12 10:06</b> · <b>Trần Minh</b> (Trưởng trọng tài) duyệt</li>
+          <li class="new"><b>07/12 09:20</b> · <b>phantom.manager</b> tạo (sao chép từ AICT-M006)</li>
+        </ul>
+      </details>
+    </div>
+    <div class="acts"><span class="subtle">🔒 Đã duyệt, không sửa được</span></div>
+  </div>
+
+  <div class="item">
+    <div class="thumb">🕶️<span class="n">1 ảnh</span></div>
+    <div>
+      <div class="row"><span class="name">Kính râm</span><span class="chip c-ok">Đã duyệt một phần</span></div>
+      <div class="note">SL: 1 · Ghi chú: Của HLV.</div>
+      <div class="areas"><span class="area ok">✓ 🛋 Phòng chờ</span><span class="area ok">✓ 🧠 Phòng chiến thuật</span><span class="area ok">✓ 💄 Phòng makeup</span><span class="area no">🎮 Bàn thi đấu</span></div>
+      <div class="alert a-warn" style="margin:8px 0 0;padding:6px 10px">Bàn thi đấu không được duyệt (Trần Minh): <i>Không mang kính có tròng màu lên bàn thi đấu.</i></div>
+      <details><summary>Lịch sử (3)</summary>
+        <ul class="tl">
+          <li class="ok"><b>08/12 10:07</b> · <b>Trần Minh</b> (Trưởng trọng tài) duyệt 3/4 khu vực, bỏ <span class="diff"><del>Bàn thi đấu</del></span></li>
+          <li class="new"><b>07/12 09:31</b> · <b>phantom.manager</b> gửi duyệt</li>
+          <li class="new"><b>07/12 09:25</b> · <b>phantom.manager</b> tạo nháp</li>
+        </ul>
+      </details>
+    </div>
+    <div class="acts"><span class="subtle">🔒 Đã duyệt</span></div>
+  </div>
+
+  <div class="item">
+    <div class="thumb">🧤<span class="n">1 ảnh</span></div>
+    <div>
+      <div class="row"><span class="name">Găng tay chơi game</span><span class="chip c-ok">Đã duyệt</span></div>
+      <div class="note">SL: 5</div>
+      <div class="areas"><span class="area ok">✓ 🎮 Bàn thi đấu</span></div>
+    </div>
+    <div class="acts"><span class="subtle">🔒 Đã duyệt</span></div>
+  </div>
+
+  <div class="item">
+    <div class="thumb">💧<span class="n">1 ảnh</span></div>
+    <div>
+      <div class="row"><span class="name">Bình nước cá nhân</span><span class="chip c-ok">Đã duyệt</span></div>
+      <div class="note">SL: 6 · Ghi chú: Bình nhựa có nắp.</div>
+      <div class="areas"><span class="area ok">✓ 🛋 Phòng chờ</span><span class="area ok">✓ 🧠 Phòng chiến thuật</span><span class="area ok">✓ 🎮 Bàn thi đấu</span></div>
+    </div>
+    <div class="acts"><span class="subtle">🔒 Đã duyệt</span></div>
+  </div>
+
+  <div class="item" style="opacity:.65">
+    <div class="thumb">📱</div>
+    <div>
+      <div class="row"><span class="name">Điện thoại dự phòng</span><span class="chip c-mute">Đã hủy</span></div>
+      <div class="note">Hủy bởi phantom.manager lúc 08/12 11:00</div>
+    </div>
+    <div class="acts"></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>Sau hạn chốt (11/12 18:00)</h2>
+    <div class="alert a-ok" style="margin:8px 0 0">🔒 Đã hết hạn đăng ký item. Đội không thêm, sửa, gửi duyệt hay nộp lại được nữa; chỉ còn <b>Hủy</b>. Item còn ở <b>Nháp</b> không được gửi (trọng tài không thấy). Item đang chờ duyệt vẫn được trưởng trọng tài duyệt.</div>
+  </div>
+</section>
+
+<!-- ============ 4. THÊM/SỬA + SAO CHÉP ============ -->
+<section class="screen" id="s4">
+  <div class="who">👥 Tài khoản đội · Saigon Phantom</div>
+  <h1>Thêm / sửa item · Sao chép từ trận trước</h1>
+  <p class="sub">Hai hộp thoại mở từ trang Item.</p>
+
+  <div class="grid2">
+    <div class="modal-wrap">
+      <div class="modal">
+        <header>Sửa item bị từ chối</header>
+        <div class="body">
+          <div class="alert a-bad" style="padding:6px 10px">Bị từ chối: <i>Khu thi đấu dùng tai nghe của BTC. Chỉ cho mang nút tai trong.</i></div>
+          <div class="field"><label>Hình ảnh * (tối đa 3 ảnh, JPG/PNG ≤ 5 MB)</label>
+            <div class="upload"><div class="thumb">🎧</div><div class="plus">+</div><span class="subtle">Kéo thả hoặc chụp ảnh bằng điện thoại</span></div>
+          </div>
+          <div class="field"><label>Tên item *</label><input class="input" value="Nút tai trong (in-ear) Moondrop"></div>
+          <div class="field"><label>Số lượng</label><input class="input" value="5" style="width:90px"></div>
+          <div class="field"><label>Mang vào khu vực * (chọn ít nhất 1 · theo Studio Cát Lái)</label>
+            <div class="chk"><label><input type="checkbox"> 🛋 Phòng chờ</label><label class="on"><input type="checkbox" checked> 🧠 Phòng chiến thuật</label><label><input type="checkbox"> 💄 Phòng makeup</label><label class="on"><input type="checkbox" checked> 🎮 Bàn thi đấu</label><label><input type="checkbox"> Chọn tất cả</label></div>
+          </div>
+          <div class="field"><label>Ghi chú</label><textarea>Nút tai cá nhân, đeo bên trong tai nghe của BTC.</textarea></div>
+        </div>
+        <footer><button class="btn">Đóng</button><button class="btn">Lưu nháp</button><button class="btn p">➤ Lưu &amp; nộp lại</button></footer>
+      </div>
+    </div>
+
+    <div class="modal-wrap">
+      <div class="modal">
+        <header>Sao chép item từ trận trước</header>
+        <div class="body">
+          <div class="field"><label>Trận nguồn</label>
+            <select><option>AICT-M006 · vs V Gaming · 05/12 · Studio Cát Lái</option><option>AICT-M002 · vs Team Flash · 03/12</option></select>
+          </div>
+          <table>
+            <tr><th style="width:30px"><input type="checkbox" checked></th><th>Item</th><th>Khu vực</th><th>Trạng thái</th></tr>
+            <tr><td><input type="checkbox" checked></td><td>🧸 Gấu bông linh vật</td><td class="subtle">Bàn thi đấu, Phòng chờ</td><td><span class="chip c-ok">Đã duyệt</span></td></tr>
+            <tr><td><input type="checkbox" checked></td><td>🧤 Găng tay chơi game · SL 5</td><td class="subtle">Bàn thi đấu</td><td><span class="chip c-ok">Đã duyệt</span></td></tr>
+            <tr><td><input type="checkbox" checked></td><td>💧 Bình nước cá nhân · SL 6</td><td class="subtle">Phòng chờ, Phòng chiến thuật, Bàn thi đấu, <span style="color:var(--warning)">Sân khấu phụ ⚠</span></td><td><span class="chip c-ok">Đã duyệt</span></td></tr>
+            <tr><td><input type="checkbox"></td><td>🎧 Tai nghe HyperX · SL 3</td><td class="subtle">Bàn thi đấu</td><td><span class="chip c-bad">Bị từ chối</span></td></tr>
+          </table>
+          <div class="alert a-info" style="margin:10px 0 0">Item được sao chép sang trận này ở trạng thái <b>Nháp</b> (kèm ảnh, tên, SL, khu vực, ghi chú). Đội xem lại, sửa, rồi gửi duyệt một hoặc nhiều item. Item đã có cùng tên ở trận này được bỏ qua.<br>⚠ Trận nguồn ở khu thi đấu khác: khu vực được khớp theo tên; khu vực không có ở khu thi đấu này (VD "Sân khấu phụ") bị bỏ và được báo lại để đội chọn bổ sung.</div>
+        </div>
+        <footer><button class="btn">Hủy bỏ</button><button class="btn p">Sao chép 3 item thành nháp</button></footer>
+      </div>
+    </div>
+  </div>
+  <div class="modal-wrap" style="margin-top:14px">
+    <div class="modal">
+      <header>Thêm item</header>
+      <div class="body">
+        <div class="field"><label>Hình ảnh * (tối đa 3 ảnh)</label><div class="upload"><div class="thumb">👓</div><div class="thumb">👓</div><div class="plus">+</div></div></div>
+        <div class="field"><label>Tên item *</label><input class="input" value="Mắt kính cận (gọng nhựa)"></div>
+        <div class="field"><label>Số lượng</label><input class="input" value="2" style="width:90px"></div>
+        <div class="field"><label>Mang vào khu vực *</label>
+          <div class="chk"><label class="on"><input type="checkbox" checked> 🛋 Phòng chờ</label><label class="on"><input type="checkbox" checked> 🧠 Phòng chiến thuật</label><label class="on"><input type="checkbox" checked> 💄 Phòng makeup</label><label class="on"><input type="checkbox" checked> 🎮 Bàn thi đấu</label><label class="on"><input type="checkbox" checked> Chọn tất cả</label></div>
+        </div>
+        <div class="field"><label>Ghi chú</label><textarea>Của tuyển thủ Nesh và Rin.</textarea></div>
+      </div>
+      <footer><button class="btn">Đóng</button><button class="btn p">Lưu nháp</button><button class="btn">➤ Lưu &amp; gửi duyệt</button></footer>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. DUYỆT ITEM ============ -->
+<section class="screen" id="s5">
+  <div class="who">🧑‍⚖️ Trưởng trọng tài · Trần Minh</div>
+  <h1>Duyệt item <span class="tag-new">MỚI</span></h1>
+  <p class="sub">Trang mới trong mục <b>Không gian làm việc</b>. Duyệt theo từng trận. Chỉ thấy item đội đã gửi duyệt (không thấy nháp).</p>
+
+  <div class="split">
+    <div class="card mlist">
+      <div style="padding:10px 12px;border-bottom:1px solid var(--border)">
+        <div class="row"><select style="flex:1"><option>Tất cả khu thi đấu</option><option>Studio Cát Lái</option><option>NTĐ Quân khu 7</option></select></div>
+        <select style="width:100%;margin-top:6px"><option>Mọi khu vực</option><option>🎮 Bàn thi đấu</option><option>💄 Phòng makeup</option></select>
+        <label class="subtle" style="display:block;margin-top:6px"><input type="checkbox" checked> Chỉ trận có item chờ duyệt</label>
+      </div>
+      <div class="mi on"><div class="row between"><b class="mono">AICT-M014</b><span class="chip c-wait">2 chờ</span></div><div class="subtle">SGP vs BOX · 12/12 14:00 · Studio Cát Lái</div><div class="subtle">Hạn item: 11/12 18:00</div></div>
+      <div class="mi"><div class="row between"><b class="mono">AICT-M015</b><span class="chip c-wait">5 chờ</span></div><div class="subtle">FL vs VGM · 12/12 17:00 · Studio Cát Lái</div></div>
+      <div class="mi"><div class="row between"><b class="mono">AICT-M021</b><span class="chip c-wait">1 chờ</span></div><div class="subtle">FL vs SGP · 20/12 19:00 · NTĐ Quân khu 7</div></div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="row between">
+          <div><h2>AICT-M014 · Saigon Phantom vs Box Gaming</h2><p class="cs" style="margin:0">12/12/2026 14:00 · 📍 Studio Cát Lái · hạn item 11/12 18:00</p></div>
+          <div class="row"><select><option>🖨 In theo khu vực: tất cả</option><option>🛋 Phòng chờ</option><option>🧠 Phòng chiến thuật</option><option>💄 Phòng makeup</option><option>🎮 Bàn thi đấu</option></select><button class="btn">In</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row between"><h2>Saigon Phantom</h2><div class="row"><span class="chip c-ok">3 duyệt</span><span class="chip c-wait">1 chờ</span><span class="chip c-bad">1 từ chối</span><button class="btn sm s">✓ Duyệt tất cả item chờ (1)</button></div></div>
+        <div class="item" style="margin-top:10px">
+          <div class="thumb">⌨️<span class="n">1 ảnh</span></div>
+          <div>
+            <div class="row"><span class="name">Bàn phím cơ (không dây)</span><span class="chip c-wait">Chờ duyệt</span></div>
+            <div class="note">SL: 1 · Dùng cho HLV ghi chép ở khu chờ.</div>
+            <div class="areas"><span class="area">🛋 Phòng chờ</span><span class="area">🧠 Phòng chiến thuật</span></div>
+            <details><summary>Lịch sử (2)</summary><ul class="tl"><li class="new"><b>08/12 21:12</b> · phantom.coach gửi duyệt</li><li class="edit"><b>08/12 21:10</b> · phantom.coach sửa ghi chú (nháp)</li><li class="new"><b>08/12 21:02</b> · phantom.coach tạo nháp</li></ul></details>
+          </div>
+          <div class="acts"><button class="btn sm s">✓ Duyệt</button><button class="btn sm d">✕ Từ chối…</button></div>
+        </div>
+        <div class="subtle">+ 3 item đã duyệt · 1 bị từ chối (thu gọn)</div>
+      </div>
+
+      <div class="card">
+        <div class="row between"><h2>Box Gaming</h2><div class="row"><span class="chip c-wait">1 chờ</span></div></div>
+        <div class="item" style="margin-top:10px">
+          <div class="thumb">🖱️<span class="n">2 ảnh</span></div>
+          <div>
+            <div class="row"><span class="name">Đế tản nhiệt điện thoại</span><span class="chip c-wait">Chờ duyệt</span></div>
+            <div class="note">SL: 5 · Loại kẹp, có quạt, sạc USB-C.</div>
+            <div class="areas"><span class="area">🧠 Phòng chiến thuật</span><span class="area">🎮 Bàn thi đấu</span></div>
+          </div>
+          <div class="acts"><button class="btn sm s">✓ Duyệt</button><button class="btn sm d">✕ Từ chối…</button></div>
+        </div>
+      </div>
+
+      <div class="modal-wrap" style="margin-bottom:14px">
+        <div class="modal">
+          <header>Duyệt item "Kính râm" · Saigon Phantom</header>
+          <div class="body">
+            <div class="field"><label>Duyệt cho khu vực (bỏ tick khu vực không cho phép)</label>
+              <div class="chk"><label class="on"><input type="checkbox" checked> 🛋 Phòng chờ</label><label class="on"><input type="checkbox" checked> 🧠 Phòng chiến thuật</label><label class="on"><input type="checkbox" checked> 💄 Phòng makeup</label><label><input type="checkbox"> 🎮 Bàn thi đấu</label></div>
+            </div>
+            <div class="field"><label>Lý do cho khu vực bị bỏ * (đội sẽ thấy)</label><textarea>Không mang kính có tròng màu lên bàn thi đấu.</textarea></div>
+          </div>
+          <footer><button class="btn">Đóng</button><button class="btn s">✓ Duyệt 3/4 khu vực</button></footer>
+        </div>
+      </div>
+
+      <div class="modal-wrap">
+        <div class="modal">
+          <header>Từ chối item "Đế tản nhiệt điện thoại"?</header>
+          <div class="body">
+            <div class="field"><label>Lý do * (đội sẽ thấy lý do này)</label><textarea>Thiết bị có quạt và nguồn điện riêng không được phép mang vào khu thi đấu.</textarea></div>
+            <div class="subtle">Đội có thể sửa và nộp lại trước hạn chốt (11/12 18:00), hoặc hủy item.</div>
+          </div>
+          <footer><button class="btn">Đóng</button><button class="btn d" style="background:var(--danger);color:#fff">Từ chối</button></footer>
+        </div>
+      </div>
+      <div class="note"><b>Duyệt xong thì</b> đội nhận thông báo, item bị khóa. Nếu cần đổi lại, trưởng trọng tài có nút <b>"Hủy duyệt"</b> (ghi lý do) để trả item về Chờ duyệt.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. CHUẨN BỊ TRẬN ============ -->
+<section class="screen" id="s6">
+  <div class="who">🧑‍⚖️ Trọng tài · bàn trọng tài</div>
+  <h1>Chuẩn bị trận · AICT-M014</h1>
+  <p class="sub">Form Chuẩn bị hiện có, thêm phần đánh dấu nguồn đội hình và tóm tắt item.</p>
+
+  <div class="card hl">
+    <h2>Chuẩn bị trận</h2>
+    <div class="alert a-info" style="margin-top:8px">📋 Đội hình được điền sẵn từ bản đội nộp: <b>Saigon Phantom</b> (nộp 08/12 21:40) · <b>Box Gaming</b> (nộp 10/12 15:02). Trọng tài vẫn sửa được; thay đổi được ghi nhật ký và báo cho đội.</div>
+    <div class="alert a-warn">⚠️ Nếu một đội chưa nộp trước hạn chốt: đội hình được gợi ý theo vị trí chính như hiện nay, kèm cảnh báo "Đội chưa nộp đội hình".</div>
+    <div class="grid2">
+      <div class="task"><div class="t">Team A · Saigon Phantom <span class="chip c-info">Theo bản đội nộp</span></div><div class="d">Lai Bâng · Hachi · Nesh · Celestial · Rin</div></div>
+      <div class="task"><div class="t">Team B · Box Gaming <span class="chip c-info">Theo bản đội nộp</span></div><div class="d">Đức · Bé Chanh · Dream · Nhím · Tâm</div></div>
+    </div>
+    <div class="row" style="margin-top:12px"><span class="subtle">Bên sân Team A ván 1:</span><span class="seg"><span class="on">Xanh</span><span>Đỏ</span></span></div>
+  </div>
+
+  <div class="card">
+    <div class="row between"><h2>Item mang vào khu thi đấu</h2><span class="zone">📍 Studio Cát Lái</span></div>
+    <div class="row" style="margin-top:6px"><span>Saigon Phantom:</span><span class="chip c-ok">3 đã duyệt</span><span class="chip c-wait">1 chờ</span><span style="margin-left:14px">Box Gaming:</span><span class="chip c-ok">4 đã duyệt</span><span class="chip c-wait">1 chờ</span><button class="btn sm" onclick="go('s5')">Xem / duyệt</button></div>
+    <p class="subtle" style="margin:8px 0 0">Xem theo khu vực (Phòng chờ / Phòng chiến thuật / Phòng makeup / Bàn thi đấu) để đối chiếu ở từng cửa. Trọng tài thường chỉ xem để đối chiếu khi đội vào khu thi đấu; nút duyệt chỉ hiện với Trưởng trọng tài.</p>
+  </div>
+</section>
+
+<!-- ============ 7. CẤU HÌNH ============ -->
+<section class="screen" id="s7">
+  <div class="who">⚙️ Admin · Cấu hình trận</div>
+  <h1>Cấu hình trận <span class="subtle" style="font-weight:400">· Mặc định hệ thống → Mùa → Giai đoạn → Trận</span></h1>
+  <p class="sub">Nhóm mới <b>"Cổng đội & đăng ký trước trận"</b> trong trình sửa cấu hình hiện có. Cấp dưới kế thừa cấp trên nếu không ghi đè.</p>
+
+  <div class="card">
+    <h2>Cổng đội &amp; đăng ký trước trận <span class="tag-new">MỚI</span></h2>
+    <p class="cs">Đang sửa: <b>Mùa AIC 2026</b> · các ô không ghi đè hiện giá trị kế thừa.</p>
+
+    <div class="setting">
+      <div class="l"><b>Cho đội vào trận trên web</b><span class="subtle">Tắt: đội chỉ vào phòng trận bằng Team Desktop; web chỉ còn lịch, đội hình, item.</span></div>
+      <div class="row"><span class="toggle"></span> <span>Tắt</span> <span class="inherit">GHI ĐÈ · mặc định hệ thống: Bật</span></div>
+    </div>
+
+    <div class="setting">
+      <div class="l"><b>Hạn chốt đội hình ván 1</b><span class="subtle">Sau hạn, đội không sửa được; trọng tài vẫn sửa trước khi khóa lựa chọn.</span></div>
+      <div>
+        <div class="seg"><span>Không nhận</span><span>Không giới hạn</span><span class="on">Giờ cố định</span><span>Trước giờ bắt đầu</span></div>
+        <div class="row" style="margin-top:8px">Lúc <input class="input" value="10:00" style="width:70px"> , <select><option>ngày thi đấu</option><option>1 ngày trước ngày thi đấu</option><option>2 ngày trước</option></select></div>
+        <div class="subtle" style="margin-top:4px">VD trận 14:00 ngày 12/12 → chốt <b>10:00 ngày 12/12</b>.</div>
+        <div class="inherit" style="margin-top:4px">GHI ĐÈ</div>
+      </div>
+    </div>
+
+    <div class="setting">
+      <div class="l"><b>Hạn chốt đăng ký item</b><span class="subtle">Cấu hình riêng với đội hình.</span></div>
+      <div>
+        <div class="seg"><span>Không nhận</span><span>Không giới hạn</span><span class="on">Giờ cố định</span><span>Trước giờ bắt đầu</span></div>
+        <div class="row" style="margin-top:8px">Lúc <input class="input" value="18:00" style="width:70px"> , <select><option>1 ngày trước ngày thi đấu</option></select></div>
+        <div class="subtle" style="margin-top:4px">VD trận 14:00 ngày 12/12 → chốt <b>18:00 ngày 11/12</b>.</div>
+      </div>
+    </div>
+
+    <div class="setting">
+      <div class="l"><b>Ví dụ kiểu "Trước giờ bắt đầu"</b><span class="subtle">(cấu hình ở giai đoạn Chung kết)</span></div>
+      <div>
+        <div class="seg"><span>Không nhận</span><span>Không giới hạn</span><span>Giờ cố định</span><span class="on">Trước giờ bắt đầu</span></div>
+        <div class="row" style="margin-top:8px"><input class="input" value="2" style="width:60px"> giờ <input class="input" value="0" style="width:60px"> phút trước giờ bắt đầu</div>
+        <div class="subtle" style="margin-top:4px">Trận 19:00 ngày 20/12 → chốt <b>17:00 ngày 20/12</b>. Nếu trận dời giờ, hạn chốt tự dời theo.</div>
+      </div>
+    </div>
+  </div>
+  <div class="note"><b>"Không nhận"</b> = ẩn phần nộp đội hình / item với đội ở cấp đó (VD giải online không cần item).</div>
+</section>
+
+<!-- ============ 8. KHU THI ĐẤU ============ -->
+<section class="screen" id="s8">
+  <div class="who">⚙️ Admin · Giải đấu</div>
+  <h1>Khu thi đấu <span class="tag-new">MỚI</span></h1>
+  <p class="sub">Danh mục khu thi đấu; mỗi khu có các <b>khu vực</b> bên trong (phòng chờ, phòng chiến thuật, phòng makeup, bàn thi đấu…). Trận gán vào <b>khu thi đấu</b> (theo giai đoạn / vòng, trận ghi đè); item chọn <b>khu vực</b> của khu thi đấu đó.</p>
+
+  <div class="card">
+    <div class="row between"><h2>Danh mục khu thi đấu</h2><button class="btn p">+ Thêm khu thi đấu</button></div>
+    <table style="margin-top:10px">
+      <tr><th>Tên</th><th>Mã</th><th>Địa chỉ</th><th>Khu vực</th><th>Trạng thái</th><th></th></tr>
+      <tr><td><b>Studio Cát Lái</b></td><td class="mono">CL</td><td>Q. 2, TP.HCM</td><td>4 khu vực</td><td><span class="chip c-ok">Đang dùng</span></td><td><button class="btn sm">Sửa</button></td></tr>
+      <tr><td><b>Nhà thi đấu Quân khu 7</b></td><td class="mono">QK7</td><td>Q. Tân Bình, TP.HCM</td><td>5 khu vực</td><td><span class="chip c-ok">Đang dùng</span></td><td><button class="btn sm">Sửa</button></td></tr>
+      <tr><td><b>Online</b></td><td class="mono">ON</td><td>—</td><td class="muted">0</td><td><span class="chip c-mute">Ngừng dùng</span></td><td><button class="btn sm">Sửa</button></td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="row between"><h2>Khu vực của "Studio Cát Lái"</h2><button class="btn p">+ Thêm khu vực</button></div>
+    <p class="cs">Tạo khu thi đấu mới thì hệ thống điền sẵn 4 khu vực mẫu; sửa, thêm, ngừng dùng, sắp xếp tùy ý.</p>
+    <table>
+      <tr><th style="width:30px">#</th><th>Khu vực</th><th>Ghi chú cho đội</th><th>Thứ tự</th><th>Trạng thái</th><th></th></tr>
+      <tr><td>1</td><td><b>🛋 Phòng chờ</b></td><td class="muted">Tầng 1, cạnh sảnh.</td><td>↑↓</td><td><span class="chip c-ok">Đang dùng</span></td><td><button class="btn sm">Sửa</button></td></tr>
+      <tr><td>2</td><td><b>🧠 Phòng chiến thuật</b></td><td class="muted">Mỗi đội một phòng, không mang thiết bị phát sóng.</td><td>↑↓</td><td><span class="chip c-ok">Đang dùng</span></td><td><button class="btn sm">Sửa</button></td></tr>
+      <tr><td>3</td><td><b>💄 Phòng makeup</b></td><td class="muted"></td><td>↑↓</td><td><span class="chip c-ok">Đang dùng</span></td><td><button class="btn sm">Sửa</button></td></tr>
+      <tr><td>4</td><td><b>🎮 Bàn thi đấu</b></td><td class="muted">Chỉ đồ đã duyệt cho bàn thi đấu; kiểm tra tại chỗ.</td><td>↑↓</td><td><span class="chip c-ok">Đang dùng</span></td><td><button class="btn sm">Sửa</button></td></tr>
+    </table>
+    <div class="alert a-info" style="margin:10px 0 0">Ngừng dùng một khu vực: item đã đăng ký giữ nguyên lịch sử, nhưng đội không chọn khu vực đó cho trận mới được nữa. Khu vực đã có item thì không xóa hẳn.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Gán theo giai đoạn / vòng</h2>
+      <p class="cs">Trong trang Mùa → tab Giai đoạn. Ưu tiên: <b>Trận › Vòng › Giai đoạn › Mùa</b>.</p>
+      <table>
+        <tr><th>Giai đoạn / vòng</th><th>Khu thi đấu</th></tr>
+        <tr><td><b>Mùa AIC 2026</b> (mặc định)</td><td><select><option>Studio Cát Lái</option></select></td></tr>
+        <tr><td>Vòng bảng · tất cả vòng</td><td><span class="muted">kế thừa: Studio Cát Lái</span></td></tr>
+        <tr><td>Playoffs · Vòng 1–2</td><td><span class="muted">kế thừa: Studio Cát Lái</span></td></tr>
+        <tr><td>Playoffs · Vòng 3 (Bán kết)</td><td><select><option>Nhà thi đấu Quân khu 7</option></select></td></tr>
+        <tr><td><b>Chung kết</b></td><td><select><option>Nhà thi đấu Quân khu 7</option></select></td></tr>
+      </table>
+      <button class="btn sm" style="margin-top:8px">+ Thêm quy tắc theo vòng</button>
+    </div>
+    <div class="card">
+      <h2>Ghi đè ở từng trận</h2>
+      <p class="cs">Trong hộp thoại Xếp lịch / Sửa trận.</p>
+      <div class="field"><label>Khu thi đấu</label>
+        <select><option>Theo cấu hình (Studio Cát Lái)</option><option>Studio Cát Lái</option><option>Nhà thi đấu Quân khu 7</option></select>
+      </div>
+      <div class="alert a-warn">Đổi khu thi đấu của trận khi đội đã đăng ký item: khu vực được khớp theo tên; item có khu vực không còn thì đội và trưởng trọng tài được báo.</div>
+      <div class="alert a-info">Khu thi đấu hiện ở: lịch thi đấu, thẻ trận của đội, bàn trọng tài, trang duyệt item (lọc theo khu), biên bản trận.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9. GIẢ ĐỊNH ============ -->
+<section class="screen" id="s9">
+  <h1>Đã chốt và giả định cần anh xác nhận</h1>
+  <div class="card">
+    <h2>Đã chốt với anh</h2>
+    <ul class="assump">
+      <li>Đội hình đội nộp <b>điền sẵn</b> vào form Chuẩn bị trận; trọng tài vẫn sửa được trước khi khóa lựa chọn. Bên sân ván 1 vẫn do trọng tài chọn.</li>
+      <li>Trận gán vào <b>khu thi đấu</b> theo mùa / giai đoạn / vòng, trận ghi đè. Mỗi khu thi đấu có các <b>khu vực</b> (phòng chờ, phòng chiến thuật, phòng makeup, bàn thi đấu…); mỗi item chọn một hoặc nhiều khu vực được mang vào.</li>
+      <li>Item có trạng thái <b>Nháp</b>: đội xem lại rồi gửi duyệt một hoặc nhiều item cùng lúc.</li>
+      <li>Sau hạn chốt item: đội <b>không thêm, sửa, nộp lại</b>; chỉ hủy. Item chờ duyệt vẫn được duyệt sau hạn.</li>
+      <li>"Cho đội vào trận trên web" là <b>cấu hình trận nhiều cấp</b> (hệ thống → mùa → giai đoạn → trận).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Giả định trong mockup (anh sửa nếu khác)</h2>
+    <ol class="assump">
+      <li><b>Trận nào được nộp:</b> mọi trận sắp tới của đội đã có lịch (không chỉ trận kế tiếp), miễn chưa tới hạn chốt.</li>
+      <li><b>Hạn chốt có 4 kiểu:</b> Không nhận · Không giới hạn (tới khi trọng tài chuẩn bị trận) · Giờ cố định (HH:mm của ngày thi đấu hoặc N ngày trước) · Trước giờ bắt đầu X giờ Y phút. Trận dời giờ thì hạn tự dời theo.</li>
+      <li><b>Item gồm:</b> 1–3 ảnh (bắt buộc ít nhất 1), tên, <b>số lượng</b> (thêm vào, mặc định 1), ghi chú.</li>
+      <li><b>Trạng thái item:</b> Nháp → (gửi duyệt, từng item hoặc nhiều item) Chờ duyệt → Đã duyệt / Đã duyệt một phần / Bị từ chối. Bị từ chối → sửa → nộp lại (Chờ duyệt) hoặc lưu nháp. Hủy được ở mọi trạng thái trừ Đã duyệt. Nháp thì xóa hẳn được. Trọng tài không thấy nháp.</li>
+      <li><b>Đã gửi duyệt là khóa:</b> item Chờ duyệt đội không sửa được (chỉ còn Hủy nếu không mang nữa). Chỉ khi bị từ chối mới sửa và nộp lại được.</li>
+      <li><b>Đội hình ván 1 không có nháp:</b> lưu là nộp, sửa thoải mái tới hạn chốt (trọng tài chỉ dùng bản đã lưu).</li>
+      <li><b>Khu vực theo từng khu thi đấu:</b> mỗi khu thi đấu có danh sách khu vực riêng (tạo mới thì điền sẵn 4 khu vực mẫu). Trận chưa gán khu thi đấu thì chưa đăng ký item được.</li>
+      <li><b>Duyệt một phần:</b> trưởng trọng tài bỏ tick khu vực không cho phép (ghi lý do) và duyệt phần còn lại; item bị khóa. Muốn xin lại khu vực bị loại thì đội tạo item mới.</li>
+      <li><b>Người duyệt:</b> Trưởng trọng tài và Admin. Trọng tài thường chỉ xem. Trưởng trọng tài có thể "Hủy duyệt" (ghi lý do).</li>
+      <li><b>Sao chép:</b> chọn 1 trận trước của đội, tick item muốn chép; item chép sang là Nháp, khu vực khớp theo tên.</li>
+      <li><b>Lịch sử:</b> mỗi item ghi ai tạo / sửa (từng trường: trước → sau, ảnh thêm/bớt) / duyệt / từ chối (lý do) / hủy, kèm thời gian; cũng ghi vào nhật ký kiểm toán.</li>
+      <li><b>Thông báo:</b> đội nhận thông báo khi item được duyệt / từ chối và khi trọng tài sửa đội hình; trưởng trọng tài nhận một thông báo cho mỗi lần đội gửi duyệt (gộp nhiều item).</li>
+      <li><b>Ai trong đội làm:</b> lịch sử ghi tên tài khoản đăng nhập đã thao tác (VD phantom.manager, phantom.coach). Nếu đội dùng chung một tài khoản thì chỉ thấy tên tài khoản đội.</li>
+      <li><b>In:</b> in danh sách item đã duyệt của trận, lọc theo khu vực, để kiểm tra ở cửa từng phòng / bàn thi đấu.</li>
+    </ol>
+  </div>
+</section>
+
+<script>
+  function go(id){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+    document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.s)));
+</script>
+</body>
+</html>

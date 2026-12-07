@@ -114,6 +114,11 @@ export const zhHant: RefereeMessages = {
       submit: '準備比賽',
       confirmTitle: '準備 {{code}}？',
       confirmMessage: '將為兩隊開啟比賽房間，本場成為進行中的比賽，OBS 會收到先發名單。',
+      lineupPrefilled: '已按戰隊於 {{time}} 提交的陣容預填（提交人：{{name}}）。',
+      lineupSameAsSubmitted: '與戰隊於 {{time}} 提交的陣容一致（提交人：{{name}}）。',
+      lineupChangedFromSubmitted: '已在戰隊於 {{time}} 提交的陣容基礎上調整（提交人：{{name}}）。',
+      useSubmittedLineup: '使用戰隊提交的陣容',
+      lineupNotSubmitted: '戰隊尚未提交陣容。',
     },
     lineup: {
       choose: '— 選擇選手 —',

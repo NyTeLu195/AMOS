@@ -71,6 +71,7 @@ export const th: NotificationsMessages = {
       SessionRevocation: 'เพิกถอนเซสชัน',
       ForceLogout: 'บังคับออกจากระบบ',
       StartingLineup: 'รายชื่อผู้เล่นตัวจริง',
+      ItemRequest: 'คำขอนำสิ่งของ',
       System: 'ระบบ',
     },
     messages: {
@@ -104,6 +105,7 @@ export const th: NotificationsMessages = {
         substituted: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนตัว · {{details}}',
         substitutedReferee: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนตัวตามการปรับของกรรมการ · {{details}}',
         item: '{{position}}: {{playerIn}} IN · {{playerOut}} OUT',
+        adjusted: 'แมตช์ {{matchCode}}: กรรมการแก้ไขรายชื่อเกม 1 ที่ทีมส่งไว้ · {{details}}',
       },
       confirmation: {
         teamConfirmed: 'เกมที่ {{gameNumber}}: ทีมหนึ่งยืนยันรายชื่อผู้เล่นและฝั่งแล้ว',
@@ -136,6 +138,14 @@ export const th: NotificationsMessages = {
         accepted: 'เกมที่ {{gameNumber}}: การแทรกแซงของกรรมการได้รับการยอมรับ',
         rejected: 'เกมที่ {{gameNumber}}: การแทรกแซงของกรรมการถูกปฏิเสธ',
         applied: 'เกม {{gameNumber}}: กรรมการใช้การแก้ไขแล้ว (ไม่ต้องให้ทีมยอมรับ)',
+      },
+      items: {
+        submitted: 'แมตช์ {{matchCode}}: {{teamName}} ส่งสิ่งของ {{count}} รายการรออนุมัติ',
+        approved: 'แมตช์ {{matchCode}}: อนุมัติสิ่งของ "{{item}}" แล้ว',
+        partiallyApproved: 'แมตช์ {{matchCode}}: สิ่งของ "{{item}}" ได้รับอนุมัติเพียงบางพื้นที่ เหตุผล: {{reason}}',
+        rejected: 'แมตช์ {{matchCode}}: สิ่งของ "{{item}}" ถูกปฏิเสธ เหตุผล: {{reason}}',
+        unapproved: 'แมตช์ {{matchCode}}: ยกเลิกการอนุมัติสิ่งของ "{{item}}" เหตุผล: {{reason}}',
+        approvedAll: 'แมตช์ {{matchCode}}: อนุมัติสิ่งของ {{count}} รายการแล้ว',
       },
     },
     enums: {

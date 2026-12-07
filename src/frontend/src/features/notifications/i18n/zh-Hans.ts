@@ -71,6 +71,7 @@ export const zhHans: NotificationsMessages = {
       SessionRevocation: '撤销登录会话',
       ForceLogout: '强制退出登录',
       StartingLineup: '首发阵容',
+      ItemRequest: '物品申请',
       System: '系统',
     },
     messages: {
@@ -104,6 +105,7 @@ export const zhHans: NotificationsMessages = {
         substituted: '第 {{gameNumber}} 局：{{teamName}} 换人 · {{details}}。',
         substitutedReferee: '第 {{gameNumber}} 局：{{teamName}} 按裁判调整换人 · {{details}}。',
         item: '{{position}}：{{playerIn}} IN · {{playerOut}} OUT',
+        adjusted: '比赛 {{matchCode}}：裁判修改了你提交的第1局阵容 · {{details}}。',
       },
       confirmation: {
         teamConfirmed: '第 {{gameNumber}} 局：一支队伍已确认出场阵容和阵营。',
@@ -136,6 +138,14 @@ export const zhHans: NotificationsMessages = {
         accepted: '第 {{gameNumber}} 局：裁判介入已被接受。',
         rejected: '第 {{gameNumber}} 局：裁判介入已被拒绝。',
         applied: '第 {{gameNumber}} 局：裁判已直接应用修改（无需队伍接受）。',
+      },
+      items: {
+        submitted: '比赛 {{matchCode}}：{{teamName}} 提交了 {{count}} 件物品待审核。',
+        approved: '比赛 {{matchCode}}：物品“{{item}}”已通过审核。',
+        partiallyApproved: '比赛 {{matchCode}}：物品“{{item}}”仅部分区域获批。原因：{{reason}}',
+        rejected: '比赛 {{matchCode}}：物品“{{item}}”被驳回。原因：{{reason}}',
+        unapproved: '比赛 {{matchCode}}：物品“{{item}}”的审核已撤销。原因：{{reason}}',
+        approvedAll: '比赛 {{matchCode}}：{{count}} 件物品已通过审核。',
       },
     },
     enums: {

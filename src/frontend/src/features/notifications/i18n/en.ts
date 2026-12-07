@@ -72,6 +72,7 @@ export const en = {
       SessionRevocation: 'Session revocation',
       ForceLogout: 'Force logout',
       StartingLineup: 'Starting lineup',
+      ItemRequest: 'Item requests',
       System: 'System',
     },
     /** Backend message keys `notifications.<group>.<event>` → `notificationCenter.messages.<group>.<event>`. */
@@ -106,6 +107,7 @@ export const en = {
         substituted: 'Game {{gameNumber}}: {{teamName}} substitution · {{details}}.',
         substitutedReferee: 'Game {{gameNumber}}: {{teamName}} substitution by a referee adjustment · {{details}}.',
         item: '{{position}}: {{playerIn}} IN · {{playerOut}} OUT',
+        adjusted: 'Match {{matchCode}}: the referee changed your submitted Game 1 lineup · {{details}}.',
       },
       confirmation: {
         teamConfirmed: 'Game {{gameNumber}}: a team confirmed its lineup and side.',
@@ -138,6 +140,14 @@ export const en = {
         accepted: 'Game {{gameNumber}}: referee override accepted.',
         rejected: 'Game {{gameNumber}}: referee override rejected.',
         applied: 'Game {{gameNumber}}: the referee applied an override (no acceptance by the team needed).',
+      },
+      items: {
+        submitted: 'Match {{matchCode}}: {{teamName}} sent {{count}} item(s) for review.',
+        approved: 'Match {{matchCode}}: item "{{item}}" approved.',
+        partiallyApproved: 'Match {{matchCode}}: item "{{item}}" approved for some areas only. Reason: {{reason}}',
+        rejected: 'Match {{matchCode}}: item "{{item}}" rejected. Reason: {{reason}}',
+        unapproved: 'Match {{matchCode}}: approval of item "{{item}}" withdrawn. Reason: {{reason}}',
+        approvedAll: 'Match {{matchCode}}: {{count}} item(s) approved.',
       },
     },
     /** Enum-valued notification parameters. */

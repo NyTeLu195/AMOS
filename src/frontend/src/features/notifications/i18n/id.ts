@@ -71,6 +71,7 @@ export const id: NotificationsMessages = {
       SessionRevocation: 'Pencabutan sesi',
       ForceLogout: 'Paksa keluar',
       StartingLineup: 'Susunan pemain inti',
+      ItemRequest: 'Pengajuan barang',
       System: 'Sistem',
     },
     messages: {
@@ -104,6 +105,7 @@ export const id: NotificationsMessages = {
         substituted: 'Game {{gameNumber}}: pergantian pemain {{teamName}} · {{details}}.',
         substitutedReferee: 'Game {{gameNumber}}: pergantian pemain {{teamName}} oleh penyesuaian wasit · {{details}}.',
         item: '{{position}}: {{playerIn}} IN · {{playerOut}} OUT',
+        adjusted: 'Pertandingan {{matchCode}}: wasit mengubah lineup Game 1 yang Anda ajukan · {{details}}.',
       },
       confirmation: {
         teamConfirmed: 'Game {{gameNumber}}: sebuah tim telah mengonfirmasi susunan pemain dan sisi.',
@@ -136,6 +138,14 @@ export const id: NotificationsMessages = {
         accepted: 'Game {{gameNumber}}: intervensi wasit diterima.',
         rejected: 'Game {{gameNumber}}: intervensi wasit ditolak.',
         applied: 'Game {{gameNumber}}: wasit menerapkan override (tanpa perlu persetujuan tim).',
+      },
+      items: {
+        submitted: 'Pertandingan {{matchCode}}: {{teamName}} mengirim {{count}} barang untuk ditinjau.',
+        approved: 'Pertandingan {{matchCode}}: barang "{{item}}" disetujui.',
+        partiallyApproved: 'Pertandingan {{matchCode}}: barang "{{item}}" hanya disetujui untuk sebagian area. Alasan: {{reason}}',
+        rejected: 'Pertandingan {{matchCode}}: barang "{{item}}" ditolak. Alasan: {{reason}}',
+        unapproved: 'Pertandingan {{matchCode}}: persetujuan barang "{{item}}" dibatalkan. Alasan: {{reason}}',
+        approvedAll: 'Pertandingan {{matchCode}}: {{count}} barang disetujui.',
       },
     },
     enums: {

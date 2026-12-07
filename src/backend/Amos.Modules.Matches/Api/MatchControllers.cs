@@ -1,5 +1,8 @@
 using Amos.Modules.Identity.Application;
 using Amos.BuildingBlocks.Files;
+using Amos.BuildingBlocks.Persistence;
+using Amos.Modules.Matches.Domain;
+using Microsoft.EntityFrameworkCore;
 using Amos.BuildingBlocks.Modules;
 using Amos.BuildingBlocks.Security;
 using Amos.BuildingBlocks.Web;
@@ -26,10 +29,14 @@ public sealed class MatchesController(
 
     /// <summary>The active match for the caller (auto-join after login, §17.1).</summary>
     [HttpGet("current")]
-    public async Task<object> Current(CancellationToken ct)
+    public async Task<object> Current([FromServices] MatchAccess access, [FromServices] AmosDbContext db, CancellationToken ct)
     {
         var (current, played) = await live.CurrentMatchAsync(ct);
-        return new { matchId = current, liveMatchId = played };
+        // Team accounts: whether this client may open the room (web browsers may be limited to the Team Desktop app, ADR-055).
+        var roomAllowed = true;
+        if (current is { } id && User.IsInRole(Roles.Team) && await db.Set<Match>().AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct) is { } match)
+            roomAllowed = await access.TeamRoomAllowedAsync(match, ct);
+        return new { matchId = current, liveMatchId = played, roomAllowed };
     }
 
     [HttpGet("{id:guid}")]
@@ -313,4 +320,137 @@ public sealed class ChangeRequestsController(ChangeRequestService requests) : Am
 
     [HttpPost("{id:guid}/cancel")]
     public Task<ChangeRequestDto> Cancel(Guid id, CancellationToken ct) => requests.CancelAsync(id, ct);
+}
+
+/// <summary>The team's own pages (ADR-055): schedule, Game 1 lineup and item requests, without an active match.</summary>
+[Route("api/team-portal")]
+public sealed class TeamPortalController(TeamPortalService portal) : AmosControllerBase
+{
+    [HttpGet]
+    [RequirePermission(Permissions.TeamParticipate)]
+    public Task<TeamPortalOverviewDto> Overview(CancellationToken ct) => portal.OverviewAsync(ct);
+
+    [HttpGet("matches/{id:guid}")]
+    [RequirePermission(Permissions.TeamParticipate)]
+    public Task<TeamPortalMatchDto> Match(Guid id, CancellationToken ct) => portal.MatchAsync(id, ct);
+
+    [HttpPut("matches/{id:guid}/lineup")]
+    [RequirePermission(Permissions.TeamParticipate)]
+    public async Task<IActionResult> SubmitLineup(Guid id, [FromBody] LineupSubmissionRequest r, CancellationToken ct)
+    {
+        await portal.SubmitLineupAsync(id, r, ct);
+        return NoContent();
+    }
+
+    [HttpPost("matches/{id:guid}/items")]
+    [RequirePermission(Permissions.TeamParticipate)]
+    public Task<ItemDto> CreateItem(Guid id, [FromBody] ItemRequestBody r, CancellationToken ct) => portal.CreateItemAsync(id, r, ct);
+
+    [HttpPost("matches/{id:guid}/items/submit")]
+    [RequirePermission(Permissions.TeamParticipate)]
+    public async Task<IActionResult> SubmitItems(Guid id, [FromBody] ItemIdsRequest r, CancellationToken ct)
+    {
+        await portal.SubmitItemsAsync(id, r, ct);
+        return NoContent();
+    }
+
+    [HttpGet("matches/{id:guid}/items/copy-sources")]
+    [RequirePermission(Permissions.TeamParticipate)]
+    public Task<IReadOnlyList<CopySourceDto>> CopySources(Guid id, CancellationToken ct) => portal.CopySourcesAsync(id, ct);
+
+    [HttpPost("matches/{id:guid}/items/copy")]
+    [RequirePermission(Permissions.TeamParticipate)]
+    public Task<CopyItemsResultDto> CopyItems(Guid id, [FromBody] CopyItemsRequest r, CancellationToken ct) => portal.CopyItemsAsync(id, r, ct);
+
+    [HttpPut("items/{itemId:guid}")]
+    [RequirePermission(Permissions.TeamParticipate)]
+    public Task<ItemDto> UpdateItem(Guid itemId, [FromBody] ItemRequestBody r, CancellationToken ct) => portal.UpdateItemAsync(itemId, r, ct);
+
+    [HttpPost("items/{itemId:guid}/cancel")]
+    [RequirePermission(Permissions.TeamParticipate)]
+    public async Task<IActionResult> CancelItem(Guid itemId, [FromBody] OptionalReasonRequest? r, CancellationToken ct)
+    {
+        await portal.CancelItemAsync(itemId, r?.Reason, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("items/{itemId:guid}")]
+    [RequirePermission(Permissions.TeamParticipate)]
+    public async Task<IActionResult> DeleteDraft(Guid itemId, CancellationToken ct)
+    {
+        await portal.DeleteDraftAsync(itemId, ct);
+        return NoContent();
+    }
+
+    [HttpPost("item-images")]
+    [RequirePermission(Permissions.TeamParticipate)]
+    [RequestSizeLimit(ItemImages.MaxBytes + 1024 * 1024)]
+    public async Task<object> UploadImage(IFormFile file, CancellationToken ct)
+    {
+        await using var stream = file.OpenReadStream();
+        return new { path = await portal.UploadImageAsync(stream, ct) };
+    }
+}
+
+public sealed record OptionalReasonRequest(string? Reason);
+
+/// <summary>Item photos for the owning team and the staff reviewing them (ADR-055).</summary>
+[Route("api/item-images")]
+public sealed class ItemImagesController(TeamPortalService portal) : AmosControllerBase
+{
+    [HttpGet]
+    public async Task<IActionResult> Get([FromQuery] string path, CancellationToken ct)
+    {
+        var (stream, contentType) = await portal.OpenImageAsync(path, ct);
+        Response.Headers.CacheControl = "private, max-age=3600";
+        return File(stream, contentType);
+    }
+}
+
+/// <summary>Item review by the Referee Lead; read access for referees (ADR-055).</summary>
+[Route("api/item-review")]
+public sealed class ItemReviewController(ItemReviewService review) : AmosControllerBase
+{
+    [HttpGet("matches")]
+    public Task<IReadOnlyList<ReviewMatchDto>> Matches([FromQuery] bool includeAll, CancellationToken ct) => review.MatchesAsync(includeAll, ct);
+
+    [HttpGet("matches/{id:guid}")]
+    public Task<MatchItemsDto> MatchItems(Guid id, CancellationToken ct) => review.MatchItemsAsync(id, ct);
+
+    [HttpPost("matches/{id:guid}/approve-all")]
+    [RequirePermission(Permissions.ItemsReview)]
+    public async Task<IActionResult> ApproveAll(Guid id, [FromBody] ApproveAllRequest r, CancellationToken ct)
+    {
+        await review.ApproveAllAsync(id, r.TeamId, ct);
+        return NoContent();
+    }
+
+    [HttpPost("items/{itemId:guid}/approve")]
+    [RequirePermission(Permissions.ItemsReview)]
+    public async Task<IActionResult> Approve(Guid itemId, [FromBody] ApproveItemRequest r, CancellationToken ct)
+    {
+        await review.ApproveAsync(itemId, r, ct);
+        return NoContent();
+    }
+
+    [HttpPost("items/{itemId:guid}/reject")]
+    [RequirePermission(Permissions.ItemsReview)]
+    public async Task<IActionResult> Reject(Guid itemId, [FromBody] ReasonRequest r, CancellationToken ct)
+    {
+        await review.RejectAsync(itemId, r.Reason, ct);
+        return NoContent();
+    }
+
+    [HttpPost("items/{itemId:guid}/unapprove")]
+    [RequirePermission(Permissions.ItemsReview)]
+    public async Task<IActionResult> Unapprove(Guid itemId, [FromBody] ReasonRequest r, CancellationToken ct)
+    {
+        await review.UnapproveAsync(itemId, r.Reason, ct);
+        return NoContent();
+    }
+
+    /// <summary>Game 1 lineups submitted by the teams (prefill of the referee's Prepare form).</summary>
+    [HttpGet("matches/{id:guid}/submitted-lineups")]
+    [RequirePermission(Permissions.MatchesOperate)]
+    public Task<SubmittedLineupsDto> SubmittedLineups(Guid id, CancellationToken ct) => review.SubmittedLineupsAsync(id, ct);
 }

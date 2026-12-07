@@ -71,6 +71,7 @@ export const vi: NotificationsMessages = {
       SessionRevocation: 'Thu hồi phiên đăng nhập',
       ForceLogout: 'Buộc đăng xuất',
       StartingLineup: 'Đội hình xuất phát',
+      ItemRequest: 'Đăng ký vật dụng',
       System: 'Hệ thống',
     },
     messages: {
@@ -104,6 +105,7 @@ export const vi: NotificationsMessages = {
         substituted: 'Ván {{gameNumber}}: {{teamName}} thay người · {{details}}.',
         substitutedReferee: 'Ván {{gameNumber}}: {{teamName}} thay người theo điều chỉnh của trọng tài · {{details}}.',
         item: '{{position}}: {{playerIn}} IN · {{playerOut}} OUT',
+        adjusted: 'Trận {{matchCode}}: trọng tài đã chỉnh đội hình ván 1 đội đã nộp · {{details}}.',
       },
       confirmation: {
         teamConfirmed: 'Ván {{gameNumber}}: một đội đã xác nhận đội hình và bên sân.',
@@ -136,6 +138,14 @@ export const vi: NotificationsMessages = {
         accepted: 'Ván {{gameNumber}}: yêu cầu can thiệp của trọng tài đã được chấp nhận.',
         rejected: 'Ván {{gameNumber}}: yêu cầu can thiệp của trọng tài đã bị từ chối.',
         applied: 'Ván {{gameNumber}}: trọng tài đã áp dụng điều chỉnh (không cần đội được điều chỉnh chấp nhận).',
+      },
+      items: {
+        submitted: 'Trận {{matchCode}}: {{teamName}} gửi {{count}} vật dụng chờ duyệt.',
+        approved: 'Trận {{matchCode}}: vật dụng "{{item}}" đã được duyệt.',
+        partiallyApproved: 'Trận {{matchCode}}: vật dụng "{{item}}" chỉ được duyệt một số khu vực. Lý do: {{reason}}',
+        rejected: 'Trận {{matchCode}}: vật dụng "{{item}}" bị từ chối. Lý do: {{reason}}',
+        unapproved: 'Trận {{matchCode}}: vật dụng "{{item}}" bị hủy duyệt. Lý do: {{reason}}',
+        approvedAll: 'Trận {{matchCode}}: {{count}} vật dụng đã được duyệt.',
       },
     },
     enums: {

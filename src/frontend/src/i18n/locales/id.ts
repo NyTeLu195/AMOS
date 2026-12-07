@@ -108,6 +108,8 @@ export const id: Messages = {
     notifications: 'Notifikasi',
     profile: 'Profil saya',
     toggleSidebar: 'Buka/tutup navigasi',
+    itemReview: 'Pengajuan barang',
+    venues: 'Venue',
   },
   modules: {
     adminHome: 'Pintasan ke semua yang dapat dikelola oleh peran Anda.',
@@ -132,6 +134,8 @@ export const id: Messages = {
     auditLog: 'Siapa melakukan apa, kapan, dan mengapa.',
     notifications: 'Riwayat notifikasi dan konfirmasi.',
     profile: 'Akun, bahasa, dan kata sandi Anda.',
+    itemReview: 'Barang yang diajukan tim untuk dibawa ke area venue: setujui, tolak, dan cetak per area.',
+    venues: 'Venue beserta areanya (ruang tunggu, ruang strategi, …), dan venue yang dipakai tiap musim, tahap, dan babak.',
   },
   placeholder: {
     title: 'Hadir di fase berikutnya',
@@ -584,6 +588,7 @@ export const id: Messages = {
     Matches_DirectEdit: 'Ubah data pertandingan secara langsung',
     Matches_Reset: 'Reset pertandingan (dukungan pengujian)',
     Team_Participate: 'Berpartisipasi sebagai tim',
+    Items_Review: 'Tinjau pengajuan barang',
     Incidents_Manage: 'Kelola insiden',
     Violations_Record: 'Catat pelanggaran',
     Penalties_Warn: 'Berikan peringatan',

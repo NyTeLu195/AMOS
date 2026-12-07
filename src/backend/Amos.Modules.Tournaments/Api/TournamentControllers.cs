@@ -177,6 +177,50 @@ public sealed class SeasonsController(StructureService structure) : AmosControll
     public Task<StageDto> CreateStage(Guid id, [FromBody] StageRequest r, CancellationToken ct) => structure.CreateStageAsync(id, r, ct);
 }
 
+/// <summary>Venues (khu thi đấu) and their areas (ADR-055). Listing is open to schedule viewers; changes need Tournaments.Manage.</summary>
+[Route("api/venues")]
+public sealed class VenuesController(VenueService venues) : AmosControllerBase
+{
+    [HttpGet]
+    public Task<IReadOnlyList<VenueDto>> List([FromQuery] bool includeInactive, CancellationToken ct) => venues.ListAsync(includeInactive, ct);
+
+    [HttpPost]
+    [RequirePermission(Permissions.TournamentsManage)]
+    public Task<VenueDto> Create([FromBody] VenueRequest r, CancellationToken ct) => venues.CreateAsync(r, ct);
+
+    [HttpPut("{id:guid}")]
+    [RequirePermission(Permissions.TournamentsManage)]
+    public Task<VenueDto> Update(Guid id, [FromBody] VenueRequest r, CancellationToken ct) => venues.UpdateAsync(id, r, ct);
+
+    [HttpPost("{id:guid}/areas")]
+    [RequirePermission(Permissions.TournamentsManage)]
+    public Task<VenueAreaDto> CreateArea(Guid id, [FromBody] VenueAreaRequest r, CancellationToken ct) => venues.CreateAreaAsync(id, r, ct);
+
+    [HttpPut("areas/{areaId:guid}")]
+    [RequirePermission(Permissions.TournamentsManage)]
+    public Task<VenueAreaDto> UpdateArea(Guid areaId, [FromBody] VenueAreaRequest r, CancellationToken ct) => venues.UpdateAreaAsync(areaId, r, ct);
+
+    [HttpPut("{id:guid}/areas/order")]
+    [RequirePermission(Permissions.TournamentsManage)]
+    public async Task<IActionResult> ReorderAreas(Guid id, [FromBody] AreaOrderRequest r, CancellationToken ct)
+    {
+        await venues.ReorderAreasAsync(id, r, ct);
+        return NoContent();
+    }
+}
+
+[Route("api/seasons/{seasonId:guid}/venues")]
+public sealed class SeasonVenuesController(VenueService venues) : AmosControllerBase
+{
+    [HttpGet]
+    [RequirePermission(Permissions.TournamentsView)]
+    public Task<SeasonVenuesDto> Get(Guid seasonId, CancellationToken ct) => venues.GetSeasonVenuesAsync(seasonId, ct);
+
+    [HttpPut]
+    [RequirePermission(Permissions.TournamentsManage)]
+    public Task<SeasonVenuesDto> Set(Guid seasonId, [FromBody] SeasonVenuesRequest r, CancellationToken ct) => venues.SetSeasonVenuesAsync(seasonId, r, ct);
+}
+
 [Route("api/stages")]
 public sealed class StagesController(StructureService structure) : AmosControllerBase
 {

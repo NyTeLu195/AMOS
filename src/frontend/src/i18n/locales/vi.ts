@@ -108,6 +108,8 @@ export const vi: Messages = {
     notifications: 'Thông báo',
     profile: 'Hồ sơ của tôi',
     toggleSidebar: 'Thu gọn/mở rộng menu',
+    itemReview: 'Duyệt vật dụng',
+    venues: 'Khu thi đấu',
   },
   modules: {
     adminHome: 'Lối tắt đến mọi chức năng mà vai trò của bạn được quản lý.',
@@ -132,6 +134,8 @@ export const vi: Messages = {
     auditLog: 'Ai đã làm gì, khi nào và vì sao.',
     notifications: 'Lịch sử thông báo và xác nhận đã đọc.',
     profile: 'Tài khoản, ngôn ngữ và mật khẩu của bạn.',
+    itemReview: 'Vật dụng các đội đăng ký mang vào các khu vực: duyệt, từ chối và in theo khu vực.',
+    venues: 'Khu thi đấu và các khu vực (phòng chờ, phòng chiến thuật…), khu thi đấu dùng cho từng mùa, giai đoạn, vòng.',
   },
   placeholder: {
     title: 'Sẽ có ở giai đoạn sau',
@@ -584,6 +588,7 @@ export const vi: Messages = {
     Matches_DirectEdit: 'Sửa trực tiếp dữ liệu trận đấu',
     Matches_Reset: 'Đặt lại trận đấu (hỗ trợ kiểm thử)',
     Team_Participate: 'Tham gia với tư cách đội tuyển',
+    Items_Review: 'Duyệt đăng ký vật dụng',
     Incidents_Manage: 'Quản lý sự cố',
     Violations_Record: 'Ghi nhận vi phạm',
     Penalties_Warn: 'Cảnh cáo',

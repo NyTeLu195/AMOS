@@ -36,6 +36,8 @@ public sealed class Season : AggregateRoot
     public ManagementMode ManagementMode { get; set; } = ManagementMode.Manual;
     /// <summary>JSON <see cref="Settings.SettingsOverride"/>; null = inherit everything.</summary>
     public string? SettingsJson { get; set; }
+    /// <summary>Default venue of the season's matches (ADR-055); stages, rounds and matches may override it.</summary>
+    public Guid? VenueId { get; set; }
 }
 
 public sealed class SeasonTeam
@@ -61,6 +63,8 @@ public sealed class Stage : AggregateRoot
     /// <summary>Auto-created stage for manual scheduling without Stage input (§6.4).</summary>
     public bool IsDefault { get; set; }
     public string? SettingsJson { get; set; }
+    /// <summary>Venue of the stage's matches; null = the season's (ADR-055).</summary>
+    public Guid? VenueId { get; set; }
 }
 
 public sealed class Group : AggregateRoot

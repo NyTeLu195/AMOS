@@ -43,6 +43,8 @@ export const Permissions = {
   MatchesDirectEdit: 'Matches.DirectEdit',
   /** Test support: return a match to Scheduled (only when the server enables Matches:ResetEnabled). */
   MatchesReset: 'Matches.Reset',
+  /** Approve / reject the teams' item requests (ADR-055). */
+  ItemsReview: 'Items.Review',
   TeamParticipate: 'Team.Participate',
 
   IncidentsManage: 'Incidents.Manage',

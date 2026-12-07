@@ -108,6 +108,8 @@ export const th: Messages = {
     notifications: 'การแจ้งเตือน',
     profile: 'โปรไฟล์ของฉัน',
     toggleSidebar: 'เปิด/ปิดเมนูนำทาง',
+    itemReview: 'คำขอนำสิ่งของ',
+    venues: 'สนามแข่ง',
   },
   modules: {
     adminHome: 'ทางลัดไปยังทุกส่วนที่บทบาทของคุณจัดการได้',
@@ -132,6 +134,8 @@ export const th: Messages = {
     auditLog: 'ใครทำอะไร เมื่อไร และเพราะอะไร',
     notifications: 'ประวัติการแจ้งเตือนและการรับทราบ',
     profile: 'บัญชี ภาษา และรหัสผ่านของคุณ',
+    itemReview: 'สิ่งของที่ทีมขอนำเข้าพื้นที่ต่าง ๆ: อนุมัติ ปฏิเสธ และพิมพ์ตามพื้นที่',
+    venues: 'สนามแข่งและพื้นที่ (ห้องรอ ห้องวางแผน …) และสนามที่ใช้ในแต่ละฤดูกาล สเตจ และรอบ',
   },
   placeholder: {
     title: 'จะเปิดให้ใช้งานในเฟสถัดไป',
@@ -584,6 +588,7 @@ export const th: Messages = {
     Matches_DirectEdit: 'แก้ไขข้อมูลแมตช์โดยตรง',
     Matches_Reset: 'รีเซ็ตแมตช์ (สำหรับการทดสอบ)',
     Team_Participate: 'เข้าร่วมในฐานะทีม',
+    Items_Review: 'อนุมัติคำขอนำสิ่งของ',
     Incidents_Manage: 'จัดการเหตุการณ์',
     Violations_Record: 'บันทึกการละเมิดกฎ',
     Penalties_Warn: 'ออกคำเตือน',

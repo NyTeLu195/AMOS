@@ -38,6 +38,7 @@ internal sealed class SeasonConfiguration : IEntityTypeConfiguration<Season>
         b.HasIndex(x => new { x.TournamentId, x.Code }).IsUnique();
         b.Property(x => x.Name).HasMaxLength(200);
         b.Property(x => x.SettingsJson).HasMaxLength(-1);
+        b.HasOne<Venue>().WithMany().HasForeignKey(x => x.VenueId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -60,6 +61,7 @@ internal sealed class StageConfiguration : IEntityTypeConfiguration<Stage>
         b.HasOne<Season>().WithMany().HasForeignKey(x => x.SeasonId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.Name).HasMaxLength(200);
         b.Property(x => x.SettingsJson).HasMaxLength(-1);
+        b.HasOne<Venue>().WithMany().HasForeignKey(x => x.VenueId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.SeasonId, x.Order });
         b.HasIndex(x => x.SeasonId).HasFilter("[IsDefault] = 1").IsUnique().HasDatabaseName("UX_Stages_DefaultPerSeason");
     }
@@ -178,5 +180,43 @@ internal sealed class SystemDefaultSettingsConfiguration : IEntityTypeConfigurat
         b.HasKey(x => x.Id);
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.SettingsJson).HasMaxLength(-1);
+    }
+}
+
+internal sealed class VenueConfiguration : IEntityTypeConfiguration<Venue>
+{
+    public void Configure(EntityTypeBuilder<Venue> b)
+    {
+        b.ToTable("Venues", Schema.Name);
+        b.Property(x => x.Code).HasMaxLength(32);
+        b.HasIndex(x => x.Code).IsUnique();
+        b.Property(x => x.Name).HasMaxLength(200);
+        b.Property(x => x.NameEn).HasMaxLength(200);
+        b.Property(x => x.Address).HasMaxLength(300);
+        b.Property(x => x.Note).HasMaxLength(1000);
+    }
+}
+
+internal sealed class VenueAreaConfiguration : IEntityTypeConfiguration<VenueArea>
+{
+    public void Configure(EntityTypeBuilder<VenueArea> b)
+    {
+        b.ToTable("VenueAreas", Schema.Name);
+        b.HasOne<Venue>().WithMany().HasForeignKey(x => x.VenueId).OnDelete(DeleteBehavior.Restrict);
+        b.Property(x => x.Name).HasMaxLength(100);
+        b.Property(x => x.NameEn).HasMaxLength(100);
+        b.Property(x => x.Note).HasMaxLength(500);
+        b.HasIndex(x => new { x.VenueId, x.Name }).IsUnique();
+    }
+}
+
+internal sealed class StageRoundVenueConfiguration : IEntityTypeConfiguration<StageRoundVenue>
+{
+    public void Configure(EntityTypeBuilder<StageRoundVenue> b)
+    {
+        b.ToTable("StageRoundVenues", Schema.Name);
+        b.HasKey(x => new { x.StageId, x.Round });
+        b.HasOne<Stage>().WithMany().HasForeignKey(x => x.StageId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Venue>().WithMany().HasForeignKey(x => x.VenueId).OnDelete(DeleteBehavior.Restrict);
     }
 }

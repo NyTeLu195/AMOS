@@ -29,6 +29,10 @@ public static class TournamentErrors
     public const string HeroNotFound = "HERO_NOT_FOUND";
     public const string SettingsInvalid = "SETTINGS_INVALID";
     public const string TransferInvalid = "TRANSFER_INVALID";
+    public const string VenueNotFound = "VENUE_NOT_FOUND";
+    public const string VenueCodeTaken = "VENUE_CODE_TAKEN";
+    public const string VenueAreaNotFound = "VENUE_AREA_NOT_FOUND";
+    public const string VenueAreaNameTaken = "VENUE_AREA_NAME_TAKEN";
 }
 
 public sealed record SeasonInfo(Guid Id, Guid TournamentId, string TournamentName, string Code, string Name, ManagementMode ManagementMode, SeasonStatus Status);
@@ -52,6 +56,30 @@ public interface ITournamentDirectory
     Task<IReadOnlyList<Guid>> GetAssignedTournamentIdsAsync(Guid userId, CancellationToken ct);
     /// <summary>Validates stage/group belong to the season; creates the default stage when stageId is null and required.</summary>
     Task ValidateStructureAsync(Guid seasonId, Guid? stageId, Guid? groupId, CancellationToken ct);
+}
+
+public sealed record VenueAreaInfo(Guid Id, Guid VenueId, string Name, string? NameEn, string? Note, int Order, bool IsActive);
+public sealed record VenueInfo(Guid Id, string Code, string Name, string? NameEn, string? Address, string? Note, bool IsActive, IReadOnlyList<VenueAreaInfo> Areas);
+
+public static class VenueNames
+{
+    /// <summary>"Phòng chờ (Waiting room)": the bilingual form stored in pre-match histories, read by teams of every language.</summary>
+    public static string Label(string name, string? nameEn) =>
+        string.IsNullOrWhiteSpace(nameEn) || string.Equals(name.Trim(), nameEn.Trim(), StringComparison.OrdinalIgnoreCase) ? name : $"{name} ({nameEn})";
+
+    public static bool Same(string? a, string? b) =>
+        !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) && string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>Venues and their areas for other modules (ADR-055).</summary>
+public interface IVenueDirectory
+{
+    /// <summary>Venue of each scope from the configuration: Stage round &gt; Stage &gt; Season (the match override is applied by the caller).</summary>
+    Task<IReadOnlyDictionary<(Guid SeasonId, Guid? StageId, int? Round), Guid?>> ResolveVenueIdsAsync(
+        IReadOnlyCollection<(Guid SeasonId, Guid? StageId, int? Round)> scopes, CancellationToken ct);
+    /// <summary>Venues with all their areas (active and inactive, by order).</summary>
+    Task<IReadOnlyDictionary<Guid, VenueInfo>> GetVenuesAsync(IReadOnlyCollection<Guid> venueIds, CancellationToken ct);
+    Task<IReadOnlyDictionary<Guid, VenueAreaInfo>> GetAreasAsync(IReadOnlyCollection<Guid> areaIds, CancellationToken ct);
 }
 
 /// <summary>Resolves Match &gt; Stage &gt; Season &gt; System Default configuration (§10).</summary>

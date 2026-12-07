@@ -14,6 +14,10 @@ public sealed class MatchesModule : IModule
     {
         services.AddScoped<MatchAccess>();
         services.AddScoped<ScheduleService>();
+        services.AddScoped<MatchVenueResolver>();
+        services.AddScoped<PreMatchSupport>();
+        services.AddScoped<TeamPortalService>();
+        services.AddScoped<ItemReviewService>();
         services.AddScoped<MatchOperationsService>();
         services.AddScoped<DraftService>();
         services.AddScoped<ConfirmationService>();

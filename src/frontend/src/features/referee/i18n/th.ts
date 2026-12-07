@@ -114,6 +114,11 @@ export const th: RefereeMessages = {
       submit: 'เตรียมแมตช์',
       confirmTitle: 'เตรียมแมตช์ {{code}}?',
       confirmMessage: 'ห้องแข่งขันจะเปิดให้ทั้งสองทีม และแมตช์นี้จะกลายเป็นแมตช์ที่กำลังดำเนินอยู่ OBS จะได้รับรายชื่อผู้เล่นตัวจริง',
+      lineupPrefilled: 'กรอกไว้ล่วงหน้าจากรายชื่อที่ทีมส่งเมื่อ {{time}} โดย {{name}}',
+      lineupSameAsSubmitted: 'ตรงกับรายชื่อที่ทีมส่งเมื่อ {{time}} โดย {{name}}',
+      lineupChangedFromSubmitted: 'ปรับจากรายชื่อที่ทีมส่งเมื่อ {{time}} โดย {{name}}',
+      useSubmittedLineup: 'ใช้รายชื่อที่ทีมส่ง',
+      lineupNotSubmitted: 'ทีมยังไม่ได้ส่งรายชื่อผู้เล่น',
     },
     lineup: {
       choose: '— เลือกผู้เล่น —',

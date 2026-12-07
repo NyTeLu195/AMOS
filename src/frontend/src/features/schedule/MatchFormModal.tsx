@@ -13,6 +13,7 @@ import {
 } from '@/features/matches';
 import { useEffectiveSettings, useGroups, useReferees, useSeasons, useSeasonTeams, useStages, useTournaments } from '@/features/tournaments/api';
 import { MatchSettingsEditor, hasErrors, normalizeOverride, validateOverride, type SettingsOverride } from '@/features/tournaments/settings/MatchSettingsEditor';
+import { VenueSelect } from '@/features/venues/VenueSelect';
 
 export interface MatchFormDefaults {
   tournamentId?: string;
@@ -47,6 +48,8 @@ interface FormValues {
   bracketPosition: string;
   assignedRefereeId: string;
   description: string;
+  /** Per-match venue override; '' = inherited (season / stage / round). */
+  venueId: string;
   reason: string;
   overrideEnabled: boolean;
   settings: SettingsOverride;
@@ -71,6 +74,7 @@ function initial(match: MatchSummaryDto | null, defaults: MatchFormDefaults | un
     bracketPosition: match?.bracketPosition ?? '',
     assignedRefereeId: match?.assignedRefereeId ?? '',
     description: match?.description ?? '',
+    venueId: match?.venueId ?? '',
     reason: '',
     overrideEnabled: override !== null,
     settings: override ?? {},
@@ -174,6 +178,7 @@ export function MatchFormModal({ open, match, defaults, canSchedule, canCreateTi
         description: values.description.trim() || null,
         kind: values.kind,
         settings,
+        venueId: values.venueId || null,
       };
       await onSubmit(request, creating ? null : values.reason.trim() || null);
       onClose();
@@ -189,6 +194,11 @@ export function MatchFormModal({ open, match, defaults, canSchedule, canCreateTi
     ...(teams.data ?? []).map((tm) => ({ value: tm.teamId, label: `${tm.shortName} — ${tm.fullName}` })),
   ];
   const inheritedBo = effective.data?.bestOf;
+  // Venue the match currently inherits (no override, placement unchanged in the form).
+  const inheritedVenue =
+    match && !match.venueId && !values.venueId && values.stageId === (match.stageId ?? '') && values.round === (match.round != null ? String(match.round) : '')
+      ? match.venueName
+      : null;
 
   return (
     <Modal
@@ -333,6 +343,16 @@ export function MatchFormModal({ open, match, defaults, canSchedule, canCreateTi
             maxLength={64}
             value={values.bracketPosition}
             onChange={(e) => set('bracketPosition', e.target.value)}
+          />
+        </div>
+        <div className="form-row">
+          <VenueSelect
+            label={t('venues.schedule.venue')}
+            optional
+            value={values.venueId}
+            emptyLabel={t('venues.schedule.inherit')}
+            hint={inheritedVenue ? `${t('venues.schedule.inherit')}: ${inheritedVenue}` : t('venues.schedule.hint')}
+            onChange={(venueId) => set('venueId', venueId)}
           />
         </div>
 

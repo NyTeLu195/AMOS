@@ -114,6 +114,11 @@ export const vi: RefereeMessages = {
       submit: 'Chuẩn bị trận',
       confirmTitle: 'Chuẩn bị trận {{code}}?',
       confirmMessage: 'Phòng thi đấu được mở cho hai đội và trận này trở thành trận đang hoạt động. OBS nhận đội hình xuất phát.',
+      lineupPrefilled: 'Điền sẵn từ đội hình đội nộp lúc {{time}} – bởi {{name}}.',
+      lineupSameAsSubmitted: 'Trùng với đội hình đội nộp lúc {{time}} – bởi {{name}}.',
+      lineupChangedFromSubmitted: 'Đã điều chỉnh so với đội hình đội nộp lúc {{time}} – bởi {{name}}.',
+      useSubmittedLineup: 'Dùng đội hình đội nộp',
+      lineupNotSubmitted: 'Đội chưa nộp đội hình.',
     },
     lineup: {
       choose: '— Chọn tuyển thủ —',

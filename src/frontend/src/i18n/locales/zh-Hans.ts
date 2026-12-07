@@ -108,6 +108,8 @@ export const zhHans: Messages = {
     notifications: '通知',
     profile: '个人资料',
     toggleSidebar: '切换导航栏',
+    itemReview: '物品申请',
+    venues: '赛场',
   },
   modules: {
     adminHome: '快速访问你的角色可管理的所有内容。',
@@ -132,6 +134,8 @@ export const zhHans: Messages = {
     auditLog: '谁在何时做了什么，以及原因。',
     notifications: '通知记录与确认状态。',
     profile: '你的账号、语言和密码。',
+    itemReview: '各战队申请带入赛场区域的物品：审核、驳回并按区域打印。',
+    venues: '赛场及其区域（候场室、战术室……），以及各赛季、阶段、轮次使用的赛场。',
   },
   placeholder: {
     title: '将在后续阶段推出',
@@ -584,6 +588,7 @@ export const zhHans: Messages = {
     Matches_DirectEdit: '直接编辑比赛数据',
     Matches_Reset: '重置比赛（测试支持）',
     Team_Participate: '以战队身份参赛',
+    Items_Review: '审核物品申请',
     Incidents_Manage: '管理事件',
     Violations_Record: '记录违规',
     Penalties_Warn: '发出警告',

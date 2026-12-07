@@ -71,6 +71,7 @@ export const zhHant: NotificationsMessages = {
       SessionRevocation: '撤銷登入工作階段',
       ForceLogout: '強制登出',
       StartingLineup: '先發名單',
+      ItemRequest: '物品申請',
       System: '系統',
     },
     messages: {
@@ -104,6 +105,7 @@ export const zhHant: NotificationsMessages = {
         substituted: '第 {{gameNumber}} 局：{{teamName}} 換人 · {{details}}。',
         substitutedReferee: '第 {{gameNumber}} 局：{{teamName}} 依裁判調整換人 · {{details}}。',
         item: '{{position}}：{{playerIn}} IN · {{playerOut}} OUT',
+        adjusted: '比賽 {{matchCode}}：裁判修改了你提交的第1局陣容 · {{details}}。',
       },
       confirmation: {
         teamConfirmed: '第 {{gameNumber}} 局：一支隊伍已確認出賽名單與陣營。',
@@ -136,6 +138,14 @@ export const zhHant: NotificationsMessages = {
         accepted: '第 {{gameNumber}} 局：裁判介入已被接受。',
         rejected: '第 {{gameNumber}} 局：裁判介入已被拒絕。',
         applied: '第 {{gameNumber}} 局：裁判已直接套用修改（無需隊伍接受）。',
+      },
+      items: {
+        submitted: '比賽 {{matchCode}}：{{teamName}} 提交了 {{count}} 件物品待審核。',
+        approved: '比賽 {{matchCode}}：物品「{{item}}」已通過審核。',
+        partiallyApproved: '比賽 {{matchCode}}：物品「{{item}}」僅部分區域獲准。原因：{{reason}}',
+        rejected: '比賽 {{matchCode}}：物品「{{item}}」被駁回。原因：{{reason}}',
+        unapproved: '比賽 {{matchCode}}：物品「{{item}}」的審核已撤銷。原因：{{reason}}',
+        approvedAll: '比賽 {{matchCode}}：{{count}} 件物品已通過審核。',
       },
     },
     enums: {

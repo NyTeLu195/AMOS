@@ -6,6 +6,7 @@ import { useInvalidatingMutation } from '@/features/admin/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { SeasonOverview } from '@/features/competition/overview/SeasonOverview';
 import { useDateFormat } from '@/features/teams/components/shared';
+import { SeasonVenuesPanel } from '@/features/venues/SeasonVenuesPanel';
 import { Permissions } from '@/lib/auth/permissions';
 import { tournamentKeys, tournamentsApi, useEffectiveSettings, useRoster, useSeason, useSeasonTeams, useStages, useSystemDefault, useTournament } from '../api';
 import { SeasonFormModal } from '../components/forms';
@@ -17,7 +18,7 @@ import { SeasonTransfersTab } from './SeasonTransfersTab';
 import { SettingsLevelPanel } from './SettingsLevelPanel';
 import { StagesTab } from './StagesTab';
 
-const TABS = ['competition', 'overview', 'settings', 'stages', 'teams', 'roster', 'transfers'] as const;
+const TABS = ['competition', 'overview', 'settings', 'stages', 'venues', 'teams', 'roster', 'transfers'] as const;
 type Tab = (typeof TABS)[number];
 
 export function SeasonDetailView() {
@@ -84,7 +85,7 @@ export function SeasonDetailView() {
         }
       />
       <Tabs
-        items={tabs.map((id) => ({ id, label: t(`tournaments.season.tabs.${id}`) }))}
+        items={tabs.map((id) => ({ id, label: id === 'venues' ? t('venues.season.tab') : t(`tournaments.season.tabs.${id}`) }))}
         value={tab}
         onChange={(id) => setParams(id === firstTab ? {} : { tab: id }, { replace: true })}
       />
@@ -159,6 +160,7 @@ export function SeasonDetailView() {
         />
       )}
       {tab === 'stages' && <StagesTab tournamentId={tournamentId} seasonId={seasonId} />}
+      {tab === 'venues' && <SeasonVenuesPanel seasonId={seasonId} canEdit={canManage} />}
       {tab === 'teams' && <SeasonTeamsTab seasonId={seasonId} />}
       {tab === 'roster' && <RosterTab seasonId={seasonId} />}
       {tab === 'transfers' && <SeasonTransfersTab seasonId={seasonId} />}

@@ -50,6 +50,8 @@ public static class Permissions
     public const string MatchesViewHistory = "Matches.ViewHistory";
     public const string MatchesDirectEdit = "Matches.DirectEdit";
     public const string TeamParticipate = "Team.Participate";
+    /// <summary>Approve / reject the items teams register to bring into the venue areas (ADR-055).</summary>
+    public const string ItemsReview = "Items.Review";
     /// <summary>Test support: return a match to Scheduled (only when Matches:ResetEnabled is true).</summary>
     public const string MatchesReset = "Matches.Reset";
 
@@ -99,6 +101,7 @@ public static class Permissions
         ChangeRequestsReview, StandingsConfigureRankingPoints, StandingsConfigureTieBreaker, StandingsManualRank,
         StandingsAdjustPoints, StandingsPublish, StandingsRestoreAutomaticRank, StandingsManageQualification,
         CompetitionManage, DevicesManage, SessionsView, SessionsForceLogout, AuditView, MatchesReset, MatchesOverrideWithoutAcceptance,
+        ItemsReview,
     ];
 
     private static readonly string[] AdminExtra =

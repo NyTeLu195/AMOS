@@ -108,6 +108,8 @@ export const zhHant: Messages = {
     notifications: '通知',
     profile: '我的個人資料',
     toggleSidebar: '切換導覽列',
+    itemReview: '物品申請',
+    venues: '賽場',
   },
   modules: {
     adminHome: '快速前往你的角色可管理的所有項目。',
@@ -132,6 +134,8 @@ export const zhHant: Messages = {
     auditLog: '誰在何時做了什麼，以及原因。',
     notifications: '通知紀錄與確認狀態。',
     profile: '你的帳號、語言與密碼。',
+    itemReview: '各戰隊申請帶入賽場區域的物品：審核、駁回並依區域列印。',
+    venues: '賽場及其區域（候場室、戰術室……），以及各賽季、階段、輪次使用的賽場。',
   },
   placeholder: {
     title: '將於後續階段推出',
@@ -584,6 +588,7 @@ export const zhHant: Messages = {
     Matches_DirectEdit: '直接編輯對戰資料',
     Matches_Reset: '重置對戰（測試支援）',
     Team_Participate: '以隊伍身分參賽',
+    Items_Review: '審核物品申請',
     Incidents_Manage: '管理事件',
     Violations_Record: '記錄違規',
     Penalties_Warn: '發出警告',

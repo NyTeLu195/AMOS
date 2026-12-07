@@ -1,4 +1,4 @@
-import type { DraftStep, MatchSettings, SettingsOverride } from './types';
+import { DEADLINE_OFF, DEFAULT_EVENT_TIME_ZONE, type DraftStep, type MatchSettings, type SettingsOverride, type SubmissionDeadline } from './types';
 
 /** Editor field ids (one row each in {@link MatchSettingsEditor}). */
 export const SETTING_FIELDS = [
@@ -18,6 +18,10 @@ export const SETTING_FIELDS = [
   'substitutions',
   'gameStatistics',
   'ranking',
+  'teamWebMatchAccess',
+  'lineupDeadline',
+  'itemDeadline',
+  'eventTimeZone',
 ] as const;
 export type SettingField = (typeof SETTING_FIELDS)[number];
 
@@ -70,6 +74,10 @@ export function applyOverride(base: MatchSettings, o: SettingsOverride | null | 
     maxSubstitutionsPerMatch: maxMatch,
     gameStatistics: isSet(o.gameStatistics) ? { ...base.gameStatistics, ...o.gameStatistics } : base.gameStatistics,
     ranking: o.ranking ?? base.ranking,
+    teamWebMatchAccess: o.teamWebMatchAccess ?? base.teamWebMatchAccess ?? true,
+    lineupDeadline: o.lineupDeadline ?? base.lineupDeadline ?? DEADLINE_OFF,
+    itemDeadline: o.itemDeadline ?? base.itemDeadline ?? DEADLINE_OFF,
+    eventTimeZone: o.eventTimeZone ?? base.eventTimeZone ?? DEFAULT_EVENT_TIME_ZONE,
     unlimitedSubstitutions: maxGame === null && maxMatch === null,
     winsRequired: Math.floor((o.bestOf ?? base.bestOf) / 2) + 1,
   };
@@ -87,6 +95,14 @@ export function sequenceStats(steps: DraftStep[]) {
   };
   const valid = stats.total > 0 && stats.total <= 40 && stats.bluePicks === 5 && stats.redPicks === 5 && steps.every((s) => Number.isInteger(s.phase) && s.phase >= 1);
   return { ...stats, valid };
+}
+
+/** Mirror of SubmissionDeadline.Problem(): HH:mm and 0–30 days (fixed time), 0–43200 minutes (before start). */
+export function deadlineValid(d: SubmissionDeadline | null | undefined): boolean {
+  if (!d) return true;
+  if (d.mode === 'FixedTime') return /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time ?? '') && inRange(d.daysBefore ?? 0, 0, 30);
+  if (d.mode === 'BeforeStart') return inRange(d.minutesBefore ?? 0, 0, 30 * 24 * 60);
+  return true;
 }
 
 const inRange = (v: number, min: number, max: number) => Number.isFinite(v) && Number.isInteger(v) && v >= min && v <= max;
@@ -112,6 +128,9 @@ export function validateSettings(merged: MatchSettings): SettingsErrors {
     e.ranking = { key: 'scoreRules' };
   else if (![r.pointsPerMatchWin, r.pointsPerGameWin, ...r.scoreRules.flatMap((x) => [x.winnerPoints, x.loserPoints])].every(Number.isFinite))
     e.ranking = { key: 'number' };
+  if (!deadlineValid(merged.lineupDeadline)) e.lineupDeadline = { key: 'deadline' };
+  if (!deadlineValid(merged.itemDeadline)) e.itemDeadline = { key: 'deadline' };
+  if (merged.eventTimeZone != null && merged.eventTimeZone.trim() === '') e.eventTimeZone = { key: 'timeZone' };
   return e;
 }
 
