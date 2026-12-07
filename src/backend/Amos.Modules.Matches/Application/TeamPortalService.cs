@@ -282,7 +282,9 @@ public sealed class TeamPortalService(
 
     /// <summary>
     /// An item photo: for staff who see items (Referee Lead, referees) when an item references it, for a team only when
-    /// one of its own items does. Unreferenced uploads: the Referee Lead / Admin only.
+    /// one of its own items does, or when no item references it yet (the photo it just uploaded in the item form: the path is
+    /// the SHA-256 of the content, so only someone holding the bytes can name it). Staff: unreferenced uploads for the
+    /// Referee Lead / Admin only.
     /// </summary>
     public async Task<(Stream Stream, string ContentType)> OpenImageAsync(string path, CancellationToken ct)
     {
@@ -295,7 +297,7 @@ public sealed class TeamPortalService(
         else
         {
             var team = await support.RequireTeamAsync(ct);
-            allowed = owners.Contains(team.Id);
+            allowed = owners.Count == 0 || owners.Contains(team.Id);
         }
         if (!allowed || files.Open(path) is not { } file) throw new NotFoundException(FileErrors.FileNotFound);
         return file;
