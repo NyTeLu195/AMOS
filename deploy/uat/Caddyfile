@@ -1,0 +1,12 @@
+# UAT on Docker Desktop (Windows): published ports hide the client address, so every session showed the Docker
+# gateway (172.x.0.1). Caddy runs on the host, sees the real client and passes it on in X-Forwarded-For.
+#   deploy/.env.uat: HTTP_PORT=127.0.0.1:55554 (only Caddy reaches the container), NGINX_TRUSTED_PROXY=172.16.0.0/12
+#   Run:  caddy.exe run --config deploy\uat\Caddyfile --adapter caddyfile
+{
+	auto_https off
+}
+
+:55555 {
+	# Replaces any X-Forwarded-For sent by the client (no trusted_proxies), so the address cannot be spoofed.
+	reverse_proxy 127.0.0.1:55554
+}

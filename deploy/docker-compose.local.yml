@@ -58,7 +58,11 @@ services:
     build:
       context: ..
       dockerfile: src/frontend/Dockerfile
+    environment:
+      # Address range of a reverse proxy in front that may set X-Forwarded-For (see deploy/nginx/amos.conf).
+      NGINX_TRUSTED_PROXY: "${NGINX_TRUSTED_PROXY:-127.0.0.1/32}"
     ports:
+      # A port ("55555") or address:port ("127.0.0.1:55554" when a proxy on the host is the only way in).
       - "${HTTP_PORT:-80}:80"
     depends_on:
       - backend

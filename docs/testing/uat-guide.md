@@ -32,6 +32,13 @@ Tài liệu dành cho người kiểm thử nghiệp vụ (Admin, Trưởng tr�
    mạng LAN – chạy một lần bằng PowerShell **quyền Administrator**:
    `New-NetFirewallRule -DisplayName "AMOS UAT 55553-55555 (LAN)" -Direction Inbound -Protocol TCP -LocalPort 55553-55555 -RemoteAddress LocalSubnet -Action Allow`
    (`LocalSubnet` = chỉ máy cùng dải mạng, không mở ra Internet; không cần port forwarding trên router).
+   **IP thật của người dùng (Docker Desktop trên Windows):** cổng publish của Docker Desktop che địa chỉ người truy cập,
+   nên mọi phiên đăng nhập / nhật ký đều ghi `172.x.0.1`. Cách xử lý: **Caddy** chạy trên máy Windows nghe cổng 55555 và
+   chuyển vào container với `X-Forwarded-For` (cấu hình `deploy/uat/Caddyfile`):
+   - `deploy/.env.uat`: `HTTP_PORT=127.0.0.1:55554` (chỉ Caddy vào được container) và `NGINX_TRUSTED_PROXY=172.16.0.0/12`.
+   - `caddy.exe` (bản chính thức, `.local/caddy/`) chạy ẩn bằng Task Scheduler `AMOS UAT Caddy` khi đăng nhập Windows
+     (cùng lúc với Docker Desktop). Khởi động lại: `Start-ScheduledTask 'AMOS UAT Caddy'`.
+   - Server Linux chạy Docker trực tiếp không cần bước này (`HTTP_PORT=55555`, không đặt `NGINX_TRUSTED_PROXY`).
 5. Xem log: `docker compose -p amos-uat -f deploy/docker-compose.local.yml logs -f backend`
 6. Dừng: `... down` (giữ dữ liệu) · Làm lại từ đầu: `... down -v` rồi bước 1–2 (**xóa toàn bộ dữ liệu UAT**).
 7. **Sao lưu / khôi phục** – test thật trên một trận rồi trả mọi thứ về như cũ (kể cả mã trận):
