@@ -145,7 +145,9 @@ public sealed class ChangeRequestService(
         if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<ChangeRequestStatus>(status, out var st)) q = q.Where(c => c.Status == st);
         if (matchId is { } m) q = q.Where(c => c.MatchId == m);
         var total = await q.CountAsync(ct);
-        var rows = await q.OrderByDescending(c => c.RequestedAt).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
+        var sort = SortMap.For(q, x => x.OrderByDescending(c => c.RequestedAt), x => x.ThenBy(c => c.Id))
+            .Add("requestedAt", c => c.RequestedAt).Add("type", c => c.RequestType).Add("status", c => c.Status);
+        var rows = await sort.Apply(q, page, db).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
         return new PagedResult<ChangeRequestDto>(rows.Select(ToDto).ToList(), page.SafePage, page.SafePageSize, total);
     }
 

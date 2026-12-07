@@ -63,6 +63,8 @@ export const matchesApi = {
       to: filter.to,
       page: filter.page ?? 1,
       pageSize: filter.pageSize ?? 100,
+      sortBy: filter.sortBy,
+      sortDir: filter.sortDir,
     }),
   /** GET /api/matches/{id}. */
   get: (id: Guid) => api.get<MatchSummaryDto>(`/api/matches/${enc(id)}`),

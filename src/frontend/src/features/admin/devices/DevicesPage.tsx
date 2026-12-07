@@ -134,10 +134,11 @@ export default function DevicesPage() {
       ),
     },
     { key: 'name', header: t('admin.devices.columns.name'), render: (d) => d.name },
-    { key: 'type', header: t('admin.devices.columns.type'), render: (d) => labels.deviceType(d.deviceType) },
+    { key: 'type', header: t('admin.devices.columns.type'), render: (d) => labels.deviceType(d.deviceType), sortValue: (d) => labels.deviceType(d.deviceType) },
     {
       key: 'allowedRoles',
       header: t('admin.devices.columns.allowedRoles'),
+      sortValue: (d) => (d.allowedRoles.length === 0 ? t('admin.devices.anyRole') : d.allowedRoles.map((r) => labels.role(r)).join(', ')),
       render: (d) =>
         d.allowedRoles.length === 0 ? (
           <span className="subtle">{t('admin.devices.anyRole')}</span>
@@ -151,10 +152,11 @@ export default function DevicesPage() {
           </BadgeList>
         ),
     },
-    { key: 'room', header: t('admin.devices.columns.room'), render: (d) => d.assignedRoom ?? '—' },
+    { key: 'room', header: t('admin.devices.columns.room'), render: (d) => d.assignedRoom ?? '—', sortValue: (d) => d.assignedRoom },
     {
       key: 'status',
       header: t('admin.devices.columns.status'),
+      sortValue: (d) => labels.deviceStatus(d.status),
       render: (d) => (
         <span>
           <Badge tone={DEVICE_STATUS_TONE[d.status]}>{labels.deviceStatus(d.status)}</Badge>
@@ -165,14 +167,15 @@ export default function DevicesPage() {
     {
       key: 'connection',
       header: t('admin.devices.columns.connection'),
+      sortValue: (d) => (d.online ? t('statuses.connection.Online') : t('statuses.connection.Offline')),
       render: (d) => (
         <Badge tone={d.online ? 'success' : 'neutral'} dot>
           {d.online ? t('statuses.connection.Online') : t('statuses.connection.Offline')}
         </Badge>
       ),
     },
-    { key: 'sessions', header: t('admin.devices.columns.sessions'), render: (d) => fmt.number(d.activeSessions) },
-    { key: 'lastConnected', header: t('admin.devices.columns.lastConnected'), className: 'nowrap', render: (d) => fmt.dateTime(d.lastConnectedAt) },
+    { key: 'sessions', header: t('admin.devices.columns.sessions'), render: (d) => fmt.number(d.activeSessions), sortValue: (d) => d.activeSessions },
+    { key: 'lastConnected', header: t('admin.devices.columns.lastConnected'), className: 'nowrap', render: (d) => fmt.dateTime(d.lastConnectedAt), sortValue: (d) => d.lastConnectedAt },
     { key: 'registeredAt', header: t('admin.devices.columns.registeredAt'), className: 'nowrap', render: (d) => fmt.dateTime(d.registeredAt) },
     {
       key: 'actions',

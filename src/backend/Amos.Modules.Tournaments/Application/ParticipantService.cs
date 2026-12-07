@@ -53,7 +53,10 @@ public sealed class ParticipantService(
             q = q.Where(x => x.t.Code.Contains(s) || x.t.FullName.Contains(s) || x.t.ShortName.Contains(s));
         }
         var total = await q.CountAsync(ct);
-        var rows = await q.OrderBy(x => x.t.ShortName).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
+        var sort = SortMap.For(q, x => x.OrderBy(r => r.t.ShortName), x => x.ThenBy(r => r.t.Id))
+            .Add("team", r => r.t.ShortName).Add("code", r => r.t.Code).Add("country", r => r.t.CountryRegion)
+            .Add("account", r => r.AccountUserName).Add("status", r => r.t.Status);
+        var rows = await sort.Apply(q, page, db).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
         return new PagedResult<TeamDto>(rows.Select(x => ToDto(x.t, x.AccountUserName)).ToList(), page.SafePage, page.SafePageSize, total);
     }
 
@@ -143,7 +146,10 @@ public sealed class ParticipantService(
         }
         if (teamId is { } tid) q = q.Where(x => x.p.CurrentTeamId == tid);
         var total = await q.CountAsync(ct);
-        var rows = await q.OrderBy(x => x.p.InGameName).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
+        var sort = SortMap.For(q, x => x.OrderBy(r => r.p.InGameName), x => x.ThenBy(r => r.p.Id))
+            .Add("player", r => r.p.InGameName).Add("positions", r => r.p.PrimaryPosition).Add("team", r => r.TeamName)
+            .Add("nationality", r => r.p.Nationality).Add("status", r => r.p.Status);
+        var rows = await sort.Apply(q, page, db).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
         return new PagedResult<PlayerDto>(rows.Select(x => ToDto(x.p, x.TeamName)).ToList(), page.SafePage, page.SafePageSize, total);
     }
 

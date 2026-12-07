@@ -14,6 +14,8 @@ import {
   Select,
   useToast,
   type Column,
+  toSortParams,
+  type SortState,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useFormat, useLabels } from '@/i18n/helpers';
@@ -24,6 +26,8 @@ import { ResetPasswordModal } from './ResetPasswordModal';
 import { UserFormModal, type UserFormValues } from './UserFormModal';
 
 const PAGE_SIZE = 50;
+/** Columns the users API sorts by (UserService.ListAsync). */
+const SORT_KEYS = ['userName', 'displayName', 'status', 'language', 'lastLogin', 'createdAt'];
 
 function useDebounced<T>(value: T, delay = 300): T {
   const [debounced, setDebounced] = useState(value);
@@ -44,12 +48,13 @@ export default function UsersPage() {
   const search = useDebounced(searchInput.trim());
   const [role, setRole] = useState('');
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<SortState | null>(null);
   const [editing, setEditing] = useState<UserDto | null | undefined>(undefined); // undefined = closed, null = create
   const [resetting, setResetting] = useState<UserDto | null>(null);
 
   useEffect(() => setPage(1), [search, role]);
 
-  const query = useUsers({ search: search || undefined, role: role || undefined, page, pageSize: PAGE_SIZE });
+  const query = useUsers({ search: search || undefined, role: role || undefined, page, pageSize: PAGE_SIZE, ...toSortParams(sort) });
   const create = useInvalidatingMutation(identityAdminApi.createUser, [identityKeys.usersRoot]);
   const update = useInvalidatingMutation(
     ({ id, values }: { id: string; values: UserFormValues }) =>
@@ -107,6 +112,7 @@ export default function UsersPage() {
     {
       key: 'roles',
       header: t('admin.users.columns.roles'),
+      sortValue: (u) => u.roles.map((r) => labels.role(r)).join(', '),
       render: (u) => (
         <BadgeList>
           {u.roles.map((r) => (
@@ -120,14 +126,15 @@ export default function UsersPage() {
     {
       key: 'status',
       header: t('admin.users.columns.status'),
+      sortValue: (u) => labels.userStatus(u.status),
       render: (u) => (
         <Badge tone={u.status === 'Active' ? 'success' : 'danger'} dot>
           {labels.userStatus(u.status)}
         </Badge>
       ),
     },
-    { key: 'language', header: t('admin.users.columns.language'), render: (u) => labels.language(u.preferredLanguage) },
-    { key: 'lastLogin', header: t('admin.users.columns.lastLogin'), className: 'nowrap', render: (u) => fmt.dateTime(u.lastLoginAt) },
+    { key: 'language', header: t('admin.users.columns.language'), render: (u) => labels.language(u.preferredLanguage), sortValue: (u) => labels.language(u.preferredLanguage) },
+    { key: 'lastLogin', header: t('admin.users.columns.lastLogin'), className: 'nowrap', render: (u) => fmt.dateTime(u.lastLoginAt), sortValue: (u) => u.lastLoginAt },
     { key: 'createdAt', header: t('admin.users.columns.createdAt'), className: 'nowrap', render: (u) => fmt.dateTime(u.createdAt) },
     {
       key: 'actions',
@@ -189,6 +196,7 @@ export default function UsersPage() {
         <DataTable
           columns={columns}
           rows={query.data?.items}
+          serverSort={{ sort, onSort: (s) => { setSort(s); setPage(1); }, keys: SORT_KEYS }}
           rowKey={(u) => u.id}
           loading={query.isLoading}
           error={query.error}

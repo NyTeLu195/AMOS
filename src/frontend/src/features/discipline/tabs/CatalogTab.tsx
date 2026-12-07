@@ -24,6 +24,7 @@ export function CatalogTab({ filter }: { filter: PageFilter }) {
     {
       key: 'type',
       header: t('discipline.penalties.fields.type'),
+      sortValue: (c) => labels.penaltyType(c.penaltyType),
       render: (c) => (
         <>
           {labels.penaltyType(c.penaltyType)}
@@ -34,11 +35,13 @@ export function CatalogTab({ filter }: { filter: PageFilter }) {
     {
       key: 'enabled',
       header: t('discipline.catalog.columns.enabled'),
+      sortValue: (c) => (c.isEnabled ? t('discipline.catalog.enabled') : t('discipline.catalog.disabled')),
       render: (c) => <Badge tone={c.isEnabled ? 'success' : 'neutral'}>{c.isEnabled ? t('discipline.catalog.enabled') : t('discipline.catalog.disabled')}</Badge>,
     },
     {
       key: 'kind',
       header: t('discipline.catalog.columns.kind'),
+      sortValue: (c) => (PENALTY_RULES[c.penaltyType]?.resultAffecting ? t('discipline.catalog.resultAffecting') : t('discipline.catalog.administrative')),
       render: (c) =>
         PENALTY_RULES[c.penaltyType]?.resultAffecting ? (
           <Badge tone="warning">{t('discipline.catalog.resultAffecting')}</Badge>
@@ -46,10 +49,11 @@ export function CatalogTab({ filter }: { filter: PageFilter }) {
           <span className="subtle">{t('discipline.catalog.administrative')}</span>
         ),
     },
-    { key: 'defaults', header: t('discipline.catalog.columns.defaults'), render: (c) => summary(c.penaltyType, c.defaultParameters) || '—' },
+    { key: 'defaults', header: t('discipline.catalog.columns.defaults'), render: (c) => summary(c.penaltyType, c.defaultParameters) || '—', sortValue: (c) => summary(c.penaltyType, c.defaultParameters) },
     {
       key: 'duration',
       header: t('discipline.catalog.columns.duration'),
+      sortValue: (c) => c.defaultDurationDays || null,
       render: (c) => (c.defaultDurationDays ? t('discipline.catalog.days', { n: c.defaultDurationDays }) : '—'),
     },
     {

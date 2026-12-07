@@ -28,10 +28,11 @@ export function DevicePolicyCard() {
     : undefined;
 
   const columns: Column<DevicePolicyDto>[] = [
-    { key: 'role', header: t('fields.role'), render: (p) => labels.role(p.role) },
+    { key: 'role', header: t('fields.role'), render: (p) => labels.role(p.role), sortValue: (p) => labels.role(p.role) },
     {
       key: 'policy',
       header: t('common.status'),
+      sortValue: (p) => (p.requireRegisteredDevice ? t('admin.devices.policy.required') : t('admin.devices.policy.notRequired')),
       render: (p) =>
         p.requireRegisteredDevice ? (
           <Badge tone="warning" dot>

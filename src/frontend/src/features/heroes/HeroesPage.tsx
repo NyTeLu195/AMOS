@@ -90,6 +90,7 @@ export default function HeroesPage() {
     {
       key: 'hero',
       header: t('heroes.columns.hero'),
+      sortValue: (h) => labels.name(h),
       render: (h) => (
         <button type="button" className="hero-cell" onClick={() => setSelectedId(h.id)}>
           <HeroAvatar hero={h} size={32} />
@@ -100,17 +101,18 @@ export default function HeroesPage() {
         </button>
       ),
     },
-    { key: 'gameId', header: t('heroes.columns.gameId'), className: 'nowrap', render: (h) => h.gameHeroId ?? <span className="subtle">–</span> },
-    { key: 'classes', header: t('heroes.columns.classes'), render: (h) => <ClassBadges hero={h} /> },
-    { key: 'positions', header: t('heroes.columns.positions'), render: (h) => <PositionBadges hero={h} /> },
+    { key: 'gameId', header: t('heroes.columns.gameId'), className: 'nowrap', sortValue: (h) => h.gameHeroId, render: (h) => h.gameHeroId ?? <span className="subtle">–</span> },
+    { key: 'classes', header: t('heroes.columns.classes'), sortValue: (h) => h.classes.map((c) => c.name).join(', '), render: (h) => <ClassBadges hero={h} /> },
+    { key: 'positions', header: t('heroes.columns.positions'), sortValue: (h) => h.positions.map((p) => labels.lane(p.position)).join(', '), render: (h) => <PositionBadges hero={h} /> },
     {
       key: 'names',
       header: t('heroes.columns.names'),
       className: 'nowrap',
+      sortValue: (h) => h.localizedNames.length,
       render: (h) => <span className={h.localizedNames.length === 0 ? 'subtle' : undefined}>{t('heroes.namesCount', { count: h.localizedNames.length })}</span>,
     },
-    { key: 'status', header: t('heroes.columns.status'), render: (h) => <StatusBadge hero={h} /> },
-    { key: 'updated', header: t('heroes.columns.updatedAt'), className: 'nowrap', render: (h) => fmt.dateTime(h.updatedAt) },
+    { key: 'status', header: t('heroes.columns.status'), sortValue: (h) => labels.status(h.status), render: (h) => <StatusBadge hero={h} /> },
+    { key: 'updated', header: t('heroes.columns.updatedAt'), className: 'nowrap', sortValue: (h) => h.updatedAt, render: (h) => fmt.dateTime(h.updatedAt) },
     {
       key: 'actions',
       header: <span className="sr-only">{t('common.actions')}</span>,

@@ -27,8 +27,9 @@ public sealed class HeroSyncController(HeroSyncService sync) : AmosControllerBas
 
     [HttpGet]
     [RequirePermission(Permissions.HeroSyncViewHistory)]
-    public Task<PagedResult<HeroSyncRunDto>> List([FromQuery] string? sourceCode, [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default) =>
-        sync.ListRunsAsync(sourceCode, new PageQuery(page, pageSize), ct);
+    public Task<PagedResult<HeroSyncRunDto>> List([FromQuery] string? sourceCode, [FromQuery] int page = 1, [FromQuery] int pageSize = 50,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null, CancellationToken ct = default) =>
+        sync.ListRunsAsync(sourceCode, new PageQuery(page, pageSize, sortBy, sortDir), ct);
 
     [HttpGet("{id:guid}")]
     [RequirePermission(Permissions.HeroSyncViewHistory)]
@@ -36,8 +37,9 @@ public sealed class HeroSyncController(HeroSyncService sync) : AmosControllerBas
 
     [HttpGet("{id:guid}/items")]
     [RequirePermission(Permissions.HeroSyncViewHistory)]
-    public Task<PagedResult<HeroSyncRunItemDto>> Items(Guid id, [FromQuery] HeroSyncItemResult? result, [FromQuery] int page = 1, [FromQuery] int pageSize = 100, CancellationToken ct = default) =>
-        sync.ListItemsAsync(id, result, new PageQuery(page, pageSize), ct);
+    public Task<PagedResult<HeroSyncRunItemDto>> Items(Guid id, [FromQuery] HeroSyncItemResult? result, [FromQuery] int page = 1, [FromQuery] int pageSize = 100,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null, CancellationToken ct = default) =>
+        sync.ListItemsAsync(id, result, new PageQuery(page, pageSize, sortBy, sortDir), ct);
 }
 
 public sealed record ReasonOnlyRequest(string? Reason);

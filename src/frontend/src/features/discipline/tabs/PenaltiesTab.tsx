@@ -68,6 +68,7 @@ export function PenaltiesTab({ filter, names }: { filter: PageFilter; names: Nam
     {
       key: 'type',
       header: t('discipline.penalties.fields.type'),
+      sortValue: (p) => labels.penaltyType(p.penaltyType),
       render: (p) => (
         <>
           {labels.penaltyType(p.penaltyType)}
@@ -78,6 +79,7 @@ export function PenaltiesTab({ filter, names }: { filter: PageFilter; names: Nam
     {
       key: 'target',
       header: t('discipline.penalties.columns.target'),
+      sortValue: (p) => target(p),
       render: (p) => (
         <>
           {target(p)}
@@ -88,6 +90,7 @@ export function PenaltiesTab({ filter, names }: { filter: PageFilter; names: Nam
     {
       key: 'validity',
       header: t('discipline.penalties.columns.validity'),
+      sortValue: (p) => p.effectiveAt,
       render: (p) => (
         <>
           <span className="nowrap">{date(p.effectiveAt)}</span>
@@ -98,6 +101,7 @@ export function PenaltiesTab({ filter, names }: { filter: PageFilter; names: Nam
     {
       key: 'status',
       header: t('common.status'),
+      sortValue: (p) => labels.penaltyStatus(p.status),
       render: (p) => (
         <div className="row">
           <Badge tone={tone(PENALTY_STATUS_TONE, p.status)}>{labels.penaltyStatus(p.status)}</Badge>

@@ -24,11 +24,14 @@ public interface IDataSeeder
 
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount);
 
-public sealed record PageQuery(int Page = 1, int PageSize = 50)
+/// <param name="SortBy">Optional sort key of the list (each list whitelists its keys; unknown keys keep the default order).</param>
+/// <param name="SortDir"><c>asc</c> (default) or <c>desc</c>.</param>
+public sealed record PageQuery(int Page = 1, int PageSize = 50, string? SortBy = null, string? SortDir = null)
 {
     public int SafePage => Page < 1 ? 1 : Page;
     public int SafePageSize => PageSize is < 1 or > 500 ? 50 : PageSize;
     public int Skip => (SafePage - 1) * SafePageSize;
+    public bool SortDescending => string.Equals(SortDir, "desc", StringComparison.OrdinalIgnoreCase);
 }
 
 public static class Languages

@@ -8,7 +8,7 @@ import { useFormat } from '@/i18n/helpers';
 import { Permissions } from '@/lib/auth/permissions';
 import { competitionApi, useAdjustments, useCompetitionMutation } from '../api';
 import { TeamCell } from '../components/TeamCell';
-import { signed } from '../labels';
+import { signed, teamLabel } from '../labels';
 import type { PointAdjustmentDto } from '../types';
 
 /** Ranking Point Adjustments (§32, §34): separate from results and Discipline deductions; revoked, never deleted. */
@@ -31,19 +31,20 @@ export function AdjustmentsPanel({ seasonId, stages, stageId }: { seasonId: stri
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   const columns: Column<PointAdjustmentDto>[] = [
-    { key: 'team', header: t('competition.standings.columns.team'), render: (a) => <TeamCell team={a.team} /> },
+    { key: 'team', header: t('competition.standings.columns.team'), render: (a) => <TeamCell team={a.team} />, sortValue: (a) => teamLabel(a.team) },
     {
       key: 'points',
       header: t('competition.adjustments.points'),
       className: 'num',
       render: (a) => <span className={a.points < 0 ? 'comp-neg' : 'comp-pos'}>{signed(a.points, fmt.number)}</span>,
     },
-    { key: 'scope', header: t('competition.adjustments.scope'), render: (a) => stageName(a.stageId) },
+    { key: 'scope', header: t('competition.adjustments.scope'), render: (a) => stageName(a.stageId), sortValue: (a) => stageName(a.stageId) },
     { key: 'reason', header: t('ui.confirmDialog.reasonLabel'), render: (a) => a.reason },
-    { key: 'created', header: t('competition.adjustments.createdAt'), className: 'nowrap', render: (a) => fmt.dateTime(a.createdAt) },
+    { key: 'created', header: t('competition.adjustments.createdAt'), className: 'nowrap', render: (a) => fmt.dateTime(a.createdAt), sortValue: (a) => a.createdAt },
     {
       key: 'status',
       header: t('common.status'),
+      sortValue: (a) => (a.revokedAt ? t('competition.adjustments.revoked') : t('competition.adjustments.active')),
       render: (a) =>
         a.revokedAt ? (
           <span>

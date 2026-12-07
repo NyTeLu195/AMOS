@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, Card, DataTable, EmptyState, Input, Pagination, Select, useToast, type Column } from '@/components/ui';
+import { Badge, Button, Card, DataTable, EmptyState, Input, Pagination, Select, useToast, type Column, toSortParams, type SortState } from '@/components/ui';
 import { useInvalidatingMutation } from '@/features/admin/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { Permissions } from '@/lib/auth/permissions';
@@ -13,6 +13,8 @@ import type { PlayerDto, PlayerRequest } from '../types';
 import { TeamsSectionHeader } from './TeamsSectionHeader';
 
 const PAGE_SIZE = 50;
+/** Columns the players API sorts by (ParticipantService.ListPlayersAsync). */
+const SORT_KEYS = ['player', 'positions', 'team', 'nationality', 'status'];
 
 export function PlayersListView() {
   const { t } = useTranslation();
@@ -26,12 +28,13 @@ export function PlayersListView() {
   const [searchInput, setSearchInput] = useState('');
   const search = useDebounced(searchInput.trim());
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<SortState | null>(null);
   const [editing, setEditing] = useState<PlayerDto | null | undefined>(undefined);
 
   useEffect(() => setPage(1), [search, teamId]);
 
   const teams = useTeams({ page: 1, pageSize: 200 });
-  const query = usePlayers({ search: search || undefined, teamId: teamId || undefined, page, pageSize: PAGE_SIZE });
+  const query = usePlayers({ search: search || undefined, teamId: teamId || undefined, page, pageSize: PAGE_SIZE, ...toSortParams(sort) });
   const create = useInvalidatingMutation(teamsApi.createPlayer, participantRoots);
   const update = useInvalidatingMutation(({ id, body }: { id: string; body: PlayerRequest }) => teamsApi.updatePlayer(id, body), participantRoots);
 
@@ -49,6 +52,7 @@ export function PlayersListView() {
     {
       key: 'player',
       header: t('teams.fields.player'),
+      sortValue: (p) => p.inGameName,
       render: (p) => (
         <div className="entity-cell">
           <EntityImage path={p.avatarPath} alt={p.inGameName} icon="user" round />
@@ -64,6 +68,7 @@ export function PlayersListView() {
     {
       key: 'positions',
       header: t('teams.players.positions'),
+      sortValue: (p) => labels.position(p.primaryPosition),
       render: (p) => (
         <>
           {labels.position(p.primaryPosition)}
@@ -74,12 +79,14 @@ export function PlayersListView() {
     {
       key: 'team',
       header: t('teams.fields.currentTeam'),
+      sortValue: (p) => (p.currentTeamId ? p.currentTeamName : t('teams.players.freeAgent')),
       render: (p) => (p.currentTeamId ? <Link to={`/teams/${p.currentTeamId}`}>{p.currentTeamName}</Link> : <span className="muted">{t('teams.players.freeAgent')}</span>),
     },
     { key: 'nationality', header: t('teams.fields.nationality'), render: (p) => p.nationality ?? <span className="muted">—</span> },
     {
       key: 'status',
       header: t('fields.status'),
+      sortValue: (p) => labels.playerStatus(p.status),
       render: (p) => (
         <Badge tone={statusTone(p.status)} dot>
           {labels.playerStatus(p.status)}
@@ -145,6 +152,7 @@ export function PlayersListView() {
           columns={columns}
           rows={query.data?.items}
           rowKey={(p) => p.id}
+          serverSort={{ sort, onSort: (s) => { setSort(s); setPage(1); }, keys: SORT_KEYS }}
           loading={query.isLoading}
           error={query.error}
           onRetry={() => void query.refetch()}

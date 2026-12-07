@@ -62,7 +62,11 @@ public sealed class SessionService(
         if (activeOnly) query = query.Where(x => x.s.RevokedAt == null && x.s.ExpiresAt > now);
 
         var total = await query.CountAsync(ct);
-        var rows = await query.OrderByDescending(x => x.s.LastActivityAt).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
+        var sort = SortMap.For(query, x => x.OrderByDescending(r => r.s.LastActivityAt), x => x.ThenBy(r => r.s.Id))
+            .Add("user", r => r.u.UserName).Add("device", r => r.DeviceName).Add("loginAt", r => r.s.LoginAt)
+            .Add("lastActivity", r => r.s.LastActivityAt).Add("ip", r => r.s.IpAddress).Add("connection", r => r.s.ConnectionStatus)
+            .Add("expiresAt", r => r.s.ExpiresAt);
+        var rows = await sort.Apply(query, page, db).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
         var items = rows.Select(x => new SessionDto(x.s.Id, x.u.Id, x.u.UserName, x.u.Roles.Select(r => r.Role).ToList(),
             x.s.DeviceId, x.DeviceName, x.s.LoginAt, x.s.LastActivityAt, x.s.IpAddress, x.s.ConnectionStatus.ToString(),
             x.s.ExpiresAt, x.s.RevokedAt, x.s.RevokedBy, x.s.RevokedReason, x.s.IsActive(now))).ToList();

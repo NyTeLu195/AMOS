@@ -63,16 +63,18 @@ export function ConflictsPanel({ status }: { status: SyncStatusDto }) {
     {
       key: 'reason',
       header: t('sync.conflicts.columns.reason'),
+      sortValue: (c) => labels.reason(c.reason),
       render: (c) => (
         <Badge tone={REASON_TONE[c.reason] ?? 'neutral'} title={labels.reasonHint(c.reason) || undefined}>
           {labels.reason(c.reason)}
         </Badge>
       ),
     },
-    { key: 'source', header: t('sync.conflicts.columns.source'), render: (c) => c.sourceNodeName ?? <span className="mono">{shortId(c.sourceNodeId)}</span> },
+    { key: 'source', header: t('sync.conflicts.columns.source'), sortValue: (c) => c.sourceNodeName ?? shortId(c.sourceNodeId), render: (c) => c.sourceNodeName ?? <span className="mono">{shortId(c.sourceNodeId)}</span> },
     {
       key: 'entity',
       header: t('sync.conflicts.columns.entity'),
+      sortValue: (c) => shortTypeName(c.entityType),
       render: (c) => (
         <span>
           <span title={c.entityType}>{shortTypeName(c.entityType)}</span>
@@ -85,9 +87,10 @@ export function ConflictsPanel({ status }: { status: SyncStatusDto }) {
     {
       key: 'tournament',
       header: t('sync.conflicts.columns.tournament'),
+      sortValue: (c) => (c.tournamentId ? tournamentLabel(c.tournamentId) : null),
       render: (c) => <span title={c.tournamentId ?? undefined}>{tournamentLabel(c.tournamentId)}</span>,
     },
-    { key: 'operation', header: t('sync.conflicts.columns.operation'), render: (c) => <Badge>{labels.operation(c.incomingOperation)}</Badge> },
+    { key: 'operation', header: t('sync.conflicts.columns.operation'), sortValue: (c) => labels.operation(c.incomingOperation), render: (c) => <Badge>{labels.operation(c.incomingOperation)}</Badge> },
     {
       key: 'error',
       header: t('sync.conflicts.columns.error'),
@@ -98,6 +101,7 @@ export function ConflictsPanel({ status }: { status: SyncStatusDto }) {
           {
             key: 'resolution',
             header: t('sync.conflicts.columns.resolution'),
+            sortValue: (c: SyncConflictDto) => labels.status(c.status),
             render: (c: SyncConflictDto) => (
               <span>
                 <Badge tone={STATUS_TONE[c.status] ?? 'neutral'}>{labels.status(c.status)}</Badge>

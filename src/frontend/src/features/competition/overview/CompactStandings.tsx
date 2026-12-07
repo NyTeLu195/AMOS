@@ -3,7 +3,7 @@ import { Badge, BadgeList, DataTable, type BadgeTone, type Column } from '@/comp
 import type { MatchSummaryDto } from '@/features/matches';
 import { useFormat } from '@/i18n/helpers';
 import { TeamCell } from '../components/TeamCell';
-import { QUALIFICATION_TONE, signed, useCompetitionLabels } from '../labels';
+import { QUALIFICATION_TONE, signed, teamLabel, useCompetitionLabels } from '../labels';
 import type { QualificationStatus, StandingsTableDto, TeamRef } from '../types';
 import { compareRecords, records, swissStatus, type SwissStatus } from './model';
 
@@ -102,7 +102,7 @@ export function CompactStandings({
 
   const columns: Column<OverviewRow>[] = [
     { key: 'rank', header: '#', className: 'num ov-rank', render: (r) => r.rank ?? '—' },
-    { key: 'team', header: t('competition.standings.columns.team'), render: (r) => <TeamCell team={r.team} size={20} /> },
+    { key: 'team', header: t('competition.standings.columns.team'), render: (r) => <TeamCell team={r.team} size={20} />, sortValue: (r) => teamLabel(r.team) },
     ...(swiss
       ? [
           {
@@ -110,16 +110,17 @@ export function CompactStandings({
             header: <abbr title={t('competition.engine.swiss.recordLong')}>{t('competition.engine.swiss.record')}</abbr>,
             className: 'num nowrap comp-strong',
             render: (r: OverviewRow) => `${r.wins}–${r.losses}`,
+            sortValue: (r: OverviewRow) => r.wins * 1000 - r.losses,
           },
         ]
       : [
-          { key: 'mp', header: t('competition.standings.columns.mp'), className: 'num', render: (r: OverviewRow) => num(r.played) },
-          { key: 'w', header: t('competition.standings.columns.w'), className: 'num', render: (r: OverviewRow) => num(r.wins) },
-          { key: 'l', header: t('competition.standings.columns.l'), className: 'num', render: (r: OverviewRow) => num(r.losses) },
+          { key: 'mp', header: t('competition.standings.columns.mp'), className: 'num', render: (r: OverviewRow) => num(r.played), sortValue: (r: OverviewRow) => r.played },
+          { key: 'w', header: t('competition.standings.columns.w'), className: 'num', render: (r: OverviewRow) => num(r.wins), sortValue: (r: OverviewRow) => r.wins },
+          { key: 'l', header: t('competition.standings.columns.l'), className: 'num', render: (r: OverviewRow) => num(r.losses), sortValue: (r: OverviewRow) => r.losses },
         ]),
-    { key: 'gd', header: t('competition.standings.columns.gd'), className: 'num', render: (r) => (r.gameDiff === null ? '—' : signed(r.gameDiff, fmt.number)) },
-    ...(swiss ? [] : [{ key: 'pts', header: t('competition.standings.columns.pts'), className: 'num comp-strong', render: (r: OverviewRow) => num(r.points) }]),
-    { key: 'status', header: t('competition.overview.status'), render: status },
+    { key: 'gd', header: t('competition.standings.columns.gd'), className: 'num', render: (r) => (r.gameDiff === null ? '—' : signed(r.gameDiff, fmt.number)), sortValue: (r) => r.gameDiff },
+    ...(swiss ? [] : [{ key: 'pts', header: t('competition.standings.columns.pts'), className: 'num comp-strong', render: (r: OverviewRow) => num(r.points), sortValue: (r: OverviewRow) => r.points }]),
+    { key: 'status', header: t('competition.overview.status'), render: status, sortable: false },
   ];
 
   return (

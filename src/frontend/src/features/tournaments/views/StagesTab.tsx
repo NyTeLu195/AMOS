@@ -37,10 +37,11 @@ export function StagesTab({ tournamentId, seasonId }: { tournamentId: string; se
         </span>
       ),
     },
-    { key: 'type', header: t('tournaments.fields.stageType'), render: (s) => labels.stageType(s.type) },
+    { key: 'type', header: t('tournaments.fields.stageType'), sortValue: (s) => labels.stageType(s.type), render: (s) => labels.stageType(s.type) },
     {
       key: 'config',
       header: t('tournaments.seasons.columns.config'),
+      sortValue: (s) => (s.settings ? Object.values(s.settings).filter((x) => x !== null && x !== undefined).length : 0),
       render: (s) => {
         const n = s.settings ? Object.values(s.settings).filter((x) => x !== null && x !== undefined).length : 0;
         return n > 0 ? <Badge tone="primary">{t('tournaments.seasons.overrides', { count: n })}</Badge> : <span className="muted">{t('tournaments.stages.inheritsSeason')}</span>;

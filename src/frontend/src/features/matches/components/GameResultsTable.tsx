@@ -211,6 +211,7 @@ export function GameResultsTable({ games, match, gameStatistics, playerNames, on
         columns={columns}
         rows={sorted}
         rowKey={(g) => g.id}
+        sortable={false}
         empty={<EmptyState icon="flag" title={t('matches.results.empty')} />}
       />
       {details.length > 0 && (

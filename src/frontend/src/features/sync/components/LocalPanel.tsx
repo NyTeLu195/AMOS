@@ -47,6 +47,7 @@ export function LocalPanel({ status }: { status: SyncStatusDto }) {
     {
       key: 'tournament',
       header: t('sync.leases.tournament'),
+      sortValue: (l) => leaseName(l),
       render: (l) => (
         <span>
           {leaseName(l)}
@@ -57,6 +58,7 @@ export function LocalPanel({ status }: { status: SyncStatusDto }) {
     {
       key: 'owner',
       header: t('sync.leases.owner'),
+      sortValue: (l) => (l.ownerNodeId === status.nodeId ? t('sync.leases.thisServer') : t('sync.leases.otherServer')),
       render: (l) =>
         l.ownerNodeId === status.nodeId ? <Badge tone="primary">{t('sync.leases.thisServer')}</Badge> : <Badge>{t('sync.leases.otherServer')}</Badge>,
     },

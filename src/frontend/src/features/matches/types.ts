@@ -9,6 +9,7 @@
  * Dictionary keys are NOT camel-cased by the server (Guid keys, statistic field names stay PascalCase).
  */
 import type { ConnectionStatus, DesktopWindowState, Guid, IsoDateTime, PagedResult } from '@/lib/api/types';
+import type { ServerSortParams } from '@/components/ui/tableSort';
 
 export type { Guid, IsoDateTime, PagedResult };
 
@@ -263,7 +264,7 @@ export interface MatchSummaryDto {
 }
 
 /** GET /api/matches query (MatchListQuery). */
-export interface MatchListFilter {
+export interface MatchListFilter extends ServerSortParams {
   tournamentId?: Guid;
   seasonId?: Guid;
   stageId?: Guid;

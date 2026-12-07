@@ -54,11 +54,12 @@ export function MatchPicker({ onOpen }: { onOpen: (matchId: Guid) => void }) {
 
   const columns: Column<MatchSummaryDto>[] = [
     { key: 'code', header: t('referee.picker.code'), className: 'nowrap', render: (m) => <span className="mono">{m.code}</span> },
-    { key: 'teams', header: t('referee.picker.teams'), render: (m) => <Teams m={m} /> },
+    { key: 'teams', header: t('referee.picker.teams'), sortValue: (m) => `${m.teamAName} ${m.teamBName}`, render: (m) => <Teams m={m} /> },
     {
       key: 'format',
       header: t('referee.picker.format'),
       className: 'nowrap',
+      sortValue: (m) => m.bestOf,
       render: (m) => (
         <span>
           {labels.bestOf(m.bestOf)}
@@ -70,9 +71,10 @@ export function MatchPicker({ onOpen }: { onOpen: (matchId: Guid) => void }) {
       key: 'time',
       header: t('referee.picker.time'),
       className: 'nowrap',
+      sortValue: (m) => m.scheduledStartTime,
       render: (m) => (m.scheduledStartTime ? fmt.dateTime(m.scheduledStartTime) : <span className="subtle">{t('referee.picker.noTime')}</span>),
     },
-    { key: 'status', header: t('common.status'), render: (m) => <MatchStatusBadge status={m.status} /> },
+    { key: 'status', header: t('common.status'), sortValue: (m) => labels.matchStatus(m.status), render: (m) => <MatchStatusBadge status={m.status} /> },
     {
       key: 'actions',
       header: '',
@@ -127,6 +129,7 @@ export function MatchPicker({ onOpen }: { onOpen: (matchId: Guid) => void }) {
             columns={columns}
             rows={rows}
             rowKey={(m) => m.id}
+            serverPaged={scheduled.data}
             empty={<EmptyState icon="calendar" title={t('referee.picker.empty')} />}
           />
         )}

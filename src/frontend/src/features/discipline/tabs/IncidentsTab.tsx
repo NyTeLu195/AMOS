@@ -55,6 +55,7 @@ export function IncidentsTab({ filter, names }: { filter: PageFilter; names: Nam
     {
       key: 'type',
       header: t('discipline.incidents.columns.type'),
+      sortValue: (i) => labels.incidentType(i.incidentType),
       render: (i) => (
         <>
           {labels.incidentType(i.incidentType)}
@@ -62,10 +63,11 @@ export function IncidentsTab({ filter, names }: { filter: PageFilter; names: Nam
         </>
       ),
     },
-    { key: 'severity', header: t('discipline.fields.severity'), render: (i) => <Badge tone={tone(SEVERITY_TONE, i.severity)}>{labels.severity(i.severity)}</Badge> },
+    { key: 'severity', header: t('discipline.fields.severity'), render: (i) => <Badge tone={tone(SEVERITY_TONE, i.severity)}>{labels.severity(i.severity)}</Badge>, sortValue: (i) => SEVERITIES.indexOf(i.severity) },
     {
       key: 'match',
       header: t('discipline.incidents.columns.context'),
+      sortValue: (i) => names.match(i.matchId),
       render: (i) => (
         <>
           <span className="mono">{names.match(i.matchId) || '—'}</span>
@@ -73,10 +75,11 @@ export function IncidentsTab({ filter, names }: { filter: PageFilter; names: Nam
         </>
       ),
     },
-    { key: 'evidence', header: t('discipline.evidence.label'), render: (i) => (i.evidence.length ? i.evidence.length : '—') },
+    { key: 'evidence', header: t('discipline.evidence.label'), render: (i) => (i.evidence.length ? i.evidence.length : '—'), sortValue: (i) => i.evidence.length || null },
     {
       key: 'status',
       header: t('common.status'),
+      sortValue: (i) => INCIDENT_STATUSES.indexOf(i.status),
       render: (i) => <Badge tone={tone(INCIDENT_STATUS_TONE, i.status)}>{labels.incidentStatus(i.status)}</Badge>,
     },
     {

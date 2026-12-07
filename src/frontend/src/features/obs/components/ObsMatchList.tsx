@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, DataTable, Pagination, type Column } from '@/components/ui';
+import { Button, Card, DataTable, Pagination, type Column, toSortParams, type SortState } from '@/components/ui';
 import { MatchStatusBadge, ResultTypeBadge, TeamLogo, useMatches, useMatchLabels, type MatchStatus, type MatchSummaryDto } from '@/features/matches';
 import { useFormat } from '@/i18n/helpers';
 
 const PAGE_SIZE = 20;
+/** Columns the matches API sorts by (ScheduleService.ListAsync). */
+const SORT_KEYS = ['code', 'time', 'status'];
 
 /** Match history (Completed) or upcoming schedule (Scheduled + prepared) for the OBS match selector (§36). */
 export function ObsMatchList({ status, onSelect, selectedId }: { status: 'Completed' | MatchStatus[]; onSelect: (id: string) => void; selectedId: string | null }) {
@@ -12,7 +14,8 @@ export function ObsMatchList({ status, onSelect, selectedId }: { status: 'Comple
   const labels = useMatchLabels();
   const fmt = useFormat();
   const [page, setPage] = useState(1);
-  const query = useMatches({ status, page, pageSize: PAGE_SIZE });
+  const [sort, setSort] = useState<SortState | null>(null);
+  const query = useMatches({ status, page, pageSize: PAGE_SIZE, ...toSortParams(sort) });
 
   const teamCell = (m: MatchSummaryDto) => (
     <div className="obs-list__teams">
@@ -26,17 +29,19 @@ export function ObsMatchList({ status, onSelect, selectedId }: { status: 'Comple
 
   const columns: Column<MatchSummaryDto>[] = [
     { key: 'code', header: t('obs.list.code'), render: (m) => <span className="mono">{m.code}</span>, width: 160 },
-    { key: 'teams', header: t('obs.list.teams'), render: teamCell },
-    { key: 'bo', header: t('obs.list.format'), render: (m) => labels.bestOf(m.bestOf), width: 70 },
+    { key: 'teams', header: t('obs.list.teams'), sortValue: (m) => `${m.teamAName} ${m.teamBName}`, render: teamCell },
+    { key: 'bo', header: t('obs.list.format'), sortValue: (m) => m.bestOf, render: (m) => labels.bestOf(m.bestOf), width: 70 },
     {
       key: 'time',
       header: status === 'Completed' ? t('obs.list.endedAt') : t('obs.list.scheduledAt'),
+      sortValue: (m) => (status === 'Completed' ? (m.actualEndTime ?? m.scheduledStartTime) : m.scheduledStartTime),
       render: (m) => fmt.dateTime(status === 'Completed' ? (m.actualEndTime ?? m.scheduledStartTime) : m.scheduledStartTime),
       width: 180,
     },
     {
       key: 'status',
       header: t('common.status'),
+      sortValue: (m) => labels.matchStatus(m.status),
       render: (m) => (
         <div className="row">
           <MatchStatusBadge status={m.status} />
@@ -64,6 +69,7 @@ export function ObsMatchList({ status, onSelect, selectedId }: { status: 'Comple
         columns={columns}
         rows={query.data?.items}
         rowKey={(m) => m.id}
+        serverSort={{ sort, onSort: (s) => { setSort(s); setPage(1); }, keys: SORT_KEYS }}
         loading={query.isLoading}
         error={query.error}
         onRetry={() => void query.refetch()}

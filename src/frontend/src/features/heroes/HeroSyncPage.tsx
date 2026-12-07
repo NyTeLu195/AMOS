@@ -18,6 +18,8 @@ import {
   useToast,
   type BadgeTone,
   type Column,
+  toSortParams,
+  type SortState,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useErrorText } from '@/i18n/helpers';
@@ -38,6 +40,9 @@ import './heroes.css';
 
 const RUN_PAGE_SIZE = 20;
 const ITEM_PAGE_SIZE = 100;
+/** Columns the hero sync API sorts by (HeroSyncService.ListRunsAsync / ListItemsAsync). */
+const RUN_SORT_KEYS = ['started', 'status', 'source', 'received', 'created', 'updated', 'unchanged', 'failed', 'warnings', 'missing', 'assets', 'failure'];
+const ITEM_SORT_KEYS = ['time', 'result', 'hero', 'error'];
 
 /** Hero synchronization (§14, hero-synchronization.md §6.10): start a run, history, run detail with changes/errors. */
 export default function HeroSyncPage() {
@@ -171,10 +176,12 @@ function StartSyncButton() {
 function RunsPage() {
   const { t } = useTranslation();
   const fmt = useUtcFormat();
+  const labels = useHeroLabels();
   const { hasPermission } = useAuth();
   const canView = hasPermission(Permissions.HeroSyncViewHistory);
   const [page, setPage] = useState(1);
-  const runs = useSyncRuns({ page, pageSize: RUN_PAGE_SIZE }, canView);
+  const [sort, setSort] = useState<SortState | null>(null);
+  const runs = useSyncRuns({ page, pageSize: RUN_PAGE_SIZE, ...toSortParams(sort) }, canView);
   const anyRunning = !!runs.data?.items.some((r) => r.status === 'Running');
   const now = useNow(anyRunning);
 
@@ -183,6 +190,7 @@ function RunsPage() {
       key: 'started',
       header: t('heroes.sync.columns.startedAt'),
       className: 'nowrap',
+      sortValue: (r) => r.startedAt,
       render: (r) => (
         <Link to={`runs/${r.id}`}>
           {fmt.dateTime(r.startedAt)}
@@ -192,6 +200,7 @@ function RunsPage() {
     {
       key: 'status',
       header: t('heroes.sync.columns.status'),
+      sortValue: (r) => labels.runStatus(r.status),
       render: (r) => (
         <div className="stack-sm">
           <RunStatusBadge status={r.status} />
@@ -199,9 +208,9 @@ function RunsPage() {
         </div>
       ),
     },
-    { key: 'source', header: t('heroes.sync.columns.source'), render: (r) => <span className="mono">{r.sourceCode}</span> },
-    { key: 'duration', header: t('heroes.sync.columns.duration'), className: 'nowrap', render: (r) => duration(r, now) },
-    { key: 'received', header: t('heroes.sync.stats.totalReceived'), className: 'num', render: (r) => r.totalReceived },
+    { key: 'source', header: t('heroes.sync.columns.source'), sortValue: (r) => r.sourceCode, render: (r) => <span className="mono">{r.sourceCode}</span> },
+    { key: 'duration', header: t('heroes.sync.columns.duration'), className: 'nowrap', sortValue: (r) => (r.finishedAt ? Date.parse(asUtc(r.finishedAt) ?? '') : now) - Date.parse(asUtc(r.startedAt) ?? ''), render: (r) => duration(r, now) },
+    { key: 'received', header: t('heroes.sync.stats.totalReceived'), className: 'num', sortValue: (r) => r.totalReceived, render: (r) => r.totalReceived },
     { key: 'created', header: t('heroes.sync.stats.created'), className: 'num', render: (r) => <Count value={r.created} tone="success" /> },
     { key: 'updated', header: t('heroes.sync.stats.updated'), className: 'num', render: (r) => <Count value={r.updated} tone="info" /> },
     { key: 'unchanged', header: t('heroes.sync.stats.unchanged'), className: 'num', render: (r) => r.unchanged },
@@ -211,12 +220,14 @@ function RunsPage() {
       key: 'missing',
       header: t('heroes.sync.stats.missingFromSource'),
       className: 'num',
+      sortValue: (r) => r.missingFromSource,
       render: (r) => <Count value={r.missingFromSource} tone="warning" />,
     },
     {
       key: 'assets',
       header: t('heroes.sync.columns.assets'),
       className: 'nowrap',
+      sortValue: (r) => r.assetsDownloaded,
       render: (r) => (
         <span>
           {r.assetsDownloaded}
@@ -232,6 +243,7 @@ function RunsPage() {
     {
       key: 'failure',
       header: t('heroes.sync.columns.failure'),
+      sortValue: (r) => r.failureCode,
       render: (r) => (r.failureCode ? <span className="mono hero-error-code">{r.failureCode}</span> : null),
     },
     {
@@ -272,6 +284,7 @@ function RunsPage() {
             columns={columns}
             rows={runs.data?.items}
             rowKey={(r) => r.id}
+            serverSort={{ sort, onSort: (s) => { setSort(s); setPage(1); }, keys: RUN_SORT_KEYS }}
             loading={runs.isLoading}
             error={runs.error}
             onRetry={() => void runs.refetch()}
@@ -304,8 +317,9 @@ function RunDetailPage() {
   const run = useSyncRun(runId);
   const [result, setResult] = useState<HeroSyncItemResult | ''>('');
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<SortState | null>(null);
   const running = run.data?.status === 'Running';
-  const items = useSyncRunItems(runId, { result: result || undefined, page, pageSize: ITEM_PAGE_SIZE }, running);
+  const items = useSyncRunItems(runId, { result: result || undefined, page, pageSize: ITEM_PAGE_SIZE, ...toSortParams(sort) }, running);
   const now = useNow(running);
 
   useEffect(() => setPage(1), [result]);
@@ -347,11 +361,12 @@ function RunDetailPage() {
   const r = run.data;
 
   const itemColumns: Column<HeroSyncRunItemDto>[] = [
-    { key: 'time', header: t('heroes.sync.columns.time'), className: 'nowrap', render: (i) => fmt.dateTime(i.createdAt) },
-    { key: 'result', header: t('heroes.sync.columns.result'), render: (i) => <Badge tone={itemTone(i.result)}>{labels.itemResult(i.result)}</Badge> },
+    { key: 'time', header: t('heroes.sync.columns.time'), className: 'nowrap', sortValue: (i) => i.createdAt, render: (i) => fmt.dateTime(i.createdAt) },
+    { key: 'result', header: t('heroes.sync.columns.result'), sortValue: (i) => labels.itemResult(i.result), render: (i) => <Badge tone={itemTone(i.result)}>{labels.itemResult(i.result)}</Badge> },
     {
       key: 'hero',
       header: t('heroes.sync.columns.hero'),
+      sortValue: (i) => i.heroCode,
       render: (i) => (
         <span>
           <span className="mono">{i.heroCode ?? '—'}</span>
@@ -359,10 +374,11 @@ function RunDetailPage() {
         </span>
       ),
     },
-    { key: 'changes', header: t('heroes.sync.columns.changes'), render: (i) => <ChangedFields json={i.changedFields} /> },
+    { key: 'changes', header: t('heroes.sync.columns.changes'), sortable: false, render: (i) => <ChangedFields json={i.changedFields} /> },
     {
       key: 'error',
       header: t('heroes.sync.columns.error'),
+      sortValue: (i) => (i.errorCode ? errorText(new ApiError(0, i.errorCode)) : null),
       render: (i) =>
         i.errorCode ? (
           <span>
@@ -439,6 +455,7 @@ function RunDetailPage() {
           columns={itemColumns}
           rows={items.data?.items}
           rowKey={(i) => i.id}
+          serverSort={{ sort, onSort: (s) => { setSort(s); setPage(1); }, keys: ITEM_SORT_KEYS }}
           loading={items.isLoading}
           error={items.error}
           onRetry={() => void items.refetch()}

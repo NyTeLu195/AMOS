@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import type { PagedResult } from '@/lib/api/types';
+import type { ServerSortParams } from '@/components/ui/tableSort';
 
 /** Typed client + hooks for the read-only Audit Log (Amos.Host/Infrastructure/AuditController.cs, §42). */
 
@@ -27,7 +28,7 @@ export interface AuditLogDto {
   correlationId: string | null;
 }
 
-export interface AuditQuery {
+export interface AuditQuery extends ServerSortParams {
   /** Prefix match ("Match." matches Match.Start, Match.ForceStart…). */
   action?: string;
   entityType?: string;

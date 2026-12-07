@@ -56,6 +56,7 @@ export function TournamentListView() {
     {
       key: 'status',
       header: t('fields.status'),
+      sortValue: (x) => TOURNAMENT_STATUSES.indexOf(x.status),
       render: (x) => (
         <Badge tone={tournamentStatusTone(x.status)} dot>
           {labels.tournamentStatus(x.status)}

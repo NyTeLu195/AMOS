@@ -35,7 +35,10 @@ public sealed class UserService(
         }
         if (!string.IsNullOrWhiteSpace(role)) query = query.Where(u => u.Roles.Any(r => r.Role == role));
         var total = await query.CountAsync(ct);
-        var users = await query.OrderBy(u => u.UserName).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
+        var sort = SortMap.For(query, x => x.OrderBy(u => u.UserName), x => x.ThenBy(u => u.Id))
+            .Add("userName", u => u.UserName).Add("displayName", u => u.DisplayName).Add("status", u => u.Status)
+            .Add("language", u => u.PreferredLanguage).Add("lastLogin", u => u.LastLoginAt).Add("createdAt", u => u.CreatedAt);
+        var users = await sort.Apply(query, page, db).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
         return new PagedResult<UserDto>(users.Select(ToDto).ToList(), page.SafePage, page.SafePageSize, total);
     }
 

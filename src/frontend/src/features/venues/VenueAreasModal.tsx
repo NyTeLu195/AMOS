@@ -214,7 +214,7 @@ export function VenueAreasModal({ venue, onClose }: Props) {
       <div className="stack">
         <div className="subtle">{t('venues.areas.hint')}</div>
         <ErrorAlert error={error} />
-        <DataTable columns={columns} rows={areas} rowKey={(a) => a.id} empty={<EmptyState icon="pin" title={t('venues.areas.empty')} />} />
+        <DataTable columns={columns} rows={areas} rowKey={(a) => a.id} sortable={false} empty={<EmptyState icon="pin" title={t('venues.areas.empty')} />} />
         <form className="stack-sm" onSubmit={add} noValidate>
           <strong>{t('venues.areas.addTitle')}</strong>
           <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}>

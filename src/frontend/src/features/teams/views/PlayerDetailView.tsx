@@ -45,6 +45,7 @@ export function PlayerDetailView() {
     {
       key: 'season',
       header: t('teams.teams.season'),
+      sortValue: (r) => r.seasonName,
       render: (r) => (
         <>
           <Link to={`/tournaments/${r.tournamentId}/seasons/${r.seasonId}?tab=roster`}>{r.seasonName}</Link>
@@ -52,11 +53,12 @@ export function PlayerDetailView() {
         </>
       ),
     },
-    { key: 'team', header: t('teams.fields.team'), render: (r) => <Link to={`/teams/${r.teamId}`}>{r.teamShortName ?? '—'}</Link> },
-    { key: 'type', header: t('teams.fields.memberType'), render: (r) => labels.memberType(r.memberType) },
+    { key: 'team', header: t('teams.fields.team'), sortValue: (r) => r.teamShortName, render: (r) => <Link to={`/teams/${r.teamId}`}>{r.teamShortName ?? '—'}</Link> },
+    { key: 'type', header: t('teams.fields.memberType'), sortValue: (r) => labels.memberType(r.memberType), render: (r) => labels.memberType(r.memberType) },
     {
       key: 'state',
       header: t('fields.status'),
+      sortValue: (r) => `${r.removedAt ? t('teams.players.rosterRemoved') : r.isEligible ? t('teams.players.eligible') : t('teams.players.ineligible')}${r.isSuspended ? ` ${t('teams.players.suspended')}` : ''}`,
       render: (r) => (
         <BadgeList>
           {r.removedAt ? (
@@ -78,6 +80,7 @@ export function PlayerDetailView() {
       key: 'dates',
       header: t('teams.players.rosterPeriod'),
       className: 'nowrap',
+      sortValue: (r) => r.addedAt,
       render: (r) => (
         <>
           {fmt.dateTime(asUtc(r.addedAt))}

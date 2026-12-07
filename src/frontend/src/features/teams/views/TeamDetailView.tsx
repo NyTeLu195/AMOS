@@ -41,6 +41,7 @@ export function TeamDetailView() {
     {
       key: 'player',
       header: t('teams.fields.player'),
+      sortValue: (p) => p.inGameName,
       render: (p) => (
         <div className="entity-cell">
           <EntityImage path={p.avatarPath} alt={p.inGameName} icon="user" round />
@@ -56,11 +57,13 @@ export function TeamDetailView() {
     {
       key: 'position',
       header: t('teams.fields.primaryPosition'),
+      sortValue: (p) => labels.position(p.primaryPosition),
       render: (p) => labels.position(p.primaryPosition),
     },
     {
       key: 'status',
       header: t('fields.status'),
+      sortValue: (p) => labels.playerStatus(p.status),
       render: (p) => (
         <Badge tone={statusTone(p.status)} dot>
           {labels.playerStatus(p.status)}
@@ -70,10 +73,11 @@ export function TeamDetailView() {
   ];
 
   const historyColumns: Column<TeamHistoryDto>[] = [
-    { key: 'tournament', header: t('teams.teams.tournament'), render: (h) => <Link to={`/tournaments/${h.tournamentId}`}>{h.tournamentName}</Link> },
+    { key: 'tournament', header: t('teams.teams.tournament'), sortValue: (h) => h.tournamentName, render: (h) => <Link to={`/tournaments/${h.tournamentId}`}>{h.tournamentName}</Link> },
     {
       key: 'season',
       header: t('teams.teams.season'),
+      sortValue: (h) => h.seasonName,
       render: (h) => <Link to={`/tournaments/${h.tournamentId}/seasons/${h.seasonId}`}>{h.seasonName}</Link>,
     },
   ];
@@ -143,6 +147,7 @@ export function TeamDetailView() {
           columns={playerColumns}
           rows={players.data?.items}
           rowKey={(p) => p.id}
+          serverPaged={players.data}
           loading={players.isLoading}
           error={players.error}
           onRetry={() => void players.refetch()}

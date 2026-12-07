@@ -17,6 +17,7 @@ import {
   Select,
   useToast,
   type Column,
+  type SortState,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import {
@@ -45,6 +46,8 @@ import { MatchFormModal } from './MatchFormModal';
 import './schedule.css';
 
 const PAGE_SIZE = 50;
+/** Columns the matches API sorts by (ScheduleService.ListAsync). */
+const SORT_KEYS = ['code', 'scheduled', 'status'];
 const FILTER_KEYS = ['tournamentId', 'seasonId', 'stageId', 'teamId', 'status', 'from', 'to'] as const;
 type FilterKey = (typeof FILTER_KEYS)[number];
 
@@ -99,10 +102,25 @@ export default function SchedulePage() {
       to: localDateToUtcIso(get('to'), true) ?? undefined,
       page,
       pageSize: PAGE_SIZE,
+      sortBy: params.get('sort') || undefined,
+      sortDir: params.get('dir') === 'desc' ? 'desc' : params.get('sort') ? 'asc' : undefined,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [params],
   );
+  const sort: SortState | null = filter.sortBy ? { key: filter.sortBy, dir: filter.sortDir ?? 'asc' } : null;
+  const setSort = (s: SortState | null) => {
+    const next = new URLSearchParams(params);
+    if (s) {
+      next.set('sort', s.key);
+      next.set('dir', s.dir);
+    } else {
+      next.delete('sort');
+      next.delete('dir');
+    }
+    next.delete('page');
+    setParams(next, { replace: true });
+  };
   const query = useMatches(filter);
   // The reset switch is server configuration: probed once with the preview of any listed match.
   const canReset = useMatchResetEnabled(query.data?.items[0]?.id, hasPermission(Permissions.MatchesReset));
@@ -148,6 +166,7 @@ export default function SchedulePage() {
       key: 'scheduled',
       header: t('schedule.columns.scheduled'),
       className: 'nowrap',
+      sortValue: (m) => m.scheduledStartTime,
       render: (m) => (
         <span>
           {m.scheduledStartTime ? fmt.dateTime(asUtc(m.scheduledStartTime)) : <span className="subtle">{t('schedule.notScheduled')}</span>}
@@ -164,6 +183,7 @@ export default function SchedulePage() {
     {
       key: 'competition',
       header: t('schedule.columns.competition'),
+      sortValue: (m) => tournamentName(m.tournamentId),
       render: (m) => (
         <span>
           {tournamentName(m.tournamentId) ?? <span className="subtle mono">{m.tournamentId.slice(0, 8)}</span>}
@@ -185,6 +205,7 @@ export default function SchedulePage() {
     {
       key: 'match',
       header: t('schedule.columns.match'),
+      sortValue: (m) => `${m.teamAName} ${m.teamBName}`,
       render: (m) => (
         <span className="schedule-teams">
           <span className={`schedule-teams__team${m.winnerTeamId === m.teamAId ? ' schedule-teams__team--winner' : ''}`}>
@@ -203,6 +224,7 @@ export default function SchedulePage() {
       key: 'score',
       header: t('schedule.columns.score'),
       className: 'nowrap',
+      sortValue: (m) => (m.status === 'Scheduled' || m.status === 'Postponed' || m.status === 'Cancelled' ? null : `${m.teamAScore} – ${m.teamBScore}`),
       render: (m) =>
         m.status === 'Scheduled' || m.status === 'Postponed' || m.status === 'Cancelled' ? (
           <span className="subtle">—</span>
@@ -217,10 +239,11 @@ export default function SchedulePage() {
           </span>
         ),
     },
-    { key: 'format', header: t('schedule.columns.format'), className: 'nowrap', render: (m) => labels.bestOf(m.bestOf) },
+    { key: 'format', header: t('schedule.columns.format'), className: 'nowrap', sortValue: (m) => m.bestOf, render: (m) => labels.bestOf(m.bestOf) },
     {
       key: 'status',
       header: t('schedule.columns.status'),
+      sortValue: (m) => labels.matchStatus(m.status),
       render: (m) => (
         <span className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
           <MatchStatusBadge status={m.status} />
@@ -374,6 +397,7 @@ export default function SchedulePage() {
           columns={columns}
           rows={query.data?.items}
           rowKey={(m) => m.id}
+          serverSort={{ sort, onSort: setSort, keys: SORT_KEYS }}
           loading={query.isLoading}
           error={query.error}
           onRetry={() => void query.refetch()}

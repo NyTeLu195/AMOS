@@ -17,6 +17,7 @@ import type {
   UpdateUserRequest,
   UserDto,
 } from '@/lib/api/types';
+import type { ServerSortParams } from '@/components/ui/tableSort';
 
 /** Minimal user shape returned by GET /api/admin/users/lookup (active users only). */
 export interface UserLookupDto {
@@ -28,14 +29,14 @@ export interface UserLookupDto {
 
 /** Typed client + React Query hooks for the Identity admin endpoints (IdentityControllers.cs). */
 
-export interface UserListParams {
+export interface UserListParams extends ServerSortParams {
   search?: string;
   role?: string;
   page: number;
   pageSize: number;
 }
 
-export interface SessionListParams {
+export interface SessionListParams extends ServerSortParams {
   userId?: string;
   activeOnly: boolean;
   page: number;
@@ -58,7 +59,7 @@ export const identityKeys = {
 
 export const identityAdminApi = {
   listUsers: (p: UserListParams) =>
-    api.get<PagedResult<UserDto>>('/api/admin/users', { search: p.search, role: p.role, page: p.page, pageSize: p.pageSize }),
+    api.get<PagedResult<UserDto>>('/api/admin/users', { search: p.search, role: p.role, page: p.page, pageSize: p.pageSize, sortBy: p.sortBy, sortDir: p.sortDir }),
   getUser: (id: string) => api.get<UserDto>(`/api/admin/users/${id}`),
   /**
    * Active-user lookup for pickers (referee assignment, team account). Requires Referees.Assign,
@@ -75,7 +76,7 @@ export const identityAdminApi = {
     api.put(`/api/admin/roles/${encodeURIComponent(role)}`, { permissions, reason }),
 
   listSessions: (p: SessionListParams) =>
-    api.get<PagedResult<SessionDto>>('/api/admin/sessions', { userId: p.userId, activeOnly: p.activeOnly, page: p.page, pageSize: p.pageSize }),
+    api.get<PagedResult<SessionDto>>('/api/admin/sessions', { userId: p.userId, activeOnly: p.activeOnly, page: p.page, pageSize: p.pageSize, sortBy: p.sortBy, sortDir: p.sortDir }),
   forceLogoutSession: (id: string, reason: string) => api.post(`/api/admin/sessions/${id}/force-logout`, { reason }),
   forceLogoutUser: (userId: string, reason: string) =>
     api.post<{ revoked: number }>(`/api/admin/sessions/users/${userId}/force-logout`, { reason }),

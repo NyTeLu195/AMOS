@@ -14,6 +14,8 @@ import {
   Pagination,
   useToast,
   type Column,
+  toSortParams,
+  type SortState,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useFormat, useLabels } from '@/i18n/helpers';
@@ -22,6 +24,8 @@ import { Permissions } from '@/lib/auth/permissions';
 import { identityAdminApi, identityKeys, useInvalidatingMutation, useSessions } from '../api';
 
 const PAGE_SIZE = 100;
+/** Columns the sessions API sorts by (SessionService.ListAsync). */
+const SORT_KEYS = ['user', 'device', 'loginAt', 'lastActivity', 'ip', 'connection', 'expiresAt'];
 
 type PendingAction = { kind: 'session'; session: SessionDto } | { kind: 'user'; session: SessionDto } | null;
 
@@ -37,9 +41,10 @@ export default function SessionsPage() {
   const userName = params.get('userName') ?? userId;
   const [activeOnly, setActiveOnly] = useState(true);
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<SortState | null>(null);
   const [pending, setPending] = useState<PendingAction>(null);
 
-  const query = useSessions({ userId, activeOnly, page, pageSize: PAGE_SIZE });
+  const query = useSessions({ userId, activeOnly, page, pageSize: PAGE_SIZE, ...toSortParams(sort) });
   const canForce = hasPermission(Permissions.SessionsForceLogout);
 
   const forceSession = useInvalidatingMutation(
@@ -55,6 +60,7 @@ export default function SessionsPage() {
     {
       key: 'user',
       header: t('admin.sessions.columns.user'),
+      sortValue: (s) => s.userName,
       render: (s) => (
         <span>
           <span className="mono">{s.userName}</span>
@@ -70,6 +76,7 @@ export default function SessionsPage() {
     {
       key: 'roles',
       header: t('admin.sessions.columns.roles'),
+      sortValue: (s) => s.roles.map((r) => labels.role(r)).join(', '),
       render: (s) => (
         <BadgeList>
           {s.roles.map((r) => (
@@ -83,14 +90,16 @@ export default function SessionsPage() {
     {
       key: 'device',
       header: t('admin.sessions.columns.device'),
+      sortValue: (s) => s.deviceName,
       render: (s) => (s.deviceName ? s.deviceName : <span className="subtle">{t('admin.sessions.noDevice')}</span>),
     },
     { key: 'loginAt', header: t('admin.sessions.columns.loginAt'), className: 'nowrap', render: (s) => fmt.dateTime(s.loginAt) },
-    { key: 'lastActivity', header: t('admin.sessions.columns.lastActivity'), className: 'nowrap', render: (s) => fmt.dateTime(s.lastActivityAt) },
-    { key: 'ip', header: t('admin.sessions.columns.ip'), render: (s) => <span className="mono">{s.ipAddress ?? '—'}</span> },
+    { key: 'lastActivity', header: t('admin.sessions.columns.lastActivity'), className: 'nowrap', render: (s) => fmt.dateTime(s.lastActivityAt), sortValue: (s) => s.lastActivityAt },
+    { key: 'ip', header: t('admin.sessions.columns.ip'), render: (s) => <span className="mono">{s.ipAddress ?? '—'}</span>, sortValue: (s) => s.ipAddress },
     {
       key: 'connection',
       header: t('admin.sessions.columns.connection'),
+      sortValue: (s) => t(`statuses.connection.${s.connectionStatus}`),
       render: (s) => (
         <Badge tone={s.connectionStatus === 'Online' ? 'success' : 'neutral'} dot>
           {t(`statuses.connection.${s.connectionStatus}`)}
@@ -101,6 +110,7 @@ export default function SessionsPage() {
     {
       key: 'state',
       header: t('admin.sessions.columns.state'),
+      sortValue: (s) => (s.isActive ? t('statuses.session.active') : t('statuses.session.ended')),
       render: (s) =>
         s.isActive ? (
           <Badge tone="success">{t('statuses.session.active')}</Badge>
@@ -171,6 +181,7 @@ export default function SessionsPage() {
         <DataTable
           columns={columns}
           rows={query.data?.items}
+          serverSort={{ sort, onSort: (s) => { setSort(s); setPage(1); }, keys: SORT_KEYS }}
           rowKey={(s) => s.id}
           loading={query.isLoading}
           error={query.error}

@@ -6,10 +6,11 @@ import { api } from '@/lib/api/client';
 import type { PagedResult } from '@/lib/api/types';
 import { useRealtimeEvent } from '@/lib/realtime/RealtimeProvider';
 import type { ChangeRequestDto, CreateChangeRequest, HeroLite } from './types';
+import type { ServerSortParams } from '@/components/ui/tableSort';
 
 /** Typed client + React Query hooks for /api/change-requests (§28). */
 
-export interface ChangeRequestListParams {
+export interface ChangeRequestListParams extends ServerSortParams {
   status?: string;
   matchId?: string;
   page: number;
@@ -26,7 +27,7 @@ export const approvalKeys = {
 
 export const approvalsApi = {
   list: (p: ChangeRequestListParams) =>
-    api.get<PagedResult<ChangeRequestDto>>('/api/change-requests', { status: p.status, matchId: p.matchId, page: p.page, pageSize: p.pageSize }),
+    api.get<PagedResult<ChangeRequestDto>>('/api/change-requests', { status: p.status, matchId: p.matchId, page: p.page, pageSize: p.pageSize, sortBy: p.sortBy, sortDir: p.sortDir }),
   /** Referee (ChangeRequests.Create): creates a Pending request. */
   create: (body: CreateChangeRequest) => api.post<ChangeRequestDto>('/api/change-requests', body),
   /** Referee Lead / Admin (Matches.DirectEdit): applied immediately, reason mandatory. */

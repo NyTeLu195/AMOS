@@ -63,12 +63,14 @@ export function TournamentDetailView() {
       key: 'dates',
       header: t('tournaments.seasons.columns.dates'),
       className: 'nowrap',
+      sortValue: (s) => s.startDate,
       render: (s) => `${date(s.startDate)} → ${date(s.endDate)}`,
     },
-    { key: 'mode', header: t('tournaments.fields.managementMode'), render: (s) => <Badge tone="info">{labels.managementMode(s.managementMode)}</Badge> },
+    { key: 'mode', header: t('tournaments.fields.managementMode'), sortValue: (s) => labels.managementMode(s.managementMode), render: (s) => <Badge tone="info">{labels.managementMode(s.managementMode)}</Badge> },
     {
       key: 'status',
       header: t('fields.status'),
+      sortValue: (s) => labels.seasonStatus(s.status),
       render: (s) => (
         <Badge tone={tournamentStatusTone(s.status)} dot>
           {labels.seasonStatus(s.status)}
@@ -78,6 +80,7 @@ export function TournamentDetailView() {
     {
       key: 'config',
       header: t('tournaments.seasons.columns.config'),
+      sortValue: (s) => (s.settings ? Object.values(s.settings).filter((x) => x !== null && x !== undefined).length : 0),
       render: (s) => {
         const n = s.settings ? Object.values(s.settings).filter((x) => x !== null && x !== undefined).length : 0;
         return n > 0 ? <Badge tone="primary">{t('tournaments.seasons.overrides', { count: n })}</Badge> : <span className="muted">{t('tournaments.seasons.inheritsDefault')}</span>;

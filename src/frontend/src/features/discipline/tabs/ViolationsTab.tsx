@@ -8,7 +8,7 @@ import { EvidenceList } from '../components/EvidenceField';
 import { CreatePenaltyDialog } from '../CreatePenaltyDialog';
 import { SEVERITY_TONE, tone, useDisciplineLabels, VIOLATION_STATUS_TONE } from '../labels';
 import { RecordViolationDialog } from '../RecordViolationDialog';
-import { VIOLATION_STATUSES, type ViolationDto, type ViolationStatus } from '../types';
+import { SEVERITIES, VIOLATION_STATUSES, type ViolationDto, type ViolationStatus } from '../types';
 import { useDateFormat, type NameLookup } from '../utils';
 import type { PageFilter } from '../DisciplinePage';
 
@@ -34,6 +34,7 @@ export function ViolationsTab({ filter, names }: { filter: PageFilter; names: Na
     {
       key: 'type',
       header: t('discipline.violations.columns.type'),
+      sortValue: (v) => v.violationType,
       render: (v) => (
         <>
           {v.violationType}
@@ -44,6 +45,7 @@ export function ViolationsTab({ filter, names }: { filter: PageFilter; names: Na
     {
       key: 'target',
       header: t('discipline.violations.columns.target'),
+      sortValue: (v) => names.team(v.teamId),
       render: (v) => (
         <>
           {names.team(v.teamId) || '—'}
@@ -51,9 +53,9 @@ export function ViolationsTab({ filter, names }: { filter: PageFilter; names: Na
         </>
       ),
     },
-    { key: 'match', header: t('discipline.scope.match'), render: (v) => <span className="mono">{names.match(v.matchId) || '—'}</span> },
-    { key: 'severity', header: t('discipline.fields.severity'), render: (v) => <Badge tone={tone(SEVERITY_TONE, v.severity)}>{labels.severity(v.severity)}</Badge> },
-    { key: 'status', header: t('common.status'), render: (v) => <Badge tone={tone(VIOLATION_STATUS_TONE, v.status)}>{labels.violationStatus(v.status)}</Badge> },
+    { key: 'match', header: t('discipline.scope.match'), sortValue: (v) => names.match(v.matchId), render: (v) => <span className="mono">{names.match(v.matchId) || '—'}</span> },
+    { key: 'severity', header: t('discipline.fields.severity'), sortValue: (v) => SEVERITIES.indexOf(v.severity), render: (v) => <Badge tone={tone(SEVERITY_TONE, v.severity)}>{labels.severity(v.severity)}</Badge> },
+    { key: 'status', header: t('common.status'), sortValue: (v) => labels.violationStatus(v.status), render: (v) => <Badge tone={tone(VIOLATION_STATUS_TONE, v.status)}>{labels.violationStatus(v.status)}</Badge> },
     {
       key: 'actions',
       header: <span className="sr-only">{t('common.actions')}</span>,

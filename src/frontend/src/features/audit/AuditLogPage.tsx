@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, Card, DataTable, DateTimePicker, EmptyState, Input, PageHeader, Pagination, Select, type Column } from '@/components/ui';
+import { Badge, Button, Card, DataTable, DateTimePicker, EmptyState, Input, PageHeader, Pagination, Select, type Column, toSortParams, type SortState } from '@/components/ui';
 import { useFormat, useLabels } from '@/i18n/helpers';
 import { useAuditActions, useAuditLogs, type AuditLogDto, type AuditQuery } from './api';
 import { AuditDetailModal } from './AuditDetailModal';
@@ -9,6 +9,8 @@ import { actionKey, useActors } from './hooks';
 import './audit.css';
 
 const PAGE_SIZE = 50;
+/** Columns the audit API sorts by (AuditController.List). */
+const SORT_KEYS = ['time', 'action', 'entity', 'reason'];
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface Filters {
@@ -43,6 +45,7 @@ export default function AuditLogPage() {
   const [draft, setDraft] = useState<Filters>(EMPTY);
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<SortState | null>(null);
   const [selected, setSelected] = useState<AuditLogDto | null>(null);
   const [touched, setTouched] = useState(false);
 
@@ -67,6 +70,7 @@ export default function AuditLogPage() {
     to: toIso(filters.to),
     page,
     pageSize: PAGE_SIZE,
+    ...toSortParams(sort),
   };
   const logs = useAuditLogs(query);
 
@@ -111,6 +115,7 @@ export default function AuditLogPage() {
       key: 'time',
       header: t('audit.columns.timestamp'),
       className: 'nowrap',
+      sortValue: (a) => asUtc(a.timestamp),
       render: (a) => (
         <span>
           {fmt.dateTime(asUtc(a.timestamp))}
@@ -121,6 +126,7 @@ export default function AuditLogPage() {
     {
       key: 'action',
       header: t('audit.columns.action'),
+      sortValue: (a) => actionLabel(a.action),
       render: (a) => (
         <span>
           <span className="audit-action">{actionLabel(a.action)}</span>
@@ -131,6 +137,7 @@ export default function AuditLogPage() {
     {
       key: 'entity',
       header: t('audit.columns.entity'),
+      sortValue: (a) => a.entityType,
       render: (a) => (
         <span>
           {a.entityType}
@@ -145,6 +152,7 @@ export default function AuditLogPage() {
     {
       key: 'actor',
       header: t('audit.columns.actor'),
+      sortValue: (a) => (a.actorUserId ? actorName(a.actorUserId) ?? a.actorUserId : t('audit.system')),
       render: (a) => (
         <span>
           {a.actorUserId ? actorName(a.actorUserId) ?? <span className="mono" title={a.actorUserId}>{a.actorUserId.slice(0, 8)}…</span> : t('audit.system')}
@@ -161,6 +169,7 @@ export default function AuditLogPage() {
       key: 'changes',
       header: t('audit.columns.values'),
       className: 'nowrap',
+      sortable: false,
       render: (a) => (
         <span className="row">
           {a.oldValue && <Badge>{t('audit.old')}</Badge>}
@@ -251,6 +260,7 @@ export default function AuditLogPage() {
         <DataTable
           columns={columns}
           rows={logs.data?.items}
+          serverSort={{ sort, onSort: (s) => { setSort(s); setPage(1); }, keys: SORT_KEYS }}
           rowKey={(a) => String(a.id)}
           loading={logs.isLoading}
           error={logs.error}

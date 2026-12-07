@@ -57,6 +57,7 @@ export function HeroesTab({ tournamentId }: { tournamentId: string }) {
           {
             key: 'sel',
             width: 36,
+            sortable: false,
             header: (
               <input
                 type="checkbox"
@@ -74,6 +75,7 @@ export function HeroesTab({ tournamentId }: { tournamentId: string }) {
     {
       key: 'hero',
       header: t('tournaments.heroes.hero'),
+      sortValue: (h) => name(h),
       render: (h) => {
         const avatar = lookup.get(h.heroId)?.avatarUrl;
         return (
@@ -90,11 +92,13 @@ export function HeroesTab({ tournamentId }: { tournamentId: string }) {
     {
       key: 'global',
       header: t('tournaments.heroes.globalStatus'),
+      sortValue: (h) => (h.isActive ? t('tournaments.heroes.active') : t('tournaments.heroes.inactive')),
       render: (h) => (h.isActive ? <Badge tone="success">{t('tournaments.heroes.active')}</Badge> : <Badge tone="neutral">{t('tournaments.heroes.inactive')}</Badge>),
     },
     {
       key: 'enabled',
       header: t('tournaments.heroes.inTournament'),
+      sortValue: (h) => (h.isEnabled ? t('tournaments.heroes.enabled') : t('tournaments.heroes.disabled')),
       render: (h) =>
         h.isEnabled ? (
           <Badge tone="success" dot>

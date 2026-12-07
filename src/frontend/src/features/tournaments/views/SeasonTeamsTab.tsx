@@ -47,6 +47,7 @@ export function SeasonTeamsTab({ seasonId }: { seasonId: string }) {
     {
       key: 'team',
       header: t('tournaments.teams.team'),
+      sortValue: (x) => x.shortName,
       render: (x) => (
         <div className="entity-cell">
           <EntityImage path={x.logoPath} alt={x.shortName} />
@@ -63,6 +64,7 @@ export function SeasonTeamsTab({ seasonId }: { seasonId: string }) {
     {
       key: 'roster',
       header: t('tournaments.teams.rosterSize'),
+      sortValue: (x) => counts.get(x.teamId)?.active ?? 0,
       render: (x) => {
         const c = counts.get(x.teamId);
         if (!c) return <Badge tone="warning">{t('tournaments.teams.noRoster')}</Badge>;

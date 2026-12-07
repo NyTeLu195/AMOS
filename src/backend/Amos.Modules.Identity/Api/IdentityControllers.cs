@@ -117,8 +117,9 @@ public sealed class UsersController(UserService users) : AmosControllerBase
 {
     [HttpGet]
     [RequirePermission(Permissions.UsersManage)]
-    public Task<PagedResult<UserDto>> List([FromQuery] string? search, [FromQuery] string? role, [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default) =>
-        users.ListAsync(search, role, new PageQuery(page, pageSize), ct);
+    public Task<PagedResult<UserDto>> List([FromQuery] string? search, [FromQuery] string? role, [FromQuery] int page = 1, [FromQuery] int pageSize = 50,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null, CancellationToken ct = default) =>
+        users.ListAsync(search, role, new PageQuery(page, pageSize, sortBy, sortDir), ct);
 
     [HttpGet("{id:guid}")]
     [RequirePermission(Permissions.UsersManage)]
@@ -181,8 +182,9 @@ public sealed class SessionsController(SessionService sessions) : AmosController
 {
     [HttpGet]
     [RequirePermission(Permissions.SessionsView)]
-    public Task<PagedResult<SessionDto>> List([FromQuery] Guid? userId, [FromQuery] bool activeOnly = true, [FromQuery] int page = 1, [FromQuery] int pageSize = 100, CancellationToken ct = default) =>
-        sessions.ListAsync(userId, activeOnly, new PageQuery(page, pageSize), ct);
+    public Task<PagedResult<SessionDto>> List([FromQuery] Guid? userId, [FromQuery] bool activeOnly = true, [FromQuery] int page = 1, [FromQuery] int pageSize = 100,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null, CancellationToken ct = default) =>
+        sessions.ListAsync(userId, activeOnly, new PageQuery(page, pageSize, sortBy, sortDir), ct);
 
     [HttpPost("{id:guid}/force-logout")]
     [RequirePermission(Permissions.SessionsForceLogout)]

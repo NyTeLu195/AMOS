@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, Card, DataTable, EmptyState, Input, Pagination, useToast, type Column } from '@/components/ui';
+import { Badge, Button, Card, DataTable, EmptyState, Input, Pagination, useToast, type Column, toSortParams, type SortState } from '@/components/ui';
 import { useInvalidatingMutation } from '@/features/admin/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { Permissions } from '@/lib/auth/permissions';
@@ -13,6 +13,8 @@ import type { TeamDto, TeamRequest } from '../types';
 import { TeamsSectionHeader } from './TeamsSectionHeader';
 
 const PAGE_SIZE = 50;
+/** Columns the teams API sorts by (ParticipantService.ListTeamsAsync). */
+const SORT_KEYS = ['team', 'code', 'country', 'account', 'status'];
 
 export function TeamsListView() {
   const { t } = useTranslation();
@@ -24,11 +26,12 @@ export function TeamsListView() {
   const [searchInput, setSearchInput] = useState('');
   const search = useDebounced(searchInput.trim());
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<SortState | null>(null);
   const [editing, setEditing] = useState<TeamDto | null | undefined>(undefined);
 
   useEffect(() => setPage(1), [search]);
 
-  const query = useTeams({ search: search || undefined, page, pageSize: PAGE_SIZE });
+  const query = useTeams({ search: search || undefined, page, pageSize: PAGE_SIZE, ...toSortParams(sort) });
   const create = useInvalidatingMutation(teamsApi.createTeam, participantRoots);
   const update = useInvalidatingMutation(({ id, body }: { id: string; body: TeamRequest }) => teamsApi.updateTeam(id, body), participantRoots);
 
@@ -47,6 +50,7 @@ export function TeamsListView() {
     {
       key: 'team',
       header: t('teams.teams.columns.team'),
+      sortValue: (tm) => tm.shortName,
       render: (tm) => (
         <div className="entity-cell">
           <EntityImage path={tm.logoPath} alt={tm.shortName} />
@@ -60,15 +64,17 @@ export function TeamsListView() {
       ),
     },
     { key: 'code', header: t('teams.fields.code'), render: (tm) => <span className="mono">{tm.code}</span> },
-    { key: 'country', header: t('teams.fields.countryRegion'), render: (tm) => tm.countryRegion ?? <span className="muted">—</span> },
+    { key: 'country', header: t('teams.fields.countryRegion'), sortValue: (tm) => tm.countryRegion, render: (tm) => tm.countryRegion ?? <span className="muted">—</span> },
     {
       key: 'account',
       header: t('teams.fields.account'),
+      sortValue: (tm) => tm.accountUserName ?? t('teams.teams.noAccount'),
       render: (tm) => (tm.accountUserName ? <span className="mono">{tm.accountUserName}</span> : <Badge tone="warning">{t('teams.teams.noAccount')}</Badge>),
     },
     {
       key: 'status',
       header: t('fields.status'),
+      sortValue: (tm) => labels.teamStatus(tm.status),
       render: (tm) => (
         <Badge tone={statusTone(tm.status)} dot>
           {labels.teamStatus(tm.status)}
@@ -125,6 +131,7 @@ export function TeamsListView() {
           columns={columns}
           rows={query.data?.items}
           rowKey={(tm) => tm.id}
+          serverSort={{ sort, onSort: (s) => { setSort(s); setPage(1); }, keys: SORT_KEYS }}
           loading={query.isLoading}
           error={query.error}
           onRetry={() => void query.refetch()}

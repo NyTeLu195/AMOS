@@ -12,16 +12,17 @@ import type {
   UploadedAvatar,
   UploadedLogo,
 } from './types';
+import type { ServerSortParams } from '@/components/ui/tableSort';
 
 /** Typed client + React Query hooks for teams, players and transfers (TournamentControllers.cs). */
 
-export interface TeamListParams {
+export interface TeamListParams extends ServerSortParams {
   search?: string;
   page: number;
   pageSize: number;
 }
 
-export interface PlayerListParams {
+export interface PlayerListParams extends ServerSortParams {
   search?: string;
   teamId?: string;
   page: number;
@@ -47,7 +48,7 @@ export const teamKeys = {
 export const participantRoots = [teamKeys.all, ['tournaments']] as const;
 
 export const teamsApi = {
-  listTeams: (p: TeamListParams) => api.get<PagedResult<TeamDto>>('/api/teams', { search: p.search, page: p.page, pageSize: p.pageSize }),
+  listTeams: (p: TeamListParams) => api.get<PagedResult<TeamDto>>('/api/teams', { search: p.search, page: p.page, pageSize: p.pageSize, sortBy: p.sortBy, sortDir: p.sortDir }),
   getTeam: (id: string) => api.get<TeamDto>(`/api/teams/${id}`),
   teamHistory: (id: string) => api.get<TeamHistoryDto[]>(`/api/teams/${id}/history`),
   createTeam: (body: TeamRequest) => api.post<TeamDto>('/api/teams', body),
@@ -55,7 +56,7 @@ export const teamsApi = {
   uploadTeamLogo: (id: string, file: File) => api.upload<UploadedLogo>(`/api/teams/${id}/logo`, file),
 
   listPlayers: (p: PlayerListParams) =>
-    api.get<PagedResult<PlayerDto>>('/api/players', { search: p.search, teamId: p.teamId, page: p.page, pageSize: p.pageSize }),
+    api.get<PagedResult<PlayerDto>>('/api/players', { search: p.search, teamId: p.teamId, page: p.page, pageSize: p.pageSize, sortBy: p.sortBy, sortDir: p.sortDir }),
   getPlayer: (id: string) => api.get<PlayerDto>(`/api/players/${id}`),
   createPlayer: (body: PlayerRequest) => api.post<PlayerDto>('/api/players', body),
   updatePlayer: (id: string, body: PlayerRequest) => api.put<PlayerDto>(`/api/players/${id}`, body),

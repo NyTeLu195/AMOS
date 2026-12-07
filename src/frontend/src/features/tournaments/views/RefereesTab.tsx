@@ -26,9 +26,9 @@ export function RefereesTab({ tournamentId }: { tournamentId: string }) {
   const unassign = useInvalidatingMutation(({ userId, reason }: { userId: string; reason: string }) => tournamentsApi.unassignReferee(tournamentId, userId, reason), roots);
 
   const columns: Column<RefereeDto>[] = [
-    { key: 'name', header: t('fields.displayName'), render: (r) => <span className="strong">{r.displayName}</span> },
-    { key: 'user', header: t('fields.userName'), render: (r) => <span className="mono">{r.userName}</span> },
-    { key: 'at', header: t('tournaments.referees.assignedAt'), className: 'nowrap', render: (r) => fmt.dateTime(asUtc(r.assignedAt)) },
+    { key: 'name', header: t('fields.displayName'), sortValue: (r) => r.displayName, render: (r) => <span className="strong">{r.displayName}</span> },
+    { key: 'user', header: t('fields.userName'), sortValue: (r) => r.userName, render: (r) => <span className="mono">{r.userName}</span> },
+    { key: 'at', header: t('tournaments.referees.assignedAt'), className: 'nowrap', sortValue: (r) => r.assignedAt, render: (r) => fmt.dateTime(asUtc(r.assignedAt)) },
     {
       key: 'actions',
       header: <span className="sr-only">{t('common.actions')}</span>,

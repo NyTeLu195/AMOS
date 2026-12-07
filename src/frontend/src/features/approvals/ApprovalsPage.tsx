@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { Badge, Button, Card, DataTable, EmptyState, PageHeader, Pagination, Select, Tabs, type Column } from '@/components/ui';
+import { Badge, Button, Card, DataTable, EmptyState, PageHeader, Pagination, Select, Tabs, type Column, toSortParams, type SortState } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useMatch, useStaffNames } from '@/features/discipline/api';
 import { useDateFormat } from '@/features/discipline/utils';
@@ -13,6 +13,8 @@ import { CHANGE_REQUEST_STATUSES, type ChangeRequestDto } from './types';
 import './approvals.css';
 
 const PAGE_SIZE = 25;
+/** Columns the change requests API sorts by (ChangeRequestService.ListAsync). */
+const SORT_KEYS = ['requestedAt', 'type', 'status'];
 
 type View = 'pending' | 'history';
 
@@ -31,10 +33,11 @@ export default function ApprovalsPage() {
   const view: View = params.get('view') === 'history' ? 'history' : 'pending';
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<SortState | null>(null);
   const [selected, setSelected] = useState<ChangeRequestDto | null>(null);
   const [creating, setCreating] = useState<'request' | 'direct' | null>(null);
 
-  const query = useChangeRequests({ status: view === 'pending' ? 'Pending' : status || undefined, page, pageSize: PAGE_SIZE });
+  const query = useChangeRequests({ status: view === 'pending' ? 'Pending' : status || undefined, page, pageSize: PAGE_SIZE, ...toSortParams(sort) });
   const pendingCount = usePendingCount(true);
   // Prefer the latest list version of the selected request (it may have been reviewed meanwhile).
   const detail = (selected && query.data?.items.find((x) => x.id === selected.id)) ?? selected;
@@ -55,6 +58,7 @@ export default function ApprovalsPage() {
     {
       key: 'type',
       header: t('approvals.fields.type'),
+      sortValue: (c) => t(`approvals.types.${c.requestType}`),
       render: (c) => (
         <>
           {t(`approvals.types.${c.requestType}`)}
@@ -68,10 +72,18 @@ export default function ApprovalsPage() {
         </>
       ),
     },
-    { key: 'match', header: t('approvals.fields.match'), render: (c) => <MatchCell matchId={c.matchId} /> },
+    { key: 'match', header: t('approvals.fields.match'), render: (c) => <MatchCell matchId={c.matchId} />, sortable: false },
     {
       key: 'impact',
       header: t('approvals.columns.impact'),
+      sortValue: (c) =>
+        c.impact
+          ? c.impact.affectsStandings || c.impact.affectsBracket
+            ? t('approvals.impact.affectsStandings')
+            : c.impact.affectsScore
+              ? t('approvals.impact.affectsScore')
+              : t('approvals.impact.noScore')
+          : null,
       render: (c) =>
         c.impact ? (
           c.impact.affectsStandings || c.impact.affectsBracket ? (
@@ -88,6 +100,7 @@ export default function ApprovalsPage() {
     {
       key: 'status',
       header: t('common.status'),
+      sortValue: (c) => t(`approvals.statuses.${c.status}`),
       render: (c) => (
         <>
           <Badge tone={STATUS_TONE[c.status] ?? 'neutral'}>{t(`approvals.statuses.${c.status}`)}</Badge>
@@ -157,6 +170,7 @@ export default function ApprovalsPage() {
         <DataTable
           columns={columns}
           rows={query.data?.items}
+          serverSort={{ sort, onSort: (s) => { setSort(s); setPage(1); }, keys: SORT_KEYS }}
           rowKey={(c) => c.id}
           loading={query.isLoading}
           error={query.error}

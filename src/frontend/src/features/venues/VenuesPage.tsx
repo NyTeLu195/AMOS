@@ -55,6 +55,7 @@ export default function VenuesPage() {
     {
       key: 'areas',
       header: t('venues.columns.areas'),
+      sortValue: (v) => v.areas.filter((a) => a.isActive).length,
       render: (v) => {
         const active = [...v.areas].filter((a) => a.isActive).sort((a, b) => a.order - b.order);
         if (v.areas.length === 0) return <span className="subtle">{t('venues.areas.none')}</span>;
@@ -70,6 +71,7 @@ export default function VenuesPage() {
       key: 'status',
       header: t('venues.columns.status'),
       className: 'nowrap',
+      sortValue: (v) => (v.isActive ? t('venues.status.active') : t('venues.status.inactive')),
       render: (v) => (
         <Badge tone={v.isActive ? 'success' : 'neutral'} dot>
           {v.isActive ? t('venues.status.active') : t('venues.status.inactive')}

@@ -13,15 +13,16 @@ import type {
   HeroSyncRunItemDto,
   SetHeroNamesRequest,
 } from './types';
+import type { ServerSortParams } from '@/components/ui/tableSort';
 
 /** Typed client + React Query hooks for HeroesControllers.cs (/api/heroes, /api/admin/hero-sync/runs). */
 
-export interface RunListParams {
+export interface RunListParams extends ServerSortParams {
   page: number;
   pageSize: number;
 }
 
-export interface RunItemParams {
+export interface RunItemParams extends ServerSortParams {
   result?: HeroSyncItemResult;
   page: number;
   pageSize: number;
@@ -64,10 +65,10 @@ export const heroesApi = {
     api.post<HeroDto>(`/api/heroes/${id}/assets/${type}/restore-synced`, { reason }),
 
   startSync: (sourceCode?: string) => api.post<{ runId: string }>('/api/admin/hero-sync/runs', sourceCode ? { sourceCode } : {}),
-  listRuns: (p: RunListParams) => api.get<PagedResult<HeroSyncRunDto>>('/api/admin/hero-sync/runs', { page: p.page, pageSize: p.pageSize }),
+  listRuns: (p: RunListParams) => api.get<PagedResult<HeroSyncRunDto>>('/api/admin/hero-sync/runs', { page: p.page, pageSize: p.pageSize, sortBy: p.sortBy, sortDir: p.sortDir }),
   getRun: (id: string) => api.get<HeroSyncRunDto>(`/api/admin/hero-sync/runs/${id}`),
   listRunItems: (id: string, p: RunItemParams) =>
-    api.get<PagedResult<HeroSyncRunItemDto>>(`/api/admin/hero-sync/runs/${id}/items`, { result: p.result, page: p.page, pageSize: p.pageSize }),
+    api.get<PagedResult<HeroSyncRunItemDto>>(`/api/admin/hero-sync/runs/${id}/items`, { result: p.result, page: p.page, pageSize: p.pageSize, sortBy: p.sortBy, sortDir: p.sortDir }),
 };
 
 // ------------------------------------------------------------------ Query hooks

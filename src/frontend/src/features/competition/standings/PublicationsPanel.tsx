@@ -34,10 +34,11 @@ export function PublicationsPanel({ table }: { table: StandingsTableDto }) {
         </span>
       ),
     },
-    { key: 'at', header: t('competition.publications.publishedAt'), className: 'nowrap', render: (p) => fmt.dateTime(p.publishedAt) },
+    { key: 'at', header: t('competition.publications.publishedAt'), className: 'nowrap', render: (p) => fmt.dateTime(p.publishedAt), sortValue: (p) => p.publishedAt },
     {
       key: 'mode',
       header: t('competition.publications.mode'),
+      sortValue: (p) => (p.isAutomatic ? t('competition.publications.automatic') : t('competition.publications.manual')),
       render: (p) => <Badge tone={p.isAutomatic ? 'info' : 'primary'}>{p.isAutomatic ? t('competition.publications.automatic') : t('competition.publications.manual')}</Badge>,
     },
     { key: 'reason', header: t('ui.confirmDialog.reasonLabel'), render: (p) => p.reason ?? <span className="subtle">—</span> },

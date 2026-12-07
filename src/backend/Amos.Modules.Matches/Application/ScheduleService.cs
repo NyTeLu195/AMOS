@@ -28,7 +28,8 @@ public sealed record MatchSummaryDto(
     string? VenueName = null,
     string? VenueNameEn = null);
 
-public sealed record MatchListQuery(Guid? TournamentId, Guid? SeasonId, Guid? StageId, Guid? TeamId, string? Status, DateTime? From, DateTime? To, int Page = 1, int PageSize = 100);
+public sealed record MatchListQuery(Guid? TournamentId, Guid? SeasonId, Guid? StageId, Guid? TeamId, string? Status, DateTime? From, DateTime? To, int Page = 1, int PageSize = 100,
+    string? SortBy = null, string? SortDir = null);
 
 /// <summary>Manual scheduling without the Tournament Engine (§9). Started/completed matches follow the state machine.</summary>
 public sealed class ScheduleService(
@@ -43,7 +44,7 @@ public sealed class ScheduleService(
 {
     public async Task<PagedResult<MatchSummaryDto>> ListAsync(MatchListQuery q, CancellationToken ct)
     {
-        var page = new PageQuery(q.Page, q.PageSize);
+        var page = new PageQuery(q.Page, q.PageSize, q.SortBy, q.SortDir);
         var query = db.Set<Match>().AsNoTracking();
         if (currentUser.IsInRole(Roles.Team) && !currentUser.HasPermission(Permissions.MatchesViewSchedule))
             throw new ForbiddenException();
@@ -73,8 +74,11 @@ public sealed class ScheduleService(
         var ordered = preparedFirst
             ? query.OrderBy(m => m.Status != MatchStatus.WaitingForTeams).ThenBy(m => m.Status != MatchStatus.Preparing).ThenBy(m => m.ScheduledStartTime == null)
             : query.OrderBy(m => m.ScheduledStartTime == null);
-        var matches = await ordered.ThenBy(m => m.ScheduledStartTime).ThenBy(m => m.MatchOrder).ThenBy(m => m.Code)
-            .Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
+        // A column sort from the list (scheduled time is "time" on the OBS and referee pickers).
+        var sort = SortMap.For(query, _ => ordered.ThenBy(m => m.ScheduledStartTime).ThenBy(m => m.MatchOrder).ThenBy(m => m.Code), x => x.ThenBy(m => m.Code))
+            .Add("code", m => m.Code).Add("scheduled", m => m.ScheduledStartTime).Add("time", m => m.ScheduledStartTime)
+            .Add("status", m => m.Status);
+        var matches = await sort.Apply(query, page, db).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
         return new PagedResult<MatchSummaryDto>(await ToDtosAsync(matches, ct), page.SafePage, page.SafePageSize, total);
     }
 

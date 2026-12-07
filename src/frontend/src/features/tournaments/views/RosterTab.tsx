@@ -70,6 +70,7 @@ export function RosterTab({ seasonId }: { seasonId: string }) {
     {
       key: 'player',
       header: t('teams.fields.player'),
+      sortValue: (r) => r.inGameName,
       render: (r) => (
         <>
           <Link to={`/teams/players/${r.playerId}`} className="strong">
@@ -82,13 +83,15 @@ export function RosterTab({ seasonId }: { seasonId: string }) {
     {
       key: 'team',
       header: t('tournaments.teams.team'),
+      sortValue: (r) => teamMap.get(r.teamId)?.shortName,
       render: (r) => <Link to={`/teams/${r.teamId}`}>{teamMap.get(r.teamId)?.shortName ?? '—'}</Link>,
     },
-    { key: 'type', header: t('teams.fields.memberType'), render: (r) => labels.memberType(r.memberType) },
-    { key: 'position', header: t('teams.fields.primaryPosition'), render: (r) => labels.position(r.primaryPosition) },
+    { key: 'type', header: t('teams.fields.memberType'), sortValue: (r) => labels.memberType(r.memberType), render: (r) => labels.memberType(r.memberType) },
+    { key: 'position', header: t('teams.fields.primaryPosition'), sortValue: (r) => labels.position(r.primaryPosition), render: (r) => labels.position(r.primaryPosition) },
     {
       key: 'state',
       header: t('tournaments.roster.eligibility'),
+      sortValue: (r) => `${r.removedAt ? t('teams.players.rosterRemoved') : r.isEligible ? t('teams.players.eligible') : t('teams.players.ineligible')}${r.isSuspended ? ` ${t('teams.players.suspended')}` : ''}`,
       render: (r) => (
         <div className="stack-xs">
           <BadgeList>
@@ -119,7 +122,7 @@ export function RosterTab({ seasonId }: { seasonId: string }) {
         </div>
       ),
     },
-    { key: 'added', header: t('tournaments.roster.addedAt'), className: 'nowrap', render: (r) => fmt.dateTime(asUtc(r.addedAt)) },
+    { key: 'added', header: t('tournaments.roster.addedAt'), className: 'nowrap', sortValue: (r) => r.addedAt, render: (r) => fmt.dateTime(asUtc(r.addedAt)) },
     {
       key: 'actions',
       header: <span className="sr-only">{t('common.actions')}</span>,

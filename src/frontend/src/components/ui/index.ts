@@ -13,6 +13,7 @@ export { SignaturePad, type SignaturePadProps } from './SignaturePad';
 export { LoadingState, Spinner } from './Spinner';
 export { Alert, EmptyState, ErrorAlert, ErrorState } from './States';
 export { DataTable, Pagination, type Column } from './Table';
+export { toSortParams, type ServerSortParams, type SortState } from './tableSort';
 export { Tabs, type TabItem } from './Tabs';
 export { ToastProvider, useToast } from './Toast';
 export { ChoiceGroup, Segmented, type ChoiceGroupProps, type ChoiceOption, type ChoiceTone, type SegmentedOption } from './Choice';

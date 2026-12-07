@@ -266,8 +266,9 @@ public sealed class TeamsController(ParticipantService participants, IFileStore 
 {
     [HttpGet]
     [RequirePermission(Permissions.TournamentsView)]
-    public Task<PagedResult<TeamDto>> List([FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int pageSize = 100, CancellationToken ct = default) =>
-        participants.ListTeamsAsync(search, new PageQuery(page, pageSize), ct);
+    public Task<PagedResult<TeamDto>> List([FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int pageSize = 100,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null, CancellationToken ct = default) =>
+        participants.ListTeamsAsync(search, new PageQuery(page, pageSize, sortBy, sortDir), ct);
 
     [HttpGet("{id:guid}")]
     [RequirePermission(Permissions.TournamentsView)]
@@ -301,8 +302,9 @@ public sealed class PlayersController(ParticipantService participants, IFileStor
 {
     [HttpGet]
     [RequirePermission(Permissions.TournamentsView)]
-    public Task<PagedResult<PlayerDto>> List([FromQuery] string? search, [FromQuery] Guid? teamId, [FromQuery] int page = 1, [FromQuery] int pageSize = 100, CancellationToken ct = default) =>
-        participants.ListPlayersAsync(search, teamId, new PageQuery(page, pageSize), ct);
+    public Task<PagedResult<PlayerDto>> List([FromQuery] string? search, [FromQuery] Guid? teamId, [FromQuery] int page = 1, [FromQuery] int pageSize = 100,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null, CancellationToken ct = default) =>
+        participants.ListPlayersAsync(search, teamId, new PageQuery(page, pageSize, sortBy, sortDir), ct);
 
     [HttpGet("{id:guid}")]
     [RequirePermission(Permissions.TournamentsView)]

@@ -51,6 +51,7 @@ export function CloudPanel({ status }: { status: SyncStatusDto }) {
     {
       key: 'status',
       header: t('sync.nodes.columns.status'),
+      sortValue: (n) => (n.isActive ? (n.stale ? `${t('sync.states.active')} ${t('sync.states.stale')}` : t('sync.states.active')) : t('sync.states.inactive')),
       render: (n) => (
         <BadgeList>
           <Badge tone={n.isActive ? 'success' : 'neutral'} dot>
@@ -60,13 +61,13 @@ export function CloudPanel({ status }: { status: SyncStatusDto }) {
         </BadgeList>
       ),
     },
-    { key: 'lastSeen', header: t('sync.nodes.columns.lastSeen'), render: (n) => <When iso={n.lastSeenAt} now={now} /> },
-    { key: 'lastPush', header: t('sync.nodes.columns.lastPush'), render: (n) => <When iso={n.lastPushAt} now={now} /> },
-    { key: 'applied', header: t('sync.nodes.columns.lastApplied'), className: 'num', render: (n) => <span className="mono">#{n.lastAppliedSequence}</span> },
-    { key: 'pending', header: t('sync.nodes.columns.pending'), className: 'num', render: (n) => <Count value={n.reportedPendingCount} tone="warning" /> },
-    { key: 'conflicts', header: t('sync.nodes.columns.conflicts'), className: 'num', render: (n) => <Count value={n.pendingConflicts} tone="danger" /> },
-    { key: 'leases', header: t('sync.nodes.columns.leases'), className: 'num', render: (n) => <Count value={n.leaseCount} tone="info" /> },
-    { key: 'version', header: t('sync.nodes.columns.version'), render: (n) => <span className="mono subtle">{n.reportedVersion ?? '—'}</span> },
+    { key: 'lastSeen', header: t('sync.nodes.columns.lastSeen'), sortValue: (n) => n.lastSeenAt, render: (n) => <When iso={n.lastSeenAt} now={now} /> },
+    { key: 'lastPush', header: t('sync.nodes.columns.lastPush'), sortValue: (n) => n.lastPushAt, render: (n) => <When iso={n.lastPushAt} now={now} /> },
+    { key: 'applied', header: t('sync.nodes.columns.lastApplied'), className: 'num', sortValue: (n) => n.lastAppliedSequence, render: (n) => <span className="mono">#{n.lastAppliedSequence}</span> },
+    { key: 'pending', header: t('sync.nodes.columns.pending'), className: 'num', sortValue: (n) => n.reportedPendingCount, render: (n) => <Count value={n.reportedPendingCount} tone="warning" /> },
+    { key: 'conflicts', header: t('sync.nodes.columns.conflicts'), className: 'num', sortValue: (n) => n.pendingConflicts, render: (n) => <Count value={n.pendingConflicts} tone="danger" /> },
+    { key: 'leases', header: t('sync.nodes.columns.leases'), className: 'num', sortValue: (n) => n.leaseCount, render: (n) => <Count value={n.leaseCount} tone="info" /> },
+    { key: 'version', header: t('sync.nodes.columns.version'), sortValue: (n) => n.reportedVersion, render: (n) => <span className="mono subtle">{n.reportedVersion ?? '—'}</span> },
     {
       key: 'actions',
       header: <span className="sr-only">{t('common.actions')}</span>,
@@ -97,6 +98,7 @@ export function CloudPanel({ status }: { status: SyncStatusDto }) {
     {
       key: 'tournament',
       header: t('sync.leases.tournament'),
+      sortValue: (l) => leaseName(l),
       render: (l) => (
         <span>
           {leaseName(l)}
@@ -107,6 +109,7 @@ export function CloudPanel({ status }: { status: SyncStatusDto }) {
     {
       key: 'owner',
       header: t('sync.leases.owner'),
+      sortValue: (l) => ownerName(l),
       render: (l) => {
         const node = status.nodes.find((n) => n.id === l.ownerNodeId);
         return (

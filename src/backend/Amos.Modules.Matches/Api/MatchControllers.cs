@@ -299,8 +299,9 @@ public sealed class OverridesController(OverrideService overrides) : AmosControl
 public sealed class ChangeRequestsController(ChangeRequestService requests) : AmosControllerBase
 {
     [HttpGet]
-    public Task<PagedResult<ChangeRequestDto>> List([FromQuery] string? status, [FromQuery] Guid? matchId, [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default) =>
-        requests.ListAsync(status, matchId, new PageQuery(page, pageSize), ct);
+    public Task<PagedResult<ChangeRequestDto>> List([FromQuery] string? status, [FromQuery] Guid? matchId, [FromQuery] int page = 1, [FromQuery] int pageSize = 50,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null, CancellationToken ct = default) =>
+        requests.ListAsync(status, matchId, new PageQuery(page, pageSize, sortBy, sortDir), ct);
 
     [HttpPost]
     [RequirePermission(Permissions.ChangeRequestsCreate)]

@@ -70,7 +70,12 @@ public sealed class HeroSyncService(AmosDbContext db, ICurrentUser currentUser, 
         var query = RunQuery();
         if (!string.IsNullOrWhiteSpace(sourceCode)) query = query.Where(x => x.Source.Code == sourceCode);
         var total = await query.CountAsync(ct);
-        var rows = await query.OrderByDescending(x => x.Run.StartedAt).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
+        var sort = SortMap.For(query, x => x.OrderByDescending(r => r.Run.StartedAt), x => x.ThenBy(r => r.Run.Id))
+            .Add("started", r => r.Run.StartedAt).Add("status", r => r.Run.Status).Add("source", r => r.Source.Code)
+            .Add("received", r => r.Run.TotalReceived).Add("created", r => r.Run.Created).Add("updated", r => r.Run.Updated)
+            .Add("unchanged", r => r.Run.Unchanged).Add("failed", r => r.Run.Failed).Add("warnings", r => r.Run.Warnings)
+            .Add("missing", r => r.Run.MissingFromSource).Add("assets", r => r.Run.AssetsDownloaded).Add("failure", r => r.Run.FailureCode);
+        var rows = await sort.Apply(query, page, db).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
         return new PagedResult<HeroSyncRunDto>(rows.Select(x => ToDto(x.Run, x.Source)).ToList(), page.SafePage, page.SafePageSize, total);
     }
 
@@ -90,8 +95,9 @@ public sealed class HeroSyncService(AmosDbContext db, ICurrentUser currentUser, 
             select new { item, HeroCode = hero == null ? null : hero.Code };
         if (result is { } r) query = query.Where(x => x.item.Result == r);
         var total = await query.CountAsync(ct);
-        var rows = await query.OrderBy(x => x.item.CreatedAt).ThenBy(x => x.item.ExternalId)
-            .Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
+        var sort = SortMap.For(query, x => x.OrderBy(r => r.item.CreatedAt).ThenBy(r => r.item.ExternalId), x => x.ThenBy(r => r.item.Id))
+            .Add("time", r => r.item.CreatedAt).Add("result", r => r.item.Result).Add("hero", r => r.HeroCode).Add("error", r => r.item.ErrorCode);
+        var rows = await sort.Apply(query, page, db).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);
         var items = rows.Select(x => new HeroSyncRunItemDto(x.item.Id, x.item.ExternalId, x.item.HeroId, x.HeroCode, x.item.Result,
             x.item.ChangedFields, x.item.ErrorCode, x.item.ErrorMessage, x.item.CreatedAt)).ToList();
         return new PagedResult<HeroSyncRunItemDto>(items, page.SafePage, page.SafePageSize, total);

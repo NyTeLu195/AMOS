@@ -34,17 +34,20 @@ export function TransfersTable({
           {
             key: 'player',
             header: t('teams.fields.player'),
+            sortValue: (r: TransferDto) => r.playerName,
             render: (r: TransferDto) => <Link to={`/teams/players/${r.playerId}`}>{r.playerName}</Link>,
           },
         ]),
     {
       key: 'type',
       header: t('teams.fields.transferType'),
+      sortValue: (r) => labels.transferType(r.transferType),
       render: (r) => <Badge tone="info">{labels.transferType(r.transferType)}</Badge>,
     },
     {
       key: 'move',
       header: t('teams.transfers.movement'),
+      sortValue: (r) => `${r.previousTeamId ? r.previousTeamName : t('teams.players.freeAgent')} → ${r.newTeamId ? r.newTeamName : t('teams.players.freeAgent')}`,
       render: (r) => (
         <span className="nowrap">
           {r.previousTeamId ? <Link to={`/teams/${r.previousTeamId}`}>{r.previousTeamName}</Link> : <span className="muted">{t('teams.players.freeAgent')}</span>}
@@ -56,6 +59,7 @@ export function TransfersTable({
     {
       key: 'dates',
       header: t('teams.transfers.dates'),
+      sortValue: (r) => r.joinedDate || r.leftDate || r.contractStartDate || r.contractEndDate || r.loanStartDate || r.loanEndDate,
       render: (r) => {
         const items = [
           r.joinedDate && `${t('teams.fields.joinedDate')}: ${date(r.joinedDate)}`,
