@@ -28,6 +28,9 @@ public sealed class DiscordBotService(
     private static readonly TimeSpan Backlog = TimeSpan.FromDays(2);
     private DiscordSocketClient? client;
     private DateTime lastCleanup = DateTime.MinValue;
+    // Servers whose /amos registration failed (e.g. a DNS hiccup right when the bot joined); retried from the main loop.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<ulong, DateTime> pendingCommands = new();
+    private static readonly TimeSpan CommandRetry = TimeSpan.FromSeconds(30);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -71,7 +74,11 @@ public sealed class DiscordBotService(
         {
             try
             {
-                if (client.ConnectionState == ConnectionState.Connected) await DeliverAsync(stoppingToken);
+                if (client.ConnectionState == ConnectionState.Connected)
+                {
+                    await RetryCommandsAsync();
+                    await DeliverAsync(stoppingToken);
+                }
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
@@ -135,10 +142,22 @@ public sealed class DiscordBotService(
         try
         {
             await guild.BulkOverwriteApplicationCommandAsync([command.Build()]);
+            pendingCommands.TryRemove(guild.Id, out _);
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Discord: commands not registered in {Guild}", guild.Name);
+            pendingCommands[guild.Id] = DateTime.UtcNow + CommandRetry;
+            logger.LogWarning(ex, "Discord: commands not registered in {Guild}, retrying in {Seconds}s", guild.Name, CommandRetry.TotalSeconds);
+        }
+    }
+
+    private async Task RetryCommandsAsync()
+    {
+        foreach (var (guildId, due) in pendingCommands)
+        {
+            if (due > DateTime.UtcNow) continue;
+            if (client!.GetGuild(guildId) is { } guild) await RegisterCommandsAsync(guild);
+            else pendingCommands.TryRemove(guildId, out _);
         }
     }
 
