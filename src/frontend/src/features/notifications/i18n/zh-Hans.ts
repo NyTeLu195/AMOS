@@ -106,6 +106,8 @@ export const zhHans: NotificationsMessages = {
         substitutedReferee: '第 {{gameNumber}} 局：{{teamName}} 按裁判调整换人 · {{details}}。',
         item: '{{position}}：{{playerIn}} IN · {{playerOut}} OUT',
         adjusted: '比赛 {{matchCode}}：裁判修改了你提交的第1局阵容 · {{details}}。',
+        reminder: '比赛 {{matchCode}}{{vsOpponent}}：尚未提交第 1 局阵容。截止时间：{{deadline}}。',
+        vsOpponent: '（对阵 {{opponent}}）',
       },
       confirmation: {
         teamConfirmed: '第 {{gameNumber}} 局：一支队伍已确认出场阵容和阵营。',
@@ -146,6 +148,8 @@ export const zhHans: NotificationsMessages = {
         rejected: '比赛 {{matchCode}}：物品“{{item}}”被驳回。原因：{{reason}}',
         unapproved: '比赛 {{matchCode}}：物品“{{item}}”的审核已撤销。原因：{{reason}}',
         approvedAll: '比赛 {{matchCode}}：{{count}} 件物品已通过审核。',
+        reminder: '比赛 {{matchCode}}{{vsOpponent}}：物品登记即将截止（{{deadline}}）。{{drafts}} 件草稿未提交，{{rejected}} 件被拒物品未重新提交。',
+        reminderNone: '比赛 {{matchCode}}{{vsOpponent}}：物品登记即将截止（{{deadline}}）。尚未登记任何物品——如不携带物品可忽略。',
       },
     },
     enums: {

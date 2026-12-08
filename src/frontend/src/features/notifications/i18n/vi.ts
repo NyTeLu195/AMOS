@@ -106,6 +106,8 @@ export const vi: NotificationsMessages = {
         substitutedReferee: 'Ván {{gameNumber}}: {{teamName}} thay người theo điều chỉnh của trọng tài · {{details}}.',
         item: '{{position}}: {{playerIn}} IN · {{playerOut}} OUT',
         adjusted: 'Trận {{matchCode}}: trọng tài đã chỉnh đội hình ván 1 đội đã nộp · {{details}}.',
+        reminder: 'Trận {{matchCode}}{{vsOpponent}}: đội chưa nộp đội hình ván 1. Hạn chót: {{deadline}}.',
+        vsOpponent: ' (gặp {{opponent}})',
       },
       confirmation: {
         teamConfirmed: 'Ván {{gameNumber}}: một đội đã xác nhận đội hình và bên sân.',
@@ -146,6 +148,8 @@ export const vi: NotificationsMessages = {
         rejected: 'Trận {{matchCode}}: vật dụng "{{item}}" bị từ chối. Lý do: {{reason}}',
         unapproved: 'Trận {{matchCode}}: vật dụng "{{item}}" bị hủy duyệt. Lý do: {{reason}}',
         approvedAll: 'Trận {{matchCode}}: {{count}} vật dụng đã được duyệt.',
+        reminder: 'Trận {{matchCode}}{{vsOpponent}}: sắp hết hạn đăng ký vật dụng ({{deadline}}). Còn {{drafts}} vật dụng nháp chưa gửi và {{rejected}} vật dụng bị từ chối chưa gửi lại.',
+        reminderNone: 'Trận {{matchCode}}{{vsOpponent}}: sắp hết hạn đăng ký vật dụng ({{deadline}}). Đội chưa đăng ký vật dụng nào – bỏ qua nếu không mang vật dụng.',
       },
     },
     enums: {

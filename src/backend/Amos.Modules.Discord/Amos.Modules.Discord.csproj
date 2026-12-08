@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+
+    <PackageReference Include="Discord.Net.WebSocket" Version="3.20.2" />
+
+    <ProjectReference Include="..\Amos.BuildingBlocks\Amos.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\Amos.Modules.Identity\Amos.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Amos.Modules.Notifications\Amos.Modules.Notifications.csproj" />
+    <ProjectReference Include="..\Amos.Modules.Tournaments\Amos.Modules.Tournaments.csproj" />
+  </ItemGroup>
+</Project>

@@ -106,6 +106,8 @@ export const th: NotificationsMessages = {
         substitutedReferee: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนตัวตามการปรับของกรรมการ · {{details}}',
         item: '{{position}}: {{playerIn}} IN · {{playerOut}} OUT',
         adjusted: 'แมตช์ {{matchCode}}: กรรมการแก้ไขรายชื่อเกม 1 ที่ทีมส่งไว้ · {{details}}',
+        reminder: 'แมตช์ {{matchCode}}{{vsOpponent}}: ยังไม่ได้ส่งรายชื่อผู้เล่นเกม 1 กำหนดส่ง: {{deadline}}',
+        vsOpponent: ' (พบ {{opponent}})',
       },
       confirmation: {
         teamConfirmed: 'เกมที่ {{gameNumber}}: ทีมหนึ่งยืนยันรายชื่อผู้เล่นและฝั่งแล้ว',
@@ -146,6 +148,8 @@ export const th: NotificationsMessages = {
         rejected: 'แมตช์ {{matchCode}}: สิ่งของ "{{item}}" ถูกปฏิเสธ เหตุผล: {{reason}}',
         unapproved: 'แมตช์ {{matchCode}}: ยกเลิกการอนุมัติสิ่งของ "{{item}}" เหตุผล: {{reason}}',
         approvedAll: 'แมตช์ {{matchCode}}: อนุมัติสิ่งของ {{count}} รายการแล้ว',
+        reminder: 'แมตช์ {{matchCode}}{{vsOpponent}}: ใกล้หมดเวลาลงทะเบียนสิ่งของ ({{deadline}}) ฉบับร่างที่ยังไม่ส่ง {{drafts}} รายการ และถูกปฏิเสธที่ยังไม่ส่งใหม่ {{rejected}} รายการ',
+        reminderNone: 'แมตช์ {{matchCode}}{{vsOpponent}}: ใกล้หมดเวลาลงทะเบียนสิ่งของ ({{deadline}}) ยังไม่ได้ลงทะเบียนสิ่งของ – ไม่ต้องสนใจหากไม่ได้นำสิ่งของมา',
       },
     },
     enums: {

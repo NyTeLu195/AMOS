@@ -16,6 +16,7 @@ public static class HostModules
         new Amos.Modules.Discipline.DisciplineModule(),
         new Amos.Modules.Competition.CompetitionModule(),
         new Amos.Modules.Sync.SyncModule(),
+        new Amos.Modules.Discord.DiscordModule(),
     ];
 
     /// <summary>Public, non-sensitive images (team/tournament logos, player avatars). Evidence files are served by their modules with authorization.</summary>

@@ -114,6 +114,7 @@ export const id: Messages = {
     toggleSidebar: 'Buka/tutup navigasi',
     itemReview: 'Pengajuan barang',
     venues: 'Venue',
+    discord: 'Discord',
   },
   modules: {
     adminHome: 'Pintasan ke semua yang dapat dikelola oleh peran Anda.',
@@ -140,6 +141,7 @@ export const id: Messages = {
     profile: 'Akun, bahasa, dan kata sandi Anda.',
     itemReview: 'Barang yang diajukan tim untuk dibawa ke area venue: setujui, tolak, dan cetak per area.',
     venues: 'Venue beserta areanya (ruang tunggu, ruang strategi, …), dan venue yang dipakai tiap musim, tahap, dan babak.',
+    discord: 'Bot Discord: kanal tiap tim menerima pengingat tenggat dan hasil peninjauan barang.',
   },
   placeholder: {
     title: 'Hadir di fase berikutnya',

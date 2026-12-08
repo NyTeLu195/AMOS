@@ -12,6 +12,7 @@ export type NavKey =
   | 'schedule'
   | 'itemReview'
   | 'venues'
+  | 'discord'
   | 'tournaments'
   | 'overview'
   | 'teams'
@@ -57,6 +58,7 @@ export const NAV_ITEMS: NavItem[] = [
 
   { key: 'tournaments', path: '/tournaments', icon: 'trophy', section: 'competition', requirement: { anyOf: [P.TournamentsView, P.TournamentsManage] } },
   { key: 'venues', path: '/venues', icon: 'pin', section: 'competition', requirement: { anyOf: [P.TournamentsManage] } },
+  { key: 'discord', path: '/discord', icon: 'bell', section: 'competition', requirement: { anyOf: [P.TournamentsManage] } },
   { key: 'overview', path: '/overview', icon: 'bracket', section: 'competition', requirement: { anyOf: [P.StandingsView] } },
   {
     key: 'teams',

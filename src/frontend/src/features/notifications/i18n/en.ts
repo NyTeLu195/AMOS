@@ -108,6 +108,8 @@ export const en = {
         substitutedReferee: 'Game {{gameNumber}}: {{teamName}} substitution by a referee adjustment · {{details}}.',
         item: '{{position}}: {{playerIn}} IN · {{playerOut}} OUT',
         adjusted: 'Match {{matchCode}}: the referee changed your submitted Game 1 lineup · {{details}}.',
+        reminder: 'Match {{matchCode}}{{vsOpponent}}: your Game 1 lineup is not submitted yet. Deadline: {{deadline}}.',
+        vsOpponent: ' (vs {{opponent}})',
       },
       confirmation: {
         teamConfirmed: 'Game {{gameNumber}}: a team confirmed its lineup and side.',
@@ -148,6 +150,8 @@ export const en = {
         rejected: 'Match {{matchCode}}: item "{{item}}" rejected. Reason: {{reason}}',
         unapproved: 'Match {{matchCode}}: approval of item "{{item}}" withdrawn. Reason: {{reason}}',
         approvedAll: 'Match {{matchCode}}: {{count}} item(s) approved.',
+        reminder: 'Match {{matchCode}}{{vsOpponent}}: item registration closes soon ({{deadline}}). {{drafts}} draft(s) not sent and {{rejected}} rejected item(s) not sent again.',
+        reminderNone: 'Match {{matchCode}}{{vsOpponent}}: item registration closes soon ({{deadline}}). No item registered yet – ignore this if you bring none.',
       },
     },
     /** Enum-valued notification parameters. */

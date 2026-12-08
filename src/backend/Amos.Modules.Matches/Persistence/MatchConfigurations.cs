@@ -316,3 +316,15 @@ internal sealed class PreMatchHistoryConfiguration : IEntityTypeConfiguration<Pr
         b.HasIndex(x => new { x.MatchId, x.TeamId, x.ItemId });
     }
 }
+
+internal sealed class PreMatchReminderConfiguration : IEntityTypeConfiguration<PreMatchReminder>
+{
+    public void Configure(EntityTypeBuilder<PreMatchReminder> b)
+    {
+        b.ToTable("PreMatchReminders", Schema.Name);
+        b.HasOne<Match>().WithMany().HasForeignKey(x => x.MatchId).OnDelete(DeleteBehavior.Cascade);
+        b.Property(x => x.Kind).HasMaxLength(16);
+        b.Property(x => x.DeadlineUtc).HasPrecision(0);
+        b.HasIndex(x => new { x.MatchId, x.TeamId, x.Kind, x.DeadlineUtc, x.OffsetMinutes }).IsUnique();
+    }
+}

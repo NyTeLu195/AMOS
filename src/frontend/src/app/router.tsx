@@ -21,6 +21,7 @@ const PAGES: Record<NavKey, LazyExoticComponent<ComponentType>> = {
   schedule: lazyPage(() => import('@/features/schedule/SchedulePage')),
   itemReview: lazyPage(() => import('@/features/item-review/ItemReviewPage')),
   venues: lazyPage(() => import('@/features/venues/VenuesPage')),
+  discord: lazyPage(() => import('@/features/discord/DiscordPage')),
   tournaments: lazyPage(() => import('@/features/tournaments/TournamentsPage')),
   overview: lazyPage(() => import('@/features/competition/OverviewPage')),
   teams: lazyPage(() => import('@/features/teams/TeamsPage')),

@@ -31,6 +31,7 @@ public sealed class MatchesModule : IModule
         services.AddScoped<IMatchResultService>(sp => sp.GetRequiredService<MatchResultService>());
         services.AddScoped<IMatchRealtimeAccess, MatchRealtimeAccess>();
         services.AddScoped<IPeriodicWork, MatchTimerWork>();
+        services.AddScoped<IPeriodicWork, PreMatchReminderWork>();
         services.AddScoped<IChangeRequestHandler, DraftEditHandler>();
         services.AddScoped<IChangeRequestHandler, SideEditHandler>();
         services.AddScoped<IChangeRequestHandler, LineupEditHandler>();

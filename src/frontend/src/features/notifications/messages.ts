@@ -1,4 +1,4 @@
-import type { TFunction } from 'i18next';
+import i18next, { type TFunction } from 'i18next';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BadgeTone } from '@/components/ui';
@@ -52,6 +52,8 @@ function variant(relative: string, params: NotificationParams): string {
   if (relative === 'match.started' && typeof params.blueTeamName === 'string') return 'match.startedSides';
   if (relative === 'match.completed' && typeof params.teamAName === 'string') return 'match.completedTeams';
   if (relative === 'lineup.substituted' && params.byReferee === true) return 'lineup.substitutedReferee';
+  // Item deadline reminder (ADR-056): a team with nothing registered gets its own text.
+  if (relative === 'items.reminder' && params.total === 0) return 'items.reminderNone';
   return relative;
 }
 
@@ -65,6 +67,13 @@ interface SubstitutionChange {
 function derivedValues(t: TFunction, params: NotificationParams): Record<string, unknown> {
   const values: Record<string, unknown> = {};
   if (typeof params.side === 'string') values.side = t(`matches.sideShort.${params.side}`, { defaultValue: params.side });
+  // Deadline reminders (ADR-056): the deadline in the reader's language, and "(vs FPL)" when the opponent is known.
+  if (typeof params.deadline === 'string') {
+    const at = new Date(params.deadline);
+    if (!Number.isNaN(at.getTime()))
+      values.deadline = new Intl.DateTimeFormat(i18next.language, { dateStyle: 'short', timeStyle: 'short' }).format(at);
+  }
+  values.vsOpponent = typeof params.opponent === 'string' && params.opponent ? t(`${MESSAGE_ROOT}lineup.vsOpponent`, { opponent: params.opponent }) : '';
   if (Array.isArray(params.changes)) {
     values.details = (params.changes as SubstitutionChange[])
       .map((c) =>

@@ -1,5 +1,18 @@
 # PROGRESS
 
+## 2026-12-08 – Bot Discord nhắc nhở và thông báo cho đội (ADR-056)
+
+- Module mới `Amos.Modules.Discord` (Discord.Net): bot chạy khi đặt `DISCORD_BOT_TOKEN`, slash command `/amos connect`
+  (mã liên kết một lần lấy trên AMOS, ngôn ngữ English / Tiếng Việt, tag người hoặc role), `/amos mention add|remove`,
+  `/amos language`, `/amos status`, `/amos test`, `/amos disconnect`; chỉ người có quyền Manage Channels dùng được.
+- Kênh của đội nhận: nhắc nộp đội hình ván 1, nhắc đăng ký vật dụng, vật dụng được duyệt / duyệt một phần / duyệt tất cả /
+  bị từ chối / bị hủy duyệt; embed theo ngôn ngữ kênh, tag người/role đã cấu hình, nút mở trang trận nếu đặt
+  `DISCORD_PUBLIC_BASE_URL`. Thử lại tối đa 5 lần; mất quyền / kênh bị xóa → trạng thái Lỗi.
+- Nhắc hạn (module Trận, mỗi phút; không chạy trên Local Server): 24 giờ và 1 giờ trước hạn (hoặc giờ bắt đầu nếu không có
+  hạn), cho đội chưa nộp đội hình và đội chưa có vật dụng / còn nháp / còn bị từ chối chưa gửi lại; cũng hiện trên chuông web.
+- Trang **Discord** (Tournaments.Manage): trạng thái bot, link mời, mỗi đội của giải: server, kênh, ngôn ngữ, tag, trạng thái,
+  lần gửi cuối; Tạo mã / Gửi thử / Bỏ tag / Ngắt kết nối. Migration `DiscordBotAndReminders`.
+
 ## 2026-12-07 – Cổng đội trên web: đội hình ván 1, đăng ký vật dụng, khu thi đấu (ADR-055)
 
 - Cấu hình trận (Hệ thống → Mùa → Giai đoạn → Trận) có nhóm mới **Cổng đội & đăng ký trước trận**: phòng thi đấu trên web

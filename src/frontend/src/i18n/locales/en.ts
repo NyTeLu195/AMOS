@@ -116,6 +116,7 @@ export const en = {
     toggleSidebar: 'Toggle navigation',
     itemReview: 'Item requests',
     venues: 'Venues',
+    discord: 'Discord',
   },
   modules: {
     adminHome: 'Shortcuts to everything your role can manage.',
@@ -142,6 +143,7 @@ export const en = {
     profile: 'Your account, language and password.',
     itemReview: 'Items the teams request to bring into the venue areas: approve, reject and print per area.',
     venues: 'Venues and their areas (waiting room, strategy room, …), and which venue each season, stage and round uses.',
+    discord: 'Discord bot: each team channel gets lineup / item deadline reminders and review results.',
   },
   placeholder: {
     title: 'Coming in a later phase',

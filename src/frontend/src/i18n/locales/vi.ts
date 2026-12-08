@@ -114,6 +114,7 @@ export const vi: Messages = {
     toggleSidebar: 'Thu gọn/mở rộng menu',
     itemReview: 'Duyệt vật dụng',
     venues: 'Khu thi đấu',
+    discord: 'Discord',
   },
   modules: {
     adminHome: 'Lối tắt đến mọi chức năng mà vai trò của bạn được quản lý.',
@@ -140,6 +141,7 @@ export const vi: Messages = {
     profile: 'Tài khoản, ngôn ngữ và mật khẩu của bạn.',
     itemReview: 'Vật dụng các đội đăng ký mang vào các khu vực: duyệt, từ chối và in theo khu vực.',
     venues: 'Khu thi đấu và các khu vực (phòng chờ, phòng chiến thuật…), khu thi đấu dùng cho từng mùa, giai đoạn, vòng.',
+    discord: 'Bot Discord: kênh của từng đội nhận nhắc hạn nộp đội hình / vật dụng và kết quả duyệt.',
   },
   placeholder: {
     title: 'Sẽ có ở giai đoạn sau',

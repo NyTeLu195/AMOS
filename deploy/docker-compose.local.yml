@@ -47,6 +47,10 @@ services:
       Sync__CloudUrl: "${SYNC_CLOUD_URL:-}"
       Sync__NodeKey: "${SYNC_NODE_KEY:-}"
       Sync__StaleAfterSeconds: "${SYNC_STALE_AFTER_SECONDS:-20}"
+      # Discord bot (ADR-056): set the token on ONE server with Internet only; empty = bot off.
+      Discord__BotToken: "${DISCORD_BOT_TOKEN:-}"
+      # Address of AMOS for the teams, used for the "Open in AMOS" button of the messages.
+      Discord__PublicBaseUrl: "${DISCORD_PUBLIC_BASE_URL:-}"
     volumes:
       - amosdata:/data
     depends_on:

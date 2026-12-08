@@ -114,6 +114,7 @@ export const zhHans: Messages = {
     toggleSidebar: '切换导航栏',
     itemReview: '物品申请',
     venues: '赛场',
+    discord: 'Discord',
   },
   modules: {
     adminHome: '快速访问你的角色可管理的所有内容。',
@@ -140,6 +141,7 @@ export const zhHans: Messages = {
     profile: '你的账号、语言和密码。',
     itemReview: '各战队申请带入赛场区域的物品：审核、驳回并按区域打印。',
     venues: '赛场及其区域（候场室、战术室……），以及各赛季、阶段、轮次使用的赛场。',
+    discord: 'Discord 机器人：各队频道接收提交截止提醒与物品审核结果。',
   },
   placeholder: {
     title: '将在后续阶段推出',

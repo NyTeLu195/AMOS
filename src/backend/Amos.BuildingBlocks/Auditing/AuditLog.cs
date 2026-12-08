@@ -163,4 +163,6 @@ public static class AuditActions
     public const string LineupSubmission = "Team.LineupSubmission";
     /// <summary>Item requests: team edits / submissions and Referee Lead decisions (ADR-055).</summary>
     public const string ItemRequest = "Team.ItemRequest";
+    /// <summary>Discord channel of a team: link code, connect, tags, language, disconnect (ADR-056).</summary>
+    public const string DiscordLink = "Discord.Link";
 }

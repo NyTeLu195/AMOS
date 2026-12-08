@@ -89,3 +89,47 @@ public static class PreMatchActions
     /// <summary>The referee prepared the match with a lineup different from the team's submission.</summary>
     public const string LineupAdjusted = "LineupAdjusted";
 }
+
+/// <summary>
+/// A deadline reminder sent to a team (ADR-056): one per match, team, kind, deadline and reminder offset, so each is sent
+/// once and a changed deadline is reminded anew. Local state of the server running the reminders: not replicated.
+/// </summary>
+[Amos.BuildingBlocks.Persistence.NotSynchronized]
+public sealed class PreMatchReminder : Entity
+{
+    public Guid MatchId { get; set; }
+    public Guid TeamId { get; set; }
+    /// <summary><see cref="PreMatchReminderKinds"/>.</summary>
+    public string Kind { get; set; } = null!;
+    public DateTime DeadlineUtc { get; set; }
+    public int OffsetMinutes { get; set; }
+    public DateTime SentAt { get; set; }
+}
+
+public static class PreMatchReminderKinds
+{
+    public const string Lineup = "Lineup";
+    public const string Items = "Items";
+}
+
+public static class PreMatchReminderRules
+{
+    /// <summary>
+    /// The reminder offset (minutes before the deadline) to send now: the tightest one already reached, unless it was sent.
+    /// Several offsets reached at once (a deadline set late) give one reminder, the nearest.
+    /// </summary>
+    public static int? DueOffset(DateTime deadline, DateTime now, IEnumerable<int> offsets, IReadOnlySet<int> sent)
+    {
+        if (now >= deadline) return null;
+        var due = offsets.Where(o => o > 0 && now >= deadline.AddMinutes(-o)).ToList();
+        if (due.Count == 0) return null;
+        var nearest = due.Min();
+        return sent.Contains(nearest) ? null : nearest;
+    }
+
+    /// <summary>Items: remind a team with nothing registered yet, or with drafts / rejected items not sent again.</summary>
+    public static bool ItemsNeedReminder(int total, int drafts, int rejected) => total == 0 || drafts > 0 || rejected > 0;
+
+    /// <summary>Deadlines are compared to the second (stored values lose sub-second precision).</summary>
+    public static DateTime Normalize(DateTime d) => new(d.Ticks - d.Ticks % TimeSpan.TicksPerSecond, DateTimeKind.Utc);
+}

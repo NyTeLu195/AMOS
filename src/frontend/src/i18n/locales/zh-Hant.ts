@@ -114,6 +114,7 @@ export const zhHant: Messages = {
     toggleSidebar: '切換導覽列',
     itemReview: '物品申請',
     venues: '賽場',
+    discord: 'Discord',
   },
   modules: {
     adminHome: '快速前往你的角色可管理的所有項目。',
@@ -140,6 +141,7 @@ export const zhHant: Messages = {
     profile: '你的帳號、語言與密碼。',
     itemReview: '各戰隊申請帶入賽場區域的物品：審核、駁回並依區域列印。',
     venues: '賽場及其區域（候場室、戰術室……），以及各賽季、階段、輪次使用的賽場。',
+    discord: 'Discord 機器人：各隊頻道接收提交截止提醒與物品審核結果。',
   },
   placeholder: {
     title: '將於後續階段推出',

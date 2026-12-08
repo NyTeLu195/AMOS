@@ -1,0 +1,70 @@
+/* Discord bot page (ADR-056). */
+.discord-mentions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.discord-mention {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #5865f2 14%, transparent);
+  color: var(--text, inherit);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.discord-mention--role {
+  background: color-mix(in srgb, #eb459e 14%, transparent);
+}
+
+.discord-mention__remove {
+  display: inline-flex;
+  border: 0;
+  background: transparent;
+  padding: 2px;
+  border-radius: 50%;
+  cursor: pointer;
+  color: inherit;
+  opacity: 0.6;
+}
+
+.discord-mention__remove:hover:not(:disabled) {
+  opacity: 1;
+}
+
+.discord-mention__remove svg {
+  width: 12px;
+  height: 12px;
+}
+
+.discord-error {
+  max-width: 260px;
+  white-space: normal;
+  color: var(--danger, #dc2626);
+}
+
+.discord-code {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.discord-code code {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--surface-2, rgba(127, 127, 127, 0.12));
+  word-break: break-all;
+}
+
+.discord-code__value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+}

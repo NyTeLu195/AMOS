@@ -22,5 +22,6 @@
     <ProjectReference Include="..\Amos.Modules.Discipline\Amos.Modules.Discipline.csproj" />
     <ProjectReference Include="..\Amos.Modules.Competition\Amos.Modules.Competition.csproj" />
     <ProjectReference Include="..\Amos.Modules.Sync\Amos.Modules.Sync.csproj" />
+    <ProjectReference Include="..\Amos.Modules.Discord\Amos.Modules.Discord.csproj" />
   </ItemGroup>
 </Project>

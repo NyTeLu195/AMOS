@@ -106,6 +106,8 @@ export const id: NotificationsMessages = {
         substitutedReferee: 'Game {{gameNumber}}: pergantian pemain {{teamName}} oleh penyesuaian wasit · {{details}}.',
         item: '{{position}}: {{playerIn}} IN · {{playerOut}} OUT',
         adjusted: 'Pertandingan {{matchCode}}: wasit mengubah lineup Game 1 yang Anda ajukan · {{details}}.',
+        reminder: 'Pertandingan {{matchCode}}{{vsOpponent}}: lineup Game 1 belum dikirim. Tenggat: {{deadline}}.',
+        vsOpponent: ' (vs {{opponent}})',
       },
       confirmation: {
         teamConfirmed: 'Game {{gameNumber}}: sebuah tim telah mengonfirmasi susunan pemain dan sisi.',
@@ -146,6 +148,8 @@ export const id: NotificationsMessages = {
         rejected: 'Pertandingan {{matchCode}}: barang "{{item}}" ditolak. Alasan: {{reason}}',
         unapproved: 'Pertandingan {{matchCode}}: persetujuan barang "{{item}}" dibatalkan. Alasan: {{reason}}',
         approvedAll: 'Pertandingan {{matchCode}}: {{count}} barang disetujui.',
+        reminder: 'Pertandingan {{matchCode}}{{vsOpponent}}: pendaftaran barang segera ditutup ({{deadline}}). {{drafts}} draf belum dikirim dan {{rejected}} barang ditolak belum dikirim ulang.',
+        reminderNone: 'Pertandingan {{matchCode}}{{vsOpponent}}: pendaftaran barang segera ditutup ({{deadline}}). Belum ada barang terdaftar – abaikan jika tidak membawa barang.',
       },
     },
     enums: {
