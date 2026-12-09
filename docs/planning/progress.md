@@ -1,5 +1,17 @@
 # PROGRESS
 
+## 2026-12-09 – Key quyền riêng cho từng màn hình
+
+- Màn hình trước đây mượn quyền của màn khác nay có key riêng (hiện trong Vai trò & quyền):
+  **Khu thi đấu** `Venues.View` / `Venues.Manage` (trước là Tournaments.Manage), **Discord** `Discord.View` /
+  `Discord.Manage` (trước là Tournaments.Manage), **Duyệt vật dụng** xem bằng `Items.View` (trước là Matches.Operate),
+  **Biên bản trận** `Matches.ViewReport` (trước là Matches.Operate). `Items.Review` chuyển vào nhóm Trận đấu.
+- Migration `ScreenPermissionKeys` cấp key mới cho mọi vai trò đang có key cũ, nên không ai mất màn hình; Admin bỏ bớt theo
+  vai trò nếu cần. Trang Discord ẩn các thao tác khi chỉ có Discord.View; nút Biên bản trận trên bàn trọng tài theo
+  Matches.ViewReport.
+- Nhắc hạn nộp cấu hình được ở Mặc định hệ thống / Mùa giải / Giai đoạn / Trận (mục **Nhắc hạn nộp**): bật riêng nhắc đội
+  hình, nhắc vật dụng, tối đa 6 mốc 5 phút – 30 ngày; mặc định cả hai, 1 ngày và 1 giờ.
+
 ## 2026-12-08 – Bot Discord nhắc nhở và thông báo cho đội (ADR-056)
 
 - Module mới `Amos.Modules.Discord` (Discord.Net): bot chạy khi đặt `DISCORD_BOT_TOKEN`, slash command `/amos connect`
@@ -10,7 +22,7 @@
   `DISCORD_PUBLIC_BASE_URL`. Thử lại tối đa 5 lần; mất quyền / kênh bị xóa → trạng thái Lỗi.
 - Nhắc hạn (module Trận, mỗi phút; không chạy trên Local Server): 24 giờ và 1 giờ trước hạn (hoặc giờ bắt đầu nếu không có
   hạn), cho đội chưa nộp đội hình và đội chưa có vật dụng / còn nháp / còn bị từ chối chưa gửi lại; cũng hiện trên chuông web.
-- Trang **Discord** (Tournaments.Manage): trạng thái bot, link mời, mỗi đội của giải: server, kênh, ngôn ngữ, tag, trạng thái,
+- Trang **Discord** (nay Discord.View / Discord.Manage): trạng thái bot, link mời, mỗi đội của giải: server, kênh, ngôn ngữ, tag, trạng thái,
   lần gửi cuối; Tạo mã / Gửi thử / Bỏ tag / Ngắt kết nối. Migration `DiscordBotAndReminders`.
 
 ## 2026-12-07 – Cổng đội trên web: đội hình ván 1, đăng ký vật dụng, khu thi đấu (ADR-055)

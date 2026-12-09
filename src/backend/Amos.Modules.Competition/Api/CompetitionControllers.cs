@@ -157,6 +157,6 @@ public sealed class BracketController(BracketService brackets) : AmosControllerB
 public sealed class MatchReportController(MatchReportService reports) : AmosControllerBase
 {
     [HttpGet]
-    [RequirePermission(Permissions.MatchesOperate)]
+    [RequirePermission(Permissions.MatchesViewReport)]
     public Task<MatchReportDto> Get(Guid matchId, CancellationToken ct) => reports.GetAsync(matchId, ct);
 }

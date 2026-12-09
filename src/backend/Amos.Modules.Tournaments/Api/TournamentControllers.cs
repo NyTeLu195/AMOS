@@ -185,23 +185,23 @@ public sealed class VenuesController(VenueService venues) : AmosControllerBase
     public Task<IReadOnlyList<VenueDto>> List([FromQuery] bool includeInactive, CancellationToken ct) => venues.ListAsync(includeInactive, ct);
 
     [HttpPost]
-    [RequirePermission(Permissions.TournamentsManage)]
+    [RequirePermission(Permissions.VenuesManage)]
     public Task<VenueDto> Create([FromBody] VenueRequest r, CancellationToken ct) => venues.CreateAsync(r, ct);
 
     [HttpPut("{id:guid}")]
-    [RequirePermission(Permissions.TournamentsManage)]
+    [RequirePermission(Permissions.VenuesManage)]
     public Task<VenueDto> Update(Guid id, [FromBody] VenueRequest r, CancellationToken ct) => venues.UpdateAsync(id, r, ct);
 
     [HttpPost("{id:guid}/areas")]
-    [RequirePermission(Permissions.TournamentsManage)]
+    [RequirePermission(Permissions.VenuesManage)]
     public Task<VenueAreaDto> CreateArea(Guid id, [FromBody] VenueAreaRequest r, CancellationToken ct) => venues.CreateAreaAsync(id, r, ct);
 
     [HttpPut("areas/{areaId:guid}")]
-    [RequirePermission(Permissions.TournamentsManage)]
+    [RequirePermission(Permissions.VenuesManage)]
     public Task<VenueAreaDto> UpdateArea(Guid areaId, [FromBody] VenueAreaRequest r, CancellationToken ct) => venues.UpdateAreaAsync(areaId, r, ct);
 
     [HttpPut("{id:guid}/areas/order")]
-    [RequirePermission(Permissions.TournamentsManage)]
+    [RequirePermission(Permissions.VenuesManage)]
     public async Task<IActionResult> ReorderAreas(Guid id, [FromBody] AreaOrderRequest r, CancellationToken ct)
     {
         await venues.ReorderAreasAsync(id, r, ct);

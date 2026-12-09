@@ -27,6 +27,14 @@ public static class Permissions
     public const string RostersManage = "Rosters.Manage";
     public const string TransfersManage = "Transfers.Manage";
     public const string RefereesAssign = "Referees.Assign";
+    /// <summary>Open the Venues screen (venues and their areas, read only).</summary>
+    public const string VenuesView = "Venues.View";
+    /// <summary>Create and edit venues and their areas (ADR-055).</summary>
+    public const string VenuesManage = "Venues.Manage";
+    /// <summary>Open the Discord screen: bot state, team channels and their delivery state (ADR-056).</summary>
+    public const string DiscordView = "Discord.View";
+    /// <summary>Link codes, test messages, removing tags and disconnecting team channels (ADR-056).</summary>
+    public const string DiscordManage = "Discord.Manage";
 
     // Heroes
     public const string HeroesView = "Heroes.View";
@@ -52,6 +60,10 @@ public static class Permissions
     public const string TeamParticipate = "Team.Participate";
     /// <summary>Approve / reject the items teams register to bring into the venue areas (ADR-055).</summary>
     public const string ItemsReview = "Items.Review";
+    /// <summary>Open the Item review screen read only (the teams' item requests per match, ADR-055).</summary>
+    public const string ItemsView = "Items.View";
+    /// <summary>Open and print the Match Report / Replacement Report of a match (ADR-048).</summary>
+    public const string MatchesViewReport = "Matches.ViewReport";
     /// <summary>Test support: return a match to Scheduled (only when Matches:ResetEnabled is true).</summary>
     public const string MatchesReset = "Matches.Reset";
 
@@ -92,6 +104,7 @@ public static class Permissions
         TournamentsView, HeroesView, MatchesViewSchedule, MatchesOperate, MatchesForceStart, MatchesControlTimer,
         MatchesOverride, MatchesRemake, MatchesViewLive, MatchesViewHistory, IncidentsManage, ViolationsRecord,
         PenaltiesWarn, PenaltiesRequest, ChangeRequestsCreate, StandingsView, NotificationsMonitor, DevicesView,
+        ItemsView, MatchesViewReport,
     ];
 
     private static readonly string[] RefereeLeadExtra =
@@ -101,7 +114,7 @@ public static class Permissions
         ChangeRequestsReview, StandingsConfigureRankingPoints, StandingsConfigureTieBreaker, StandingsManualRank,
         StandingsAdjustPoints, StandingsPublish, StandingsRestoreAutomaticRank, StandingsManageQualification,
         CompetitionManage, DevicesManage, SessionsView, SessionsForceLogout, AuditView, MatchesReset, MatchesOverrideWithoutAcceptance,
-        ItemsReview,
+        ItemsReview, VenuesView, VenuesManage, DiscordView, DiscordManage,
     ];
 
     private static readonly string[] AdminExtra =

@@ -54,11 +54,11 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'teamWorkspace', path: '/team', icon: 'flag', section: 'workspace', requirement: { anyOf: [P.TeamParticipate] } },
   { key: 'obsWorkspace', path: '/obs', icon: 'broadcast', section: 'workspace', requirement: { anyOf: [P.MatchesViewLive] } },
   { key: 'schedule', path: '/schedule', icon: 'calendar', section: 'workspace', requirement: { anyOf: [P.MatchesViewSchedule] } },
-  { key: 'itemReview', path: '/item-review', icon: 'package', section: 'workspace', requirement: { anyOf: [P.ItemsReview, P.MatchesOperate] } },
+  { key: 'itemReview', path: '/item-review', icon: 'package', section: 'workspace', requirement: { anyOf: [P.ItemsView, P.ItemsReview] } },
 
   { key: 'tournaments', path: '/tournaments', icon: 'trophy', section: 'competition', requirement: { anyOf: [P.TournamentsView, P.TournamentsManage] } },
-  { key: 'venues', path: '/venues', icon: 'pin', section: 'competition', requirement: { anyOf: [P.TournamentsManage] } },
-  { key: 'discord', path: '/discord', icon: 'bell', section: 'competition', requirement: { anyOf: [P.TournamentsManage] } },
+  { key: 'venues', path: '/venues', icon: 'pin', section: 'competition', requirement: { anyOf: [P.VenuesView, P.VenuesManage] } },
+  { key: 'discord', path: '/discord', icon: 'bell', section: 'competition', requirement: { anyOf: [P.DiscordView, P.DiscordManage] } },
   { key: 'overview', path: '/overview', icon: 'bracket', section: 'competition', requirement: { anyOf: [P.StandingsView] } },
   {
     key: 'teams',

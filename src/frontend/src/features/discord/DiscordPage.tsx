@@ -16,9 +16,11 @@ import {
   useToast,
   type Column,
 } from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { TeamLogo } from '@/features/matches';
 import { useTournaments } from '@/features/tournaments/api';
 import { useErrorText, useFormat } from '@/i18n/helpers';
+import { Permissions } from '@/lib/auth/permissions';
 import { useRealtimeEvent } from '@/lib/realtime/RealtimeProvider';
 import { DISCORD_CHANGED, discordApi, useDiscordStatus, useDiscordTeams, type DiscordCode, type DiscordTeamLink } from './api';
 import './discord.css';
@@ -28,7 +30,7 @@ const TOURNAMENT_KEY = 'amos.discord.tournament';
 /**
  * Discord bot (ADR-056): bot state and invite link, then the teams of a tournament with their channel. A link code
  * lets the team connect its channel with /amos connect; the page shows server, channel, language, tagged people / roles
- * and the delivery state. Route guarded by Tournaments.Manage.
+ * and the delivery state. Route guarded by Discord.View / Discord.Manage; every change needs Discord.Manage.
  */
 export default function DiscordPage() {
   const { t } = useTranslation();
@@ -36,6 +38,7 @@ export default function DiscordPage() {
   const toast = useToast();
   const errorText = useErrorText();
   const queryClient = useQueryClient();
+  const canManage = useAuth().hasPermission(Permissions.DiscordManage);
   const status = useDiscordStatus();
   const tournaments = useTournaments();
   const [tournamentId, setTournamentId] = useState<string>(() => localStorage.getItem(TOURNAMENT_KEY) ?? '');
@@ -74,7 +77,7 @@ export default function DiscordPage() {
     run(`code:${team.teamId}`, async () => setCode({ team, code: await discordApi.createCode(tournamentId, team.teamId) }));
 
   const s = status.data;
-  const columns: Column<DiscordTeamLink>[] = [
+  const allColumns: Column<DiscordTeamLink>[] = [
     {
       key: 'team',
       header: t('discord.columns.team'),
@@ -125,18 +128,20 @@ export default function DiscordPage() {
               <span key={m.id} className={`discord-mention discord-mention--${m.kind}`}>
                 {m.kind === 'role' ? '@' : ''}
                 {m.name}
-                <button
-                  type="button"
-                  className="discord-mention__remove"
-                  aria-label={t('discord.removeMention', { name: m.name })}
-                  title={t('discord.removeMention', { name: m.name })}
-                  disabled={busy !== null}
-                  onClick={() =>
-                    void run(`mention:${m.id}`, () => discordApi.removeMention(r.linkId!, m.id), t('discord.done.mentionRemoved', { name: m.name }))
-                  }
-                >
-                  <Icon name="x" />
-                </button>
+                {canManage && (
+                  <button
+                    type="button"
+                    className="discord-mention__remove"
+                    aria-label={t('discord.removeMention', { name: m.name })}
+                    title={t('discord.removeMention', { name: m.name })}
+                    disabled={busy !== null}
+                    onClick={() =>
+                      void run(`mention:${m.id}`, () => discordApi.removeMention(r.linkId!, m.id), t('discord.done.mentionRemoved', { name: m.name }))
+                    }
+                  >
+                    <Icon name="x" />
+                  </button>
+                )}
               </span>
             ))}
           </span>
@@ -200,6 +205,8 @@ export default function DiscordPage() {
       ),
     },
   ];
+
+  const columns = canManage ? allColumns : allColumns.filter((c) => c.key !== 'actions');
 
   const command = code ? `/amos connect code:${code.code.code} language:` : '';
 

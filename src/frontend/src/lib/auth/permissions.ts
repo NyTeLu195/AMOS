@@ -21,6 +21,14 @@ export const Permissions = {
   RostersManage: 'Rosters.Manage',
   TransfersManage: 'Transfers.Manage',
   RefereesAssign: 'Referees.Assign',
+  /** Venues screen, read only. */
+  VenuesView: 'Venues.View',
+  /** Create / edit venues and areas. */
+  VenuesManage: 'Venues.Manage',
+  /** Discord screen: bot state, team channels (ADR-056). */
+  DiscordView: 'Discord.View',
+  /** Link codes, test messages, tags, disconnect (ADR-056). */
+  DiscordManage: 'Discord.Manage',
 
   HeroesView: 'Heroes.View',
   HeroesManage: 'Heroes.Manage',
@@ -45,6 +53,10 @@ export const Permissions = {
   MatchesReset: 'Matches.Reset',
   /** Approve / reject the teams' item requests (ADR-055). */
   ItemsReview: 'Items.Review',
+  /** Item review screen, read only (ADR-055). */
+  ItemsView: 'Items.View',
+  /** Open / print the Match Report (ADR-048). */
+  MatchesViewReport: 'Matches.ViewReport',
   TeamParticipate: 'Team.Participate',
 
   IncidentsManage: 'Incidents.Manage',
@@ -109,10 +121,13 @@ const PREFIX_GROUPS: Record<string, PermissionGroup> = {
   Rosters: 'tournament',
   Transfers: 'tournament',
   Referees: 'tournament',
+  Venues: 'tournament',
+  Discord: 'tournament',
   Heroes: 'heroes',
   HeroSync: 'heroes',
   Matches: 'matches',
   Team: 'matches',
+  Items: 'matches',
   Incidents: 'discipline',
   Violations: 'discipline',
   Penalties: 'discipline',

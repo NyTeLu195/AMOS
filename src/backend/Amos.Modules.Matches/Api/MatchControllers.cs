@@ -408,7 +408,7 @@ public sealed class ItemImagesController(TeamPortalService portal) : AmosControl
     }
 }
 
-/// <summary>Item review by the Referee Lead; read access for referees (ADR-055).</summary>
+/// <summary>Item review by the Referee Lead (Items.Review); read access with Items.View (ADR-055).</summary>
 [Route("api/item-review")]
 public sealed class ItemReviewController(ItemReviewService review) : AmosControllerBase
 {

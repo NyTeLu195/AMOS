@@ -454,6 +454,7 @@ interface StageProps {
 /** The main area for the current lifecycle stage (§19). */
 function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, heroesLoading, connections, onDialog, onStart, starting, onNextGame, nextPending, onEndMatch, canSign, onReadyToStart, readying, onConfirmSelection, confirming }: StageProps) {
   const { t } = useTranslation();
+  const { hasPermission } = useAuth();
   const fmt = useFormat();
   const labels = useMatchLabels();
   const m = snapshot.match;
@@ -630,11 +631,13 @@ function Stage({ snapshot, game, gates, receivedAt, names, catalog, heroes, hero
         <div className="stack">
           <Alert tone="info">{t('referee.stage.completed', { winner: teamName(m, m.winnerTeamId), a: m.teamAScore, b: m.teamBScore })}</Alert>
           {/* Printable reports (ADR-048): Match Report of both teams + Replacement Report of teams that substituted. */}
-          <Card title={t('matchReport.open')} subtitle={t('matchReport.openHint')}>
-            <Button variant="primary" icon="file" onClick={() => window.open(`/match-report/${encodeURIComponent(m.id)}`, '_blank', 'noopener')}>
-              {t('matchReport.open')}
-            </Button>
-          </Card>
+          {hasPermission(Permissions.MatchesViewReport) && (
+            <Card title={t('matchReport.open')} subtitle={t('matchReport.openHint')}>
+              <Button variant="primary" icon="file" onClick={() => window.open(`/match-report/${encodeURIComponent(m.id)}`, '_blank', 'noopener')}>
+                {t('matchReport.open')}
+              </Button>
+            </Card>
+          )}
         </div>
       );
     default:

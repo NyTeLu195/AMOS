@@ -74,7 +74,7 @@ export const router = createBrowserRouter([
       {
         path: '/match-report/:matchId',
         element: (
-          <RequirePermission requirement={{ anyOf: [Permissions.MatchesOperate] }}>
+          <RequirePermission requirement={{ anyOf: [Permissions.MatchesViewReport] }}>
             <Lazy>
               <MatchReportPage />
             </Lazy>

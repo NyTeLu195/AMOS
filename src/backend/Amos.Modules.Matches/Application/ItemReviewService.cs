@@ -153,7 +153,7 @@ public sealed class ItemReviewService(
 
     private void EnsureCanView()
     {
-        if (!currentUser.HasPermission(Permissions.ItemsReview) && !currentUser.HasPermission(Permissions.MatchesOperate)) throw new ForbiddenException();
+        if (!currentUser.HasPermission(Permissions.ItemsReview) && !currentUser.HasPermission(Permissions.ItemsView)) throw new ForbiddenException();
     }
 
     private async Task EnsureTournamentAsync(Match match, CancellationToken ct)

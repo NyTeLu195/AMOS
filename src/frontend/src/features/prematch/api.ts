@@ -42,7 +42,7 @@ export const teamPortalApi = {
   uploadImage: (file: File | Blob) => api.upload<{ path: string }>('/api/team-portal/item-images', file),
 };
 
-/** Staff side: /api/item-review (review needs Items.Review; viewing Items.Review or Matches.Operate). */
+/** Staff side: /api/item-review (review needs Items.Review; viewing Items.View or Items.Review). */
 export const itemReviewApi = {
   matches: (includeAll: boolean) => api.get<ReviewMatch[]>('/api/item-review/matches', { includeAll }),
   matchItems: (id: Guid) => api.get<MatchItems>(`/api/item-review/matches/${enc(id)}`),

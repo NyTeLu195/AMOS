@@ -225,7 +225,8 @@ public sealed class VenueService(AmosDbContext db, IAuditLogger audit, ICurrentU
     private void EnsureCanView()
     {
         if (!currentUser.HasPermission(Permissions.TournamentsView) && !currentUser.HasPermission(Permissions.TournamentsManage)
-            && !currentUser.HasPermission(Permissions.MatchesViewSchedule))
+            && !currentUser.HasPermission(Permissions.MatchesViewSchedule) && !currentUser.HasPermission(Permissions.VenuesView)
+            && !currentUser.HasPermission(Permissions.VenuesManage))
             throw new ForbiddenException();
     }
 

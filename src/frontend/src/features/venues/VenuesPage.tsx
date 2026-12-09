@@ -11,13 +11,13 @@ import { VenueFormModal } from './VenueFormModal';
 
 /**
  * Venue catalog (ADR-055): venues (khu thi đấu) and their areas (khu vực). One level only; seasons, stages, rounds and
- * matches pick a venue from here. Route guarded by Tournaments.Manage.
+ * matches pick a venue from here. Route guarded by Venues.View / Venues.Manage; editing needs Venues.Manage.
  */
 export default function VenuesPage() {
   const { t } = useTranslation();
   const toast = useToast();
   const { hasPermission } = useAuth();
-  const canManage = hasPermission(Permissions.TournamentsManage);
+  const canManage = hasPermission(Permissions.VenuesManage);
   const [includeInactive, setIncludeInactive] = useState(false);
   const query = useVenues(includeInactive);
 
