@@ -100,6 +100,7 @@ export const vi: NotificationsMessages = {
         chosen: 'Ván {{gameNumber}}: {{teamName}} chọn bên {{side}}.',
         changed: 'Ván {{gameNumber}}: {{teamName}} chọn bên {{side}}.',
         refereeChanged: 'Ván {{gameNumber}}: trọng tài điều chỉnh – {{blueTeamName}} ở bên {{side}}.',
+        refereeAssisted: 'Ván {{gameNumber}}: trọng tài chọn giúp – {{teamName}} chọn bên {{side}}.',
       },
       lineup: {
         substituted: 'Ván {{gameNumber}}: {{teamName}} thay người · {{details}}.',

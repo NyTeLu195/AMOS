@@ -100,6 +100,7 @@ export const id: NotificationsMessages = {
         chosen: 'Game {{gameNumber}}: {{teamName}} memilih {{side}}.',
         changed: 'Game {{gameNumber}}: {{teamName}} memilih {{side}}.',
         refereeChanged: 'Game {{gameNumber}}: penyesuaian wasit – {{blueTeamName}} di {{side}}.',
+        refereeAssisted: 'Game {{gameNumber}}: dipilih oleh wasit – {{teamName}} memilih {{side}}.',
       },
       lineup: {
         substituted: 'Game {{gameNumber}}: pergantian pemain {{teamName}} · {{details}}.',

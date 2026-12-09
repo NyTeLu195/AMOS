@@ -100,6 +100,7 @@ export const zhHans: NotificationsMessages = {
         chosen: '第 {{gameNumber}} 局：{{teamName}} 选择{{side}}方。',
         changed: '第 {{gameNumber}} 局：{{teamName}} 选择{{side}}方。',
         refereeChanged: '第 {{gameNumber}} 局：裁判调整 – {{blueTeamName}} 为{{side}}方。',
+        refereeAssisted: '第 {{gameNumber}} 局：裁判代为选择 – {{teamName}} 选择{{side}}方。',
       },
       lineup: {
         substituted: '第 {{gameNumber}} 局：{{teamName}} 换人 · {{details}}。',

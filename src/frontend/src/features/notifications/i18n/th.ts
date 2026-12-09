@@ -100,6 +100,7 @@ export const th: NotificationsMessages = {
         chosen: 'เกมที่ {{gameNumber}}: {{teamName}} เลือกฝั่ง{{side}}',
         changed: 'เกมที่ {{gameNumber}}: {{teamName}} เลือกฝั่ง{{side}}',
         refereeChanged: 'เกมที่ {{gameNumber}}: กรรมการปรับ – {{blueTeamName}} อยู่ฝั่ง{{side}}',
+        refereeAssisted: 'เกมที่ {{gameNumber}}: กรรมการเลือกแทน – {{teamName}} เลือกฝั่ง{{side}}',
       },
       lineup: {
         substituted: 'เกมที่ {{gameNumber}}: {{teamName}} เปลี่ยนตัว · {{details}}',

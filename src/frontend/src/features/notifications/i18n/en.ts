@@ -102,6 +102,7 @@ export const en = {
         chosen: 'Game {{gameNumber}}: {{teamName}} chose {{side}}.',
         changed: 'Game {{gameNumber}}: {{teamName}} chose {{side}}.',
         refereeChanged: 'Game {{gameNumber}}: referee adjustment – {{blueTeamName}} on {{side}}.',
+        refereeAssisted: 'Game {{gameNumber}}: chosen by the referee – {{teamName}} takes {{side}}.',
       },
       lineup: {
         substituted: 'Game {{gameNumber}}: {{teamName}} substitution · {{details}}.',

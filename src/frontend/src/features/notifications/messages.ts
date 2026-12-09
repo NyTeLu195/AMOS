@@ -52,6 +52,10 @@ function variant(relative: string, params: NotificationParams): string {
   if (relative === 'match.started' && typeof params.blueTeamName === 'string') return 'match.startedSides';
   if (relative === 'match.completed' && typeof params.teamAName === 'string') return 'match.completedTeams';
   if (relative === 'lineup.substituted' && params.byReferee === true) return 'lineup.substitutedReferee';
+  // The referee chose on a team's behalf (assisted confirmation): name that team and the side it took. Without a
+  // chooser (override) the text names the team now on Blue.
+  if (relative === 'sides.refereeChanged' && typeof params.teamName === 'string' && params.teamName && typeof params.side === 'string')
+    return 'sides.refereeAssisted';
   // Item deadline reminder (ADR-056): a team with nothing registered gets its own text.
   if (relative === 'items.reminder' && params.total === 0) return 'items.reminderNone';
   return relative;
