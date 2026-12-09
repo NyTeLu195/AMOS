@@ -90,6 +90,7 @@ public static class StatisticFields
 /// <param name="LineupDeadline">Teams submit their Game 1 lineup before the match (null = disabled, ADR-055).</param>
 /// <param name="ItemDeadline">Teams register the items they bring into the venue areas (null = disabled, ADR-055).</param>
 /// <param name="EventTimeZone">Time zone of fixed-time deadlines (null = Asia/Ho_Chi_Minh).</param>
+/// <param name="Reminders">Deadline reminders of the lineup / item submissions (null = <see cref="SubmissionReminders.Default"/>, ADR-056).</param>
 /// <param name="CampSignatureRequired">
 /// Both teams must sign the camp (side) selection of every game before it can go on: Game 1 on the referee desk after
 /// Prepare, Game 2+ in the team confirmation (ADR-049, default false). Signatures always show on the Match Report.
@@ -115,10 +116,12 @@ public sealed record MatchSettings(
     bool TeamWebMatchAccess = true,
     SubmissionDeadline? LineupDeadline = null,
     SubmissionDeadline? ItemDeadline = null,
-    string? EventTimeZone = null)
+    string? EventTimeZone = null,
+    SubmissionReminders? Reminders = null)
 {
     [JsonIgnore] public SubmissionDeadline LineupDeadlineRule => LineupDeadline ?? SubmissionDeadline.Off;
     [JsonIgnore] public SubmissionDeadline ItemDeadlineRule => ItemDeadline ?? SubmissionDeadline.Off;
+    [JsonIgnore] public SubmissionReminders RemindersRule => Reminders ?? SubmissionReminders.Default;
     [JsonIgnore] public TimeZoneInfo EventZone => Settings.EventTimeZone.Resolve(EventTimeZone);
 
     public bool UnlimitedSubstitutions => MaxSubstitutionsPerGame is null && MaxSubstitutionsPerMatch is null;
@@ -163,7 +166,8 @@ public sealed record MatchSettings(
         TeamWebMatchAccess: true,
         LineupDeadline: SubmissionDeadline.Off,
         ItemDeadline: SubmissionDeadline.Off,
-        EventTimeZone: Settings.EventTimeZone.Default);
+        EventTimeZone: Settings.EventTimeZone.Default,
+        Reminders: SubmissionReminders.Default);
 
 
     public void Validate()
@@ -184,6 +188,7 @@ public sealed record MatchSettings(
         if (LineupDeadline?.Problem() is { } lp) Fail("lineupDeadline." + lp);
         if (ItemDeadline?.Problem() is { } ip) Fail("itemDeadline." + ip);
         if (EventTimeZone is not null && !Settings.EventTimeZone.TryResolve(EventTimeZone, out _)) Fail("eventTimeZone");
+        if (Reminders?.Problem() is { } rp) Fail("reminders." + rp);
     }
 
     private static void ValidateSequence(IReadOnlyList<DraftStep> steps, string field)
@@ -208,6 +213,7 @@ public sealed record SettingsOverride
     public SubmissionDeadline? LineupDeadline { get; init; }
     public SubmissionDeadline? ItemDeadline { get; init; }
     public string? EventTimeZone { get; init; }
+    public SubmissionReminders? Reminders { get; init; }
     public bool? GlobalBanPickEnabled { get; init; }
     public DraftValidationMode? DraftValidationMode { get; init; }
     public IReadOnlyList<DraftStep>? DraftSequence { get; init; }
@@ -244,6 +250,7 @@ public sealed record SettingsOverride
             LineupDeadline = LineupDeadline ?? b.LineupDeadline,
             ItemDeadline = ItemDeadline ?? b.ItemDeadline,
             EventTimeZone = EventTimeZone ?? b.EventTimeZone,
+            Reminders = Reminders ?? b.Reminders,
             GlobalBanPickEnabled = GlobalBanPickEnabled ?? b.GlobalBanPickEnabled,
             DraftValidationMode = DraftValidationMode ?? b.DraftValidationMode,
             DraftSequence = DraftSequence ?? b.DraftSequence,

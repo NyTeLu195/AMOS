@@ -21,8 +21,9 @@ import {
   type HeroOption,
 } from './editors';
 import { DeadlineEditor, deadlineSummary } from './deadlineEditor';
+import { RemindersEditor, remindersSummary } from './remindersEditor';
 import { applyOverride, isOverridden, validateSettings, type SettingField, type SettingsErrors } from './model';
-import { DEADLINE_OFF, DEFAULT_EVENT_TIME_ZONE, DRAFT_VALIDATION_MODES, TECHNICAL_DEFAULT, type DraftValidationMode, type MatchSettings, type SettingsOverride } from './types';
+import { DEADLINE_OFF, DEFAULT_EVENT_TIME_ZONE, DRAFT_VALIDATION_MODES, REMINDERS_DEFAULT, TECHNICAL_DEFAULT, type DraftValidationMode, type MatchSettings, type SettingsOverride } from './types';
 
 export interface MatchSettingsEditorProps {
   /**
@@ -94,6 +95,8 @@ export function MatchSettingsEditor({ value, effective, onChange, readOnly, mode
       next.teamWebMatchAccess = base.teamWebMatchAccess ?? true;
     } else if (f === 'lineupDeadline' || f === 'itemDeadline') {
       next[f] = structuredClone(base[f] ?? DEADLINE_OFF);
+    } else if (f === 'reminders') {
+      next.reminders = structuredClone(base.reminders ?? REMINDERS_DEFAULT);
     } else if (f === 'eventTimeZone') {
       next.eventTimeZone = base.eventTimeZone ?? DEFAULT_EVENT_TIME_ZONE;
     } else if (f === 'disabledHeroIds') {
@@ -414,6 +417,7 @@ export function MatchSettingsEditor({ value, effective, onChange, readOnly, mode
             onChange={(e) => patch({ eventTimeZone: e.target.value })}
           />,
         )}
+        {row('reminders', remindersSummary(t, base.reminders), <RemindersEditor value={merged.reminders} disabled={disabled} onChange={(v) => patch({ reminders: v })} />)}
       </section>
     </div>
   );
@@ -465,6 +469,7 @@ export function MatchSettingsSummary({ settings, heroNames }: { settings: MatchS
     ['lineupDeadline', deadlineSummary(t, settings.lineupDeadline)],
     ['itemDeadline', deadlineSummary(t, settings.itemDeadline)],
     ['eventTimeZone', settings.eventTimeZone ?? DEFAULT_EVENT_TIME_ZONE],
+    ['reminders', remindersSummary(t, settings.reminders)],
   ];
   return (
     <dl className="kv ms-summary">

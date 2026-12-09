@@ -222,6 +222,22 @@
   font-size: var(--fs-sm);
 }
 
+.ms-reminder-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 320px;
+}
+
+.ms-reminder-row > .field:first-child {
+  width: 90px;
+  flex: none;
+}
+
+.ms-reminder-row > .field:nth-child(2) {
+  flex: 1;
+}
+
 .ms-input-xs {
   width: 80px;
 }

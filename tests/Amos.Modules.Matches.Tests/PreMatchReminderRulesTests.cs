@@ -1,4 +1,6 @@
+using Amos.BuildingBlocks.Errors;
 using Amos.Modules.Matches.Domain;
+using Amos.Modules.Tournaments.Settings;
 
 namespace Amos.Modules.Matches.Tests;
 
@@ -43,4 +45,42 @@ public class PreMatchReminderRulesTests
         Assert.Equal(Deadline, d);
         Assert.Equal(DateTimeKind.Utc, d.Kind);
     }
+
+    [Fact]
+    public void Reminder_settings_default_to_a_day_and_an_hour_before()
+    {
+        var rule = (MatchSettings.TechnicalDefault with { Reminders = null }).RemindersRule;
+        Assert.True(rule.Lineup);
+        Assert.True(rule.Items);
+        Assert.Equal([1440, 60], rule.MinutesBefore);
+    }
+
+    [Fact]
+    public void Reminder_settings_are_inherited_unless_overridden()
+    {
+        var season = new SettingsOverride { Reminders = new SubmissionReminders(true, false, [180]) }.ApplyTo(MatchSettings.TechnicalDefault);
+        Assert.Equal(new[] { 180 }, season.RemindersRule.MinutesBefore);
+        Assert.False(season.RemindersRule.Items);
+        var stage = new SettingsOverride { BestOf = 5 }.ApplyTo(season);
+        Assert.Same(season.Reminders, stage.Reminders);
+    }
+
+    [Theory]
+    [InlineData(new[] { 1440, 60 }, true)]
+    [InlineData(new[] { 5 }, true)]
+    [InlineData(new[] { 4 }, false)]                         // under 5 minutes
+    [InlineData(new[] { 60, 60 }, false)]                    // duplicate
+    [InlineData(new[] { 43201 }, false)]                     // over 30 days
+    [InlineData(new[] { 10, 20, 30, 40, 50, 60, 70 }, false)] // more than 6
+    [InlineData(new int[0], false)]                          // reminders on without a time
+    public void Reminder_times_are_validated(int[] minutes, bool valid)
+    {
+        var settings = MatchSettings.TechnicalDefault with { Reminders = new SubmissionReminders(true, true, minutes) };
+        if (valid) settings.Validate();
+        else Assert.Throws<ValidationException>(settings.Validate);
+    }
+
+    [Fact]
+    public void No_reminder_times_are_fine_when_both_kinds_are_off() =>
+        (MatchSettings.TechnicalDefault with { Reminders = new SubmissionReminders(false, false, []) }).Validate();
 }

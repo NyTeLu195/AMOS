@@ -11,6 +11,19 @@ export type { SubmissionDeadline } from '@/features/prematch/types';
 export const DEFAULT_EVENT_TIME_ZONE = 'Asia/Ho_Chi_Minh';
 export const DEADLINE_OFF: SubmissionDeadline = { mode: 'Disabled', time: null, daysBefore: 0, minutesBefore: 0 };
 
+/** Deadline reminders of the lineup / item submissions (ADR-056): sent minutesBefore the deadline (or the start). */
+export interface SubmissionReminders {
+  lineup: boolean;
+  items: boolean;
+  minutesBefore: number[];
+}
+
+/** SubmissionReminders.Default: both kinds, a day and an hour before. */
+export const REMINDERS_DEFAULT: SubmissionReminders = { lineup: true, items: true, minutesBefore: [1440, 60] };
+export const REMINDERS_MAX_COUNT = 6;
+export const REMINDERS_MIN_MINUTES = 5;
+export const REMINDERS_MAX_MINUTES = 30 * 24 * 60;
+
 export const DRAFT_SIDES = ['Blue', 'Red'] as const;
 export type DraftSide = (typeof DRAFT_SIDES)[number];
 
@@ -123,6 +136,8 @@ export interface MatchSettings {
   itemDeadline?: SubmissionDeadline | null;
   /** Time zone of fixed-time deadlines; null = Asia/Ho_Chi_Minh. */
   eventTimeZone?: string | null;
+  /** Deadline reminders (ADR-056). Absent / null = a day and an hour before, both kinds. */
+  reminders?: SubmissionReminders | null;
   /** Computed by the server (read-only). */
   unlimitedSubstitutions?: boolean;
   winsRequired?: number;
@@ -155,6 +170,7 @@ export interface SettingsOverride {
   lineupDeadline?: SubmissionDeadline | null;
   itemDeadline?: SubmissionDeadline | null;
   eventTimeZone?: string | null;
+  reminders?: SubmissionReminders | null;
 }
 
 const B = 'Blue' as const;
@@ -206,4 +222,5 @@ export const TECHNICAL_DEFAULT: MatchSettings = {
   lineupDeadline: DEADLINE_OFF,
   itemDeadline: DEADLINE_OFF,
   eventTimeZone: DEFAULT_EVENT_TIME_ZONE,
+  reminders: REMINDERS_DEFAULT,
 };

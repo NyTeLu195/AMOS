@@ -1,4 +1,16 @@
-import { DEADLINE_OFF, DEFAULT_EVENT_TIME_ZONE, type DraftStep, type MatchSettings, type SettingsOverride, type SubmissionDeadline } from './types';
+import {
+  DEADLINE_OFF,
+  DEFAULT_EVENT_TIME_ZONE,
+  REMINDERS_DEFAULT,
+  REMINDERS_MAX_COUNT,
+  REMINDERS_MAX_MINUTES,
+  REMINDERS_MIN_MINUTES,
+  type DraftStep,
+  type MatchSettings,
+  type SettingsOverride,
+  type SubmissionDeadline,
+  type SubmissionReminders,
+} from './types';
 
 /** Editor field ids (one row each in {@link MatchSettingsEditor}). */
 export const SETTING_FIELDS = [
@@ -22,6 +34,7 @@ export const SETTING_FIELDS = [
   'lineupDeadline',
   'itemDeadline',
   'eventTimeZone',
+  'reminders',
 ] as const;
 export type SettingField = (typeof SETTING_FIELDS)[number];
 
@@ -78,6 +91,7 @@ export function applyOverride(base: MatchSettings, o: SettingsOverride | null | 
     lineupDeadline: o.lineupDeadline ?? base.lineupDeadline ?? DEADLINE_OFF,
     itemDeadline: o.itemDeadline ?? base.itemDeadline ?? DEADLINE_OFF,
     eventTimeZone: o.eventTimeZone ?? base.eventTimeZone ?? DEFAULT_EVENT_TIME_ZONE,
+    reminders: o.reminders ?? base.reminders ?? REMINDERS_DEFAULT,
     unlimitedSubstitutions: maxGame === null && maxMatch === null,
     winsRequired: Math.floor((o.bestOf ?? base.bestOf) / 2) + 1,
   };
@@ -103,6 +117,18 @@ export function deadlineValid(d: SubmissionDeadline | null | undefined): boolean
   if (d.mode === 'FixedTime') return /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time ?? '') && inRange(d.daysBefore ?? 0, 0, 30);
   if (d.mode === 'BeforeStart') return inRange(d.minutesBefore ?? 0, 0, 30 * 24 * 60);
   return true;
+}
+
+/** Mirror of SubmissionReminders.Problem(): at most 6 distinct times of 5 min – 30 days; at least one when a kind is on. */
+export function remindersValid(r: SubmissionReminders | null | undefined): boolean {
+  if (!r) return true;
+  const m = r.minutesBefore ?? [];
+  return (
+    m.length <= REMINDERS_MAX_COUNT &&
+    new Set(m).size === m.length &&
+    m.every((v) => inRange(v, REMINDERS_MIN_MINUTES, REMINDERS_MAX_MINUTES)) &&
+    (m.length > 0 || (!r.lineup && !r.items))
+  );
 }
 
 const inRange = (v: number, min: number, max: number) => Number.isFinite(v) && Number.isInteger(v) && v >= min && v <= max;
@@ -131,6 +157,7 @@ export function validateSettings(merged: MatchSettings): SettingsErrors {
   if (!deadlineValid(merged.lineupDeadline)) e.lineupDeadline = { key: 'deadline' };
   if (!deadlineValid(merged.itemDeadline)) e.itemDeadline = { key: 'deadline' };
   if (merged.eventTimeZone != null && merged.eventTimeZone.trim() === '') e.eventTimeZone = { key: 'timeZone' };
+  if (!remindersValid(merged.reminders)) e.reminders = { key: 'reminders', params: { max: REMINDERS_MAX_COUNT } };
   return e;
 }
 

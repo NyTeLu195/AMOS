@@ -65,6 +65,25 @@ public sealed record SubmissionDeadline(DeadlineMode Mode, string? Time = null, 
     }
 }
 
+/// <summary>
+/// Deadline reminders of the pre-match submissions (ADR-056): sent to the team account (web bell, and its Discord
+/// channel when connected) <see cref="MinutesBefore"/> before the lineup / item deadline, or before the scheduled start
+/// when the window has no deadline. Only teams that still have something to do are reminded.
+/// </summary>
+public sealed record SubmissionReminders(bool Lineup, bool Items, IReadOnlyList<int> MinutesBefore)
+{
+    public const int MaxCount = 6;
+    public const int MinMinutes = 5;
+    public const int MaxMinutes = SubmissionDeadline.MaxMinutesBefore;
+    public static SubmissionReminders Default { get; } = new(true, true, [1440, 60]);
+
+    /// <summary>Returns the invalid field name, or null.</summary>
+    public string? Problem() =>
+        MinutesBefore is null || MinutesBefore.Count > MaxCount || MinutesBefore.Distinct().Count() != MinutesBefore.Count
+        || MinutesBefore.Any(m => m is < MinMinutes or > MaxMinutes) || ((Lineup || Items) && MinutesBefore.Count == 0)
+            ? "minutesBefore" : null;
+}
+
 /// <summary>Event time zone of fixed-time deadlines (IANA or Windows id, or "UTC+07:00").</summary>
 public static class EventTimeZone
 {

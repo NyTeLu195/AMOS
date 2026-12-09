@@ -15,7 +15,9 @@ namespace Amos.Modules.Matches.Application;
 /// Deadline reminders of the pre-match submissions (ADR-056): while the Game 1 lineup or item window is open and the
 /// deadline (or, without one, the match start) is within a reminder offset, the team account is notified (web bell,
 /// and its Discord channel when connected). Lineup: teams that did not submit. Items: teams with nothing registered or
-/// with drafts / rejected items not sent again. Not run on a Local Server: Cloud (or a standalone server) reminds once.
+/// with drafts / rejected items not sent again. What and when come from <see cref="MatchSettings.Reminders"/> (Season /
+/// Stage / Match configuration); <c>Reminders:Enabled=false</c> turns them off on the whole server. Not run on a Local
+/// Server: Cloud (or a standalone server) reminds once.
 /// </summary>
 public sealed class PreMatchReminderWork(
     AmosDbContext db,
@@ -28,9 +30,11 @@ public sealed class PreMatchReminderWork(
 {
     public const string LineupKey = "notifications.lineup.reminder";
     public const string ItemsKey = "notifications.items.reminder";
-    private static readonly int[] DefaultOffsets = [1440, 60];
     /// <summary>"N days before the match day" deadlines lie well before the start: look this far ahead.</summary>
     private static readonly TimeSpan LookAhead = TimeSpan.FromDays(SubmissionDeadline.MaxDaysBefore + 2);
+
+    /// <summary>A kind of reminder switched off in the configuration: treated as a closed window.</summary>
+    private static readonly SubmissionWindow Off = new(nameof(DeadlineMode.Disabled), false, null, false, null);
 
     public TimeSpan Interval => TimeSpan.FromMinutes(1);
 
@@ -38,7 +42,6 @@ public sealed class PreMatchReminderWork(
     {
         if (!configuration.GetValue("Reminders:Enabled", true)) return;
         if (string.Equals(configuration["Sync:Role"], "Local", StringComparison.OrdinalIgnoreCase)) return;
-        var offsets = configuration.GetSection("Reminders:OffsetsMinutes").Get<int[]>() is { Length: > 0 } o ? o : DefaultOffsets;
 
         var now = clock.UtcNow;
         var until = now + LookAhead;
@@ -55,10 +58,12 @@ public sealed class PreMatchReminderWork(
             try
             {
                 var settings = await support.SettingsAsync(match, ct, cache);
-                var lineup = PreMatchSupport.LineupWindow(settings, match, now);
-                var items = PreMatchSupport.ItemWindow(settings, match, now);
+                var rule = settings.RemindersRule;
+                if (rule.MinutesBefore.Count == 0) continue;
+                var lineup = rule.Lineup ? PreMatchSupport.LineupWindow(settings, match, now) : Off;
+                var items = rule.Items ? PreMatchSupport.ItemWindow(settings, match, now) : Off;
                 if (!lineup.Open && !items.Open) continue;
-                if (await RemindAsync(match, lineup, items, offsets, now, ct)) await db.SaveChangesAsync(ct);
+                if (await RemindAsync(match, lineup, items, rule.MinutesBefore, now, ct)) await db.SaveChangesAsync(ct);
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
@@ -68,7 +73,7 @@ public sealed class PreMatchReminderWork(
         }
     }
 
-    private async Task<bool> RemindAsync(Match match, SubmissionWindow lineup, SubmissionWindow items, int[] offsets, DateTime now, CancellationToken ct)
+    private async Task<bool> RemindAsync(Match match, SubmissionWindow lineup, SubmissionWindow items, IReadOnlyList<int> offsets, DateTime now, CancellationToken ct)
     {
         var teams = await tournaments.GetTeamsAsync([match.TeamAId, match.TeamBId], ct);
         var sent = await db.Set<PreMatchReminder>().AsNoTracking().Where(r => r.MatchId == match.Id).ToListAsync(ct);
