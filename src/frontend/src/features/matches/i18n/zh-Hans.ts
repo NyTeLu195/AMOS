@@ -355,6 +355,11 @@ export const zhHans: MatchesMessages = {
       done: '比赛 {{code}} 已重置为已排期。',
     },
     banCheck: {
+      crop: '裁剪',
+      cropped: '已裁剪',
+      cropHint: '在“禁用英雄”列表上拖动，只保留该部分（识别更准确）。在框内拖动可移动。',
+      cropReset: '重新选择',
+      cropApply: '使用此部分',
       title: '核对游戏内禁用画面',
       cardTitle: '游戏内禁用核对',
       intro: '截取游戏房间中的“禁用英雄”列表，每次一支队伍：AMOS 识别英雄并与全局禁选对比。',

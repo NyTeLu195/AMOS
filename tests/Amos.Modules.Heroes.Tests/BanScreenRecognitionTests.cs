@@ -36,6 +36,28 @@ public sealed class BanScreenRecognitionTests(ITestOutputHelper output)
         Assert.True(tiles.Zip(tiles.Skip(1)).All(p => p.Second.Y > p.First.Y + 10 || p.Second.X > p.First.X));
     }
 
+    /// <summary>Screenshot cropped by the user around the ban list (whole list, or one row only).</summary>
+    [Theory]
+    [InlineData(false, 11)]
+    [InlineData(true, 7)]
+    public void Finds_the_tiles_in_a_cropped_screenshot(bool firstRowOnly, int expected)
+    {
+        var full = IconImage.Decode(Screenshot())!;
+        var tiles = BanTileDetector.Find(full);
+        var area = firstRowOnly ? tiles.Take(7).ToList() : tiles.ToList();
+        const int margin = 12;
+        int x0 = area.Min(t => t.X) - margin, y0 = area.Min(t => t.Y) - margin;
+        int x1 = area.Max(t => t.Right) + margin, y1 = area.Max(t => t.Bottom) + margin;
+
+        using var source = SKBitmap.Decode(Screenshot());
+        using var cropped = new SKBitmap(x1 - x0, y1 - y0);
+        Assert.True(source.ExtractSubset(cropped, new SKRectI(x0, y0, x1, y1)));
+        using var image = SKImage.FromBitmap(cropped);
+        using var png = image.Encode(SKEncodedImageFormat.Png, 100);
+
+        Assert.Equal(expected, BanTileDetector.Find(IconImage.Decode(png.ToArray())!).Count);
+    }
+
     [Theory]
     [InlineData(0.75, 80)]
     [InlineData(1.333, 70)]

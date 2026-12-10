@@ -2,6 +2,7 @@ using Amos.BuildingBlocks.Modules;
 using Amos.BuildingBlocks.Security;
 using Amos.BuildingBlocks.Web;
 using Amos.Modules.Heroes.Application;
+using Amos.Modules.Heroes.Application.IconMatching;
 using Amos.Modules.Heroes.Application.Sync;
 using Amos.Modules.Heroes.Domain;
 using Microsoft.AspNetCore.Authorization;
@@ -119,5 +120,36 @@ public sealed class HeroAssetsController(HeroAssetFileService files) : AmosContr
         Response.Headers.XContentTypeOptions = "nosniff";
         return PhysicalFile(file.FullPath, file.ContentType, lastModified: null,
             entityTag: new EntityTagHeaderValue($"\"{file.ContentHash}\""), enableRangeProcessing: false);
+    }
+}
+
+/// <summary>In-game icons learned by the ban screen check (ADR-057): review, correct the hero, delete.</summary>
+[Route("api/hero-icon-samples")]
+[RequirePermission(Permissions.HeroesManageIconSamples)]
+public sealed class HeroIconSamplesController(HeroIconSampleService samples) : AmosControllerBase
+{
+    [HttpGet]
+    public Task<PagedResult<HeroIconSampleDto>> List([FromQuery] HeroIconSampleQuery query, CancellationToken ct) => samples.ListAsync(query, ct);
+
+    [HttpGet("{id:guid}/image")]
+    public async Task<IActionResult> Image(Guid id, CancellationToken ct)
+    {
+        var (stream, contentType) = await samples.OpenImageAsync(id, ct);
+        Response.Headers.CacheControl = "private, max-age=86400";
+        return File(stream, contentType);
+    }
+
+    [HttpPut("{id:guid}/hero")]
+    public async Task<IActionResult> Relabel(Guid id, [FromBody] RelabelHeroIconSampleRequest r, CancellationToken ct)
+    {
+        await samples.RelabelAsync(id, r, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
+    {
+        await samples.DeleteAsync(id, ct);
+        return NoContent();
     }
 }

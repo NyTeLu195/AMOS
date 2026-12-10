@@ -43,6 +43,7 @@ public sealed class HeroesModule : IModule
         // Ban screen check: recognises hero icons on in-game screenshots; references cached in memory.
         services.AddSingleton<Application.IconMatching.HeroIconIndex>();
         services.AddScoped<IHeroIconRecognizer, Application.IconMatching.HeroIconRecognizer>();
+        services.AddScoped<Application.IconMatching.HeroIconSampleService>();
         services.AddScoped<IDataSeeder, HeroSyncSourceSeeder>();
     }
 }

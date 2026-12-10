@@ -58,6 +58,7 @@ export const Permissions = {
   /** Open / print the Match Report (ADR-048). */
   MatchesViewReport: 'Matches.ViewReport',
   MatchesCheckBanScreen: 'Matches.CheckBanScreen',
+  HeroesManageIconSamples: 'Heroes.ManageIconSamples',
   TeamParticipate: 'Team.Participate',
 
   IncidentsManage: 'Incidents.Manage',

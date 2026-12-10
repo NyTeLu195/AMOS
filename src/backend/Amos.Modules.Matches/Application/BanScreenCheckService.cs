@@ -166,7 +166,7 @@ public sealed class BanScreenCheckService(
         // Teach the recogniser the tiles it was not sure about or got wrong (separate unit of work, Heroes module).
         var learn = r.Tiles.Where(t => t.HeroId is { } h && (byIndex[t.Index].Confidence != IconConfidence.Certain || byIndex[t.Index].Suggested != h))
             .Select(t => (t.HeroId!.Value, byIndex[t.Index].Png)).ToList();
-        if (learn.Count > 0) await recognizer.LearnAsync(learn, currentUser.UserId, ct);
+        if (learn.Count > 0) await recognizer.LearnAsync(learn, currentUser.UserId, currentUser.UserName, ct);
 
         access.PublishStaff(match, MatchEvents.SnapshotInvalidated, new { matchId = match.Id });
         return ToDto(check, expected);

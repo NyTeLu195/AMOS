@@ -150,19 +150,24 @@ public sealed class HeroIconSample : Entity
 {
     private HeroIconSample() { }
 
-    public HeroIconSample(Guid heroId, string storagePath, string contentHash, Guid? createdByUserId, DateTime createdAt)
+    public HeroIconSample(Guid heroId, string storagePath, string contentHash, Guid? createdByUserId, string? createdByName, DateTime createdAt)
     {
         HeroId = heroId;
         StoragePath = storagePath;
         ContentHash = contentHash;
         CreatedByUserId = createdByUserId;
+        CreatedByName = createdByName;
         CreatedAt = createdAt;
     }
+
+    /// <summary>Corrects a wrongly confirmed hero (sample management, ADR-057).</summary>
+    public void Relabel(Guid heroId) => HeroId = heroId;
 
     public Guid HeroId { get; private set; }
     /// <summary>Path in the file store (PNG).</summary>
     public string StoragePath { get; private set; } = null!;
     public string ContentHash { get; private set; } = null!;
     public Guid? CreatedByUserId { get; private set; }
+    public string? CreatedByName { get; private set; }
     public DateTime CreatedAt { get; private set; }
 }

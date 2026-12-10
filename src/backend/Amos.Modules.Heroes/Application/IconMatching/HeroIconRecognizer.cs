@@ -11,7 +11,8 @@ using Microsoft.Extensions.Logging;
 namespace Amos.Modules.Heroes.Application.IconMatching;
 
 /// <summary>Reference icon of a hero: an official avatar crop or an in-game sample.</summary>
-internal sealed record IconReference(Guid HeroId, bool FromSample, IconFeatures Features);
+/// <summary><c>Source</c>: what it was computed from ("a:" avatar path, "s:" sample id).</summary>
+internal sealed record IconReference(Guid HeroId, bool FromSample, IconFeatures Features, string Source);
 
 /// <summary>
 /// In-memory references for every active hero, rebuilt when avatars or samples change (cheap signature query per scan).
@@ -22,9 +23,13 @@ public sealed class HeroIconIndex(IServiceScopeFactory scopes, IHeroAssetStorage
     private static readonly double[] AvatarZooms = [1.0, 0.9, 0.8, 0.7, 0.6];
     private static readonly double[] SampleZooms = [1.0, 0.94];
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private (string Signature, IReadOnlyList<IconReference> References)? _current;
+    private sealed record Built(string Signature, IReadOnlyList<IconReference> References);
+    private volatile Built? _current;
     /// <summary>Features per stored image, kept between rebuilds (only used under <see cref="_gate"/>).</summary>
     private readonly Dictionary<string, IReadOnlyList<IconFeatures>> _features = new(StringComparer.Ordinal);
+
+    /// <summary>Forces a rebuild on the next scan (a sample was relabelled: counts and dates do not change).</summary>
+    public void Invalidate() => _current = null;
 
     /// <summary>Share of the tile side cut from each edge before comparing (the light frame and its shadow).</summary>
     public const double TileInset = 0.03;
@@ -40,7 +45,7 @@ public sealed class HeroIconIndex(IServiceScopeFactory scopes, IHeroAssetStorage
         {
             if (_current is { } again && again.Signature == signature) return again.References;
             var references = await BuildAsync(db, ct);
-            _current = (signature, references);
+            _current = new Built(signature, references);
             logger.LogInformation("Hero icon index built: {Count} references", references.Count);
             return references;
         }
@@ -68,7 +73,7 @@ public sealed class HeroIconIndex(IServiceScopeFactory scopes, IHeroAssetStorage
         var avatars = await db.Set<HeroAsset>().AsNoTracking()
             .Where(a => a.IsCurrent && a.AssetType == HeroAssetType.Avatar && a.HeroId != null)
             .Select(a => new { HeroId = a.HeroId!.Value, a.StoragePath }).ToListAsync(ct);
-        var samples = await db.Set<HeroIconSample>().AsNoTracking().Select(s => new { s.HeroId, s.StoragePath }).ToListAsync(ct);
+        var samples = await db.Set<HeroIconSample>().AsNoTracking().Select(s => new { s.Id, s.HeroId, s.StoragePath }).ToListAsync(ct);
 
         var references = new List<IconReference>();
         var used = new HashSet<string>();
@@ -81,7 +86,7 @@ public sealed class HeroIconIndex(IServiceScopeFactory scopes, IHeroAssetStorage
                 var path = assets.Resolve(a.StoragePath);
                 return path is null ? null : await File.ReadAllBytesAsync(path, ct);
             }, AvatarCrops);
-            references.AddRange(features.Select(f => new IconReference(a.HeroId, false, f)));
+            references.AddRange(features.Select(f => new IconReference(a.HeroId, false, f, key)));
         }
         foreach (var s in samples.Where(s => active.Contains(s.HeroId)))
         {
@@ -95,7 +100,8 @@ public sealed class HeroIconIndex(IServiceScopeFactory scopes, IHeroAssetStorage
                 await stream.CopyToAsync(buffer, ct);
                 return buffer.ToArray();
             }, SampleCrops);
-            references.AddRange(features.Select(f => new IconReference(s.HeroId, true, f)));
+            // Per sample (the same file can be learned for two heroes by mistake: sample management shows that).
+            references.AddRange(features.Select(f => new IconReference(s.HeroId, true, f, "s:" + s.Id)));
         }
         // Files no longer referenced (avatar replaced, hero removed) leave the cache.
         foreach (var stale in _features.Keys.Where(k => !used.Contains(k)).ToList()) _features.Remove(stale);
@@ -200,7 +206,7 @@ public sealed class HeroIconRecognizer(AmosDbContext db, HeroIconIndex index, IF
         return best.Values.OrderBy(c => c.Distance).Take(CandidateCount).ToList();
     }
 
-    public async Task<int> LearnAsync(IReadOnlyList<(Guid HeroId, byte[] Png)> samples, Guid? userId, CancellationToken ct)
+    public async Task<int> LearnAsync(IReadOnlyList<(Guid HeroId, byte[] Png)> samples, Guid? userId, string? userName, CancellationToken ct)
     {
         if (samples.Count == 0) return 0;
         var heroIds = samples.Select(s => s.HeroId).Distinct().ToList();
@@ -222,7 +228,7 @@ public sealed class HeroIconRecognizer(AmosDbContext db, HeroIconIndex index, IF
 
             var stored = await files.SaveAsync("hero-icons", new MemoryStream(png), [FileKind.Png], 1024 * 1024, ct);
             if (await db.Set<HeroIconSample>().AnyAsync(s => s.HeroId == heroId && s.ContentHash == stored.Sha256, ct)) continue;
-            db.Set<HeroIconSample>().Add(new HeroIconSample(heroId, stored.RelativePath, stored.Sha256, userId, time.GetUtcNow().UtcDateTime));
+            db.Set<HeroIconSample>().Add(new HeroIconSample(heroId, stored.RelativePath, stored.Sha256, userId, userName, time.GetUtcNow().UtcDateTime));
             added.Add((heroId, features));
             counts[heroId] = counts.GetValueOrDefault(heroId) + 1;
             learned++;

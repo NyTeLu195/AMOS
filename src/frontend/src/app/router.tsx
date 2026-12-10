@@ -31,6 +31,7 @@ const PAGES: Record<NavKey, LazyExoticComponent<ComponentType>> = {
   approvals: lazyPage(() => import('@/features/approvals/ApprovalsPage')),
   heroes: lazyPage(() => import('@/features/heroes/HeroesPage')),
   heroSync: lazyPage(() => import('@/features/heroes/HeroSyncPage')),
+  heroIconSamples: lazyPage(() => import('@/features/heroes/HeroIconSamplesPage')),
   users: lazyPage(() => import('@/features/admin/users/UsersPage')),
   roles: lazyPage(() => import('@/features/admin/roles/RolesPage')),
   sessions: lazyPage(() => import('@/features/admin/sessions/SessionsPage')),

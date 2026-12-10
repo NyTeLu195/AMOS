@@ -1596,3 +1596,57 @@ button.draft-slot:hover {
 .obs-ban-check {
   margin-top: var(--space-4);
 }
+.ban-check__shot-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.ban-check__shot-tag {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 0.75rem;
+}
+.img-crop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.img-crop__stage {
+  position: relative;
+  align-self: flex-start;
+  max-width: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  line-height: 0;
+  overflow: hidden;
+}
+.img-crop__stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  pointer-events: none;
+}
+.img-crop__sel {
+  position: absolute;
+  border: 2px solid var(--color-primary);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
+  cursor: move;
+}
+.img-crop__size {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 6px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}

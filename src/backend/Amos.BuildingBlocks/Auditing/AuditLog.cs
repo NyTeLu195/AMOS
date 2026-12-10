@@ -157,6 +157,7 @@ public static class AuditActions
     public const string DataSynchronization = "Data.Synchronization";
     public const string HeroModification = "Hero.Modification";
     public const string HeroAvailability = "Hero.Availability";
+    public const string HeroIconSample = "Hero.IconSample";
     public const string ConfigurationChanged = "Configuration.Changed";
     /// <summary>Venues (khu thi đấu), their areas and their assignment to seasons / stages / rounds (ADR-055).</summary>
     public const string VenueConfiguration = "Venue.Configuration";

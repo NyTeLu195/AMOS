@@ -22,6 +22,7 @@ export type NavKey =
   | 'approvals'
   | 'heroes'
   | 'heroSync'
+  | 'heroIconSamples'
   | 'users'
   | 'roles'
   | 'sessions'
@@ -86,6 +87,7 @@ export const NAV_ITEMS: NavItem[] = [
 
   { key: 'heroes', path: '/heroes', icon: 'sword', section: 'heroes', requirement: { anyOf: [P.HeroesView, P.HeroesManage] } },
   { key: 'heroSync', path: '/heroes/sync', icon: 'sync', section: 'heroes', requirement: { anyOf: [P.HeroSyncExecute, P.HeroSyncViewHistory] } },
+  { key: 'heroIconSamples', path: '/heroes/icon-samples', icon: 'image', section: 'heroes', requirement: { anyOf: [P.HeroesManageIconSamples] } },
 
   { key: 'users', path: '/admin/users', icon: 'user', section: 'administration', requirement: { anyOf: [P.UsersManage] } },
   { key: 'roles', path: '/admin/roles', icon: 'shield', section: 'administration', requirement: { anyOf: [P.RolesManage] } },

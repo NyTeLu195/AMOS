@@ -1,5 +1,17 @@
 # PROGRESS
 
+## 2026-12-10 – Cắt ảnh khi kiểm tra cấm tướng, màn Mẫu nhận diện tướng (ADR-057)
+
+- Hộp thoại kiểm tra: mỗi ảnh có nút **Cắt ảnh** — kéo chuột quanh danh sách Cấm tướng (kéo trong khung để di chuyển,
+  hiện kích thước gốc), **Dùng phần này** thay ảnh bằng phần đã cắt (độ phân giải gốc). Bộ tìm ô nhận cả ảnh cắt sát một
+  hàng; bỏ các khung vuông sáng khác cỡ ô tướng.
+- Màn mới **Tướng → Mẫu nhận diện tướng** (quyền `Heroes.ManageIconSamples`, mặc định OBS / trọng tài / trưởng trọng tài /
+  Admin): mỗi mẫu đã học hiện ảnh trong game cạnh avatar tướng, người xác nhận, thời gian; lọc theo tướng hoặc **chỉ mẫu
+  trùng với tướng khác** (cùng một ảnh được học cho hai tướng → một bên bị chọn nhầm); **Đổi tướng** hoặc **Xóa** (ghi
+  Audit Log, có hiệu lực ngay cho lần quét sau).
+- Thử trên dev: ảnh cắt vẫn tìm đủ 11/11 ô; cố ý xác nhận sai một ô → màn mẫu đánh dấu "Trùng với …" cho cả hai mẫu; đổi
+  tướng và xóa hoạt động. Dữ liệu thử đã dọn.
+
 ## 2026-12-10 – Kiểm tra màn cấm tướng trong game (ADR-057)
 
 - OBS / trọng tài bấm **Kiểm tra** ở thẻ **Kiểm tra cấm tướng trong game** (màn OBS và bàn trọng tài), chọn đội, tải / kéo

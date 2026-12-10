@@ -45,5 +45,5 @@ public interface IHeroIconRecognizer
     Task<IReadOnlyList<IconScanTile>> ScanAsync(IReadOnlyList<byte[]> images, CancellationToken ct);
 
     /// <summary>Stores confirmed tile previews as in-game references of their hero; returns how many were new.</summary>
-    Task<int> LearnAsync(IReadOnlyList<(Guid HeroId, byte[] Png)> samples, Guid? userId, CancellationToken ct);
+    Task<int> LearnAsync(IReadOnlyList<(Guid HeroId, byte[] Png)> samples, Guid? userId, string? userName, CancellationToken ct);
 }

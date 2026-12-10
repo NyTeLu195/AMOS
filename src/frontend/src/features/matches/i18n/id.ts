@@ -355,6 +355,11 @@ export const id: MatchesMessages = {
       done: 'Pertandingan {{code}} telah direset ke Terjadwal.',
     },
     banCheck: {
+      crop: 'Potong',
+      cropped: 'Dipotong',
+      cropHint: 'Seret di atas daftar "Ban heroes" untuk menyimpan bagian itu saja (pengenalan lebih akurat). Seret di dalam bingkai untuk memindahkannya.',
+      cropReset: 'Pilih ulang',
+      cropApply: 'Pakai bagian ini',
       title: 'Periksa layar ban dalam game',
       cardTitle: 'Pemeriksaan ban dalam game',
       intro: 'Tangkapan layar daftar "Ban heroes" di lobi game, satu tim setiap kali: AMOS mengenali hero dan membandingkannya dengan Global Ban/Pick.',

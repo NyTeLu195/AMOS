@@ -40,6 +40,8 @@ public static class Permissions
     public const string HeroesView = "Heroes.View";
     public const string HeroesManage = "Heroes.Manage";
     public const string HeroesManageAvailability = "Heroes.ManageAvailability";
+    /// <summary>Review, relabel and delete the in-game icons learned by the ban screen check (ADR-057).</summary>
+    public const string HeroesManageIconSamples = "Heroes.ManageIconSamples";
     public const string HeroSyncExecute = "HeroSync.Execute";
     public const string HeroSyncViewHistory = "HeroSync.ViewHistory";
 
@@ -106,7 +108,7 @@ public static class Permissions
         TournamentsView, HeroesView, MatchesViewSchedule, MatchesOperate, MatchesForceStart, MatchesControlTimer,
         MatchesOverride, MatchesRemake, MatchesViewLive, MatchesViewHistory, IncidentsManage, ViolationsRecord,
         PenaltiesWarn, PenaltiesRequest, ChangeRequestsCreate, StandingsView, NotificationsMonitor, DevicesView,
-        ItemsView, MatchesViewReport, MatchesCheckBanScreen,
+        ItemsView, MatchesViewReport, MatchesCheckBanScreen, HeroesManageIconSamples,
     ];
 
     private static readonly string[] RefereeLeadExtra =
@@ -128,7 +130,7 @@ public static class Permissions
     public static IReadOnlyDictionary<string, string[]> DefaultRolePermissions { get; } = new Dictionary<string, string[]>
     {
         [Roles.Team] = [TeamParticipate, HeroesView, NotificationsAcknowledge],
-        [Roles.Obs] = [MatchesViewLive, MatchesViewHistory, MatchesViewSchedule, StandingsView, HeroesView, NotificationsAcknowledge, TournamentsView, MatchesCheckBanScreen],
+        [Roles.Obs] = [MatchesViewLive, MatchesViewHistory, MatchesViewSchedule, StandingsView, HeroesView, NotificationsAcknowledge, TournamentsView, MatchesCheckBanScreen, HeroesManageIconSamples],
         [Roles.Referee] = RefereePermissions,
         [Roles.RefereeLead] = RefereePermissions.Concat(RefereeLeadExtra).Distinct().ToArray(),
         [Roles.Admin] = RefereePermissions.Concat(RefereeLeadExtra).Concat(AdminExtra).Distinct().ToArray(),

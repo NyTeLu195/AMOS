@@ -8,6 +8,7 @@ import { matchKeys, type HeroCatalog } from '../hooks';
 import { teamName } from '../selectors';
 import type { BanCheckConfidence, BanCheckScan, BanCheckView, Guid, MatchSummaryDto } from '../types';
 import { HeroAvatar, HeroChips } from './HeroAvatar';
+import { ImageCropper } from './ImageCropper';
 import { TeamLogo } from './TeamLogo';
 
 const MAX_IMAGES = 4;
@@ -38,7 +39,9 @@ export function BanCheckDialog({ open, onClose, match, catalog, defaultTeamId }:
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const [teamId, setTeamId] = useState<Guid>(defaultTeamId ?? match.teamAId);
-  const [images, setImages] = useState<{ file: File; preview: string }[]>([]);
+  const [images, setImages] = useState<{ file: File; preview: string; cropped?: boolean }[]>([]);
+  /** Image being cropped (index), shown in place of the image list. */
+  const [cropping, setCropping] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const [dragOver, setDragOver] = useState(false);
   const [scan, setScan] = useState<BanCheckScan | null>(null);
@@ -51,6 +54,7 @@ export function BanCheckDialog({ open, onClose, match, catalog, defaultTeamId }:
   const reset = () => {
     images.forEach((i) => URL.revokeObjectURL(i.preview));
     setImages([]);
+    setCropping(null);
     setScan(null);
     setChoices({});
     setReviewed(new Set());
@@ -81,6 +85,18 @@ export function BanCheckDialog({ open, onClose, match, catalog, defaultTeamId }:
     else if (ok.length > room) setNote(t('matches.banCheck.tooMany', { max: MAX_IMAGES }));
     setImages((cur) => [...cur, ...ok.slice(0, Math.max(0, room)).map((file) => ({ file, preview: URL.createObjectURL(file) }))]);
     if (fileRef.current) fileRef.current.value = '';
+  };
+
+  const applyCrop = (i: number, blob: Blob) => {
+    setImages((cur) =>
+      cur.map((img, k) => {
+        if (k !== i) return img;
+        URL.revokeObjectURL(img.preview);
+        const file = new File([blob], (img.file.name || 'image').replace(/\.[^.]+$/, '') + '-crop.png', { type: 'image/png' });
+        return { file, preview: URL.createObjectURL(file), cropped: true };
+      }),
+    );
+    setCropping(null);
   };
 
   const removeImage = (i: number) =>
@@ -186,7 +202,7 @@ export function BanCheckDialog({ open, onClose, match, catalog, defaultTeamId }:
       <Button variant="ghost" disabled={busy} onClick={close}>
         {t('common.cancel')}
       </Button>
-      <Button variant="primary" icon="search" loading={busy} disabled={images.length === 0} onClick={() => void runScan()}>
+      <Button variant="primary" icon="search" loading={busy} disabled={images.length === 0 || cropping !== null} onClick={() => void runScan()}>
         {t('matches.banCheck.scan')}
       </Button>
     </>
@@ -201,6 +217,9 @@ export function BanCheckDialog({ open, onClose, match, catalog, defaultTeamId }:
               <span className="field__label">{t('matches.banCheck.team')}</span>
               <Segmented value={teamId} onChange={setTeamId} options={teamOptions} aria-label={t('matches.banCheck.team')} />
             </div>
+            {cropping !== null && images[cropping] ? (
+              <ImageCropper file={images[cropping].file} onCancel={() => setCropping(null)} onApply={(blob) => applyCrop(cropping, blob)} />
+            ) : (
             <div
               className={`ban-check__drop${dragOver ? ' ban-check__drop--over' : ''}`}
               onDragOver={(e) => {
@@ -214,11 +233,17 @@ export function BanCheckDialog({ open, onClose, match, catalog, defaultTeamId }:
               {images.length > 0 && (
                 <div className="ban-check__shots">
                   {images.map((img, i) => (
-                    <div key={img.preview} className="ban-check__shot">
-                      <img src={img.preview} alt="" />
-                      <button type="button" className="ban-check__shot-remove" aria-label={t('matches.banCheck.removeImage')} onClick={() => removeImage(i)}>
-                        <Icon name="x" size={14} />
-                      </button>
+                    <div key={img.preview} className="ban-check__shot-wrap">
+                      <div className="ban-check__shot">
+                        <img src={img.preview} alt="" />
+                        <button type="button" className="ban-check__shot-remove" aria-label={t('matches.banCheck.removeImage')} onClick={() => removeImage(i)}>
+                          <Icon name="x" size={14} />
+                        </button>
+                        {img.cropped && <span className="ban-check__shot-tag">{t('matches.banCheck.cropped')}</span>}
+                      </div>
+                      <Button size="sm" variant="ghost" icon="maximize" onClick={() => setCropping(i)}>
+                        {t('matches.banCheck.crop')}
+                      </Button>
                     </div>
                   ))}
                 </div>
@@ -230,6 +255,7 @@ export function BanCheckDialog({ open, onClose, match, catalog, defaultTeamId }:
               <div className="field__hint">{t('matches.banCheck.imageHint', { max: MAX_IMAGES })}</div>
               {note && <div className="field__error">{note}</div>}
             </div>
+            )}
           </>
         ) : (
           <>

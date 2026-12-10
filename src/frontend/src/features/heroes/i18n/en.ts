@@ -216,6 +216,25 @@ export const en = {
       notList: 'This is not a hero list: the .csv needs the columns id and name.',
       reason: 'Import of the game hero list ({{file}})',
     },
+    iconSamples: {
+      subtitle: 'In-game hero icons learned from confirmed ban screen checks.',
+      help: 'Each confirmed tile is remembered as an in-game picture of the chosen hero. If someone chose the wrong hero, the next checks may recognise that icon wrongly: change its hero or delete it. "Same as another hero" means the same picture is also learned for another hero – one of the two is wrong.',
+      hero: 'Hero',
+      allHeroes: 'All heroes',
+      conflictsOnly: 'Only icons conflicting with another hero',
+      count: '{{count}} icons',
+      empty: 'No icons learned yet.',
+      noConflicts: 'No conflicting icons.',
+      conflict: 'Same as {{hero}}',
+      conflictHint: 'The same picture is also learned for this hero: one of the two has the wrong hero.',
+      closest: 'Looks most like {{hero}}',
+      relabel: 'Change hero…',
+      relabelled: 'Moved to {{hero}}.',
+      delete: 'Delete',
+      deleteTitle: 'Delete this icon?',
+      deleteMessage: '{{hero}} will no longer be recognised from this picture until it is confirmed again.',
+      deleted: 'Icon deleted.',
+    },
   },
   errors: {
     HERO_SOURCE_UNREACHABLE: 'The hero source could not be reached (network, timeout or server error). Hero data was not changed.',
@@ -252,6 +271,7 @@ export const en = {
     HERO_STATUS_INVALID: 'Invalid hero status {{status}}.',
     HERO_GAME_ID_INVALID: 'Game hero ids must be positive whole numbers.',
     HERO_GAME_ID_DUPLICATE: 'A game hero id or a hero appears twice.',
+    HERO_ICON_SAMPLE_NOT_FOUND: 'This icon no longer exists.',
   },
 };
 

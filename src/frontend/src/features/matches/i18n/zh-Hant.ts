@@ -355,6 +355,11 @@ export const zhHant: MatchesMessages = {
       done: '對戰 {{code}} 已重置為已排程。',
     },
     banCheck: {
+      crop: '裁切',
+      cropped: '已裁切',
+      cropHint: '在「禁用英雄」列表上拖曳，只保留該部分（辨識更準確）。在框內拖曳可移動。',
+      cropReset: '重新選擇',
+      cropApply: '使用此部分',
       title: '核對遊戲內禁用畫面',
       cardTitle: '遊戲內禁用核對',
       intro: '截取遊戲房間中的「禁用英雄」列表，每次一支隊伍：AMOS 辨識英雄並與全域禁選對比。',

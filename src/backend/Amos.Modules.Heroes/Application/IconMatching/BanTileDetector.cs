@@ -27,6 +27,8 @@ public static class BanTileDetector
 
         var tileW = Median(strong.Select(r => r.Width));
         var tileH = Median(strong.Select(r => r.Height));
+        // Other light square frames (buttons, panels) are not hero tiles: keep the frames of the common tile size.
+        strong = strong.Where(r => Math.Abs(r.Width - tileW) <= tileW * 0.2 && Math.Abs(r.Height - tileH) <= tileH * 0.2).ToList();
         var pitchX = Pitch(strong.Select(r => r.X), tileW) ?? (int)Math.Round(tileW * 1.08);
         var pitchY = Pitch(strong.Select(r => r.Y), tileH) ?? (int)Math.Round(pitchX * (double)tileH / tileW);
         var band = Math.Max(2, (int)Math.Round(tileW / 45.0));
@@ -83,7 +85,8 @@ public static class BanTileDetector
     private static List<PixelRect> StrongTiles(bool[] bright, int w, int h)
     {
         var minSide = Math.Max(16, (int)(h * 0.05));
-        var maxSide = (int)(h * 0.45);
+        // A screenshot cropped to the ban list can be a single row: a tile may then fill most of the height.
+        var maxSide = (int)(Math.Min(w, h) * 0.98);
         var band = Math.Max(2, minSide / 15);
         var seen = new bool[bright.Length];
         var stack = new Stack<int>();

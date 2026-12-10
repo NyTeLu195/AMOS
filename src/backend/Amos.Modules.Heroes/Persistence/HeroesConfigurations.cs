@@ -139,6 +139,7 @@ internal sealed class HeroIconSampleConfiguration : IEntityTypeConfiguration<Her
         b.HasKey(x => x.Id);
         b.Property(x => x.StoragePath).HasMaxLength(400);
         b.Property(x => x.ContentHash).HasMaxLength(64).IsFixedLength();
+        b.Property(x => x.CreatedByName).HasMaxLength(200);
         b.HasOne<Hero>().WithMany().HasForeignKey(x => x.HeroId).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(x => new { x.HeroId, x.ContentHash }).IsUnique();
     }
