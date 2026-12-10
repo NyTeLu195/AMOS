@@ -53,6 +53,32 @@ public static class BanTileDetector
             if (best is { Score: > 0.6 } b) found.Add(b);
         }
 
+        // A frame takes on the colour of a strongly coloured icon (deep blue, red): it is then too saturated for the mask
+        // above. In the rows of the ban list already found, look again at the empty cells with brightness alone.
+        if (found.Count > 0)
+        {
+            var tinted = TintedFrameMask(image);
+            var rowAnchors = new List<int>();
+            foreach (var y in found.Select(f => f.Rect.Y).OrderBy(v => v))
+                if (rowAnchors.Count == 0 || y - rowAnchors[^1] >= tileH / 2) rowAnchors.Add(y);
+            foreach (var y in rowAnchors)
+            for (var i = -(anchor.X / pitchX) - 1; anchor.X + i * pitchX < w; i++)
+            {
+                var x = anchor.X + i * pitchX;
+                if (found.Any(f => Math.Abs(f.Rect.X - x) < tileW / 2 && Math.Abs(f.Rect.Y - y) < tileH / 2)) continue;
+                (PixelRect Rect, double Score)? best = null;
+                for (var dy = -slack; dy <= slack; dy++)
+                for (var dx = -slack; dx <= slack; dx++)
+                {
+                    var rect = new PixelRect(x + dx, y + dy, tileW, tileH);
+                    if (rect.X < 0 || rect.Y < 0 || rect.Right > w || rect.Bottom > h) continue;
+                    var score = Edges(tinted, w, rect, band).Min();
+                    if (best is null || score > best.Value.Score) best = (rect, score);
+                }
+                if (best is { Score: > 0.75 } b) found.Add(b);
+            }
+        }
+
         // Rows: tiles whose top edges are within half a tile of each other.
         var rows = new List<List<PixelRect>>();
         foreach (var rect in found.Select(f => f.Rect).OrderBy(r => r.Y))
@@ -66,6 +92,19 @@ public static class BanTileDetector
 
     /// <summary>Frame thresholds tried: darkest channel above <c>Min</c>, channel spread below <c>Spread</c>.</summary>
     private static readonly (int Min, int Spread)[] Thresholds = [(100, 70), (80, 70), (65, 60), (50, 50)];
+
+    /// <summary>Light pixels of any colour: a frame tinted by its icon.</summary>
+    private static bool[] TintedFrameMask(IconImage image)
+    {
+        var rgb = image.Rgb;
+        var mask = new bool[image.Width * image.Height];
+        for (int p = 0, o = 0; p < mask.Length; p++, o += 3)
+        {
+            int r = rgb[o], g = rgb[o + 1], b = rgb[o + 2];
+            mask[p] = Math.Min(r, Math.Min(g, b)) > 80 && Math.Max(r, Math.Max(g, b)) > 140;
+        }
+        return mask;
+    }
 
     /// <summary>Light, unsaturated pixels: the tile frames (and white parts of icons).</summary>
     internal static bool[] BrightMask(IconImage image, int minChannel, int maxSpread)

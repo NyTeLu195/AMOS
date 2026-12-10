@@ -11,6 +11,9 @@
   Audit Log, có hiệu lực ngay cho lần quét sau).
 - Thử trên dev: ảnh cắt vẫn tìm đủ 11/11 ô; cố ý xác nhận sai một ô → màn mẫu đánh dấu "Trùng với …" cho cả hai mẫu; đổi
   tướng và xóa hoạt động. Dữ liệu thử đã dọn.
+- Sửa: ô tướng có ảnh màu đậm (vd. Lorion xanh thẫm) làm viền ô bị nhuốm màu nên bị bỏ sót (ảnh 6 tướng chỉ nhận 5).
+  Sau khi tìm được hàng cấm, các ô còn trống trong đúng hàng đó được xét lại chỉ theo độ sáng của viền. Thêm ảnh mẫu
+  `ban-screen-row.webp` và test (6/6 ô).
 
 ## 2026-12-10 – Kiểm tra màn cấm tướng trong game (ADR-057)
 

@@ -36,6 +36,19 @@ public sealed class BanScreenRecognitionTests(ITestOutputHelper output)
         Assert.True(tiles.Zip(tiles.Skip(1)).All(p => p.Second.Y > p.First.Y + 10 || p.Second.X > p.First.X));
     }
 
+    /// <summary>A deep blue icon (Lorion) tints its frame: the tile is still found, in its place in the row.</summary>
+    [Fact]
+    public void Finds_a_tile_whose_frame_is_tinted_by_its_icon()
+    {
+        var image = IconImage.Decode(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ban-screen-row.webp")))!;
+        var tiles = BanTileDetector.Find(image);
+
+        Assert.Equal(6, tiles.Count);
+        Assert.All(tiles, t => Assert.InRange(t.Y, 410, 430));
+        Assert.Contains(tiles, t => Math.Abs(t.X - 934) <= 4);
+        Assert.True(tiles.Zip(tiles.Skip(1)).All(p => p.Second.X > p.First.X));
+    }
+
     /// <summary>Screenshot cropped by the user around the ban list (whole list, or one row only).</summary>
     [Theory]
     [InlineData(false, 11)]
