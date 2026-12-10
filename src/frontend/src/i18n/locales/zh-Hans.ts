@@ -166,6 +166,7 @@ export const zhHans: Messages = {
       subtitle: '请使用赛事主办方提供的账号。',
       submit: '登录',
       submitting: '登录中…',
+      rememberMe: '保持登录',
     },
     device: {
       title: '此浏览器',

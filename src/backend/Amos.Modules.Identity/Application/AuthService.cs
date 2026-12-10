@@ -9,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Amos.Modules.Identity.Application;
 
-public sealed record LoginCommand(string UserName, string Password, Guid? DeviceId, string? DeviceSecret, string? IpAddress, string? UserAgent);
+public sealed record LoginCommand(string UserName, string Password, Guid? DeviceId, string? DeviceSecret, string? IpAddress, string? UserAgent,
+    bool RememberMe = false);
 
 public sealed record AuthResult(
     string AccessToken, DateTime AccessTokenExpiresAt, string RefreshToken, DateTime RefreshTokenExpiresAt,
@@ -44,7 +45,7 @@ public sealed class AuthService(
         if (user.Status != UserStatus.Active) throw new ForbiddenException(IdentityErrors.UserDisabled);
 
         var device = await ValidateDeviceAsync(user, cmd.DeviceId, cmd.DeviceSecret, ct);
-        return await StartSessionAsync(user, device, cmd.IpAddress, cmd.UserAgent, AuditActions.Login, ct);
+        return await StartSessionAsync(user, device, cmd.IpAddress, cmd.UserAgent, AuditActions.Login, cmd.RememberMe, ct);
     }
 
     /// <summary>
@@ -64,10 +65,10 @@ public sealed class AuthService(
         if (!user.Roles.Any(r => r.Role == Roles.Team)) throw new ForbiddenException(IdentityErrors.DeviceRoleNotAllowed);
         // Same checks as a password login from this machine (allowed roles, active).
         var validated = await ValidateDeviceAsync(user, deviceId, secret, ct) ?? throw new ForbiddenException(IdentityErrors.DeviceRoleNotAllowed);
-        return await StartSessionAsync(user, validated, ipAddress, userAgent, AuditActions.DeviceLogin, ct);
+        return await StartSessionAsync(user, validated, ipAddress, userAgent, AuditActions.DeviceLogin, rememberMe: false, ct);
     }
 
-    private async Task<AuthResult> StartSessionAsync(User user, Device? device, string? ipAddress, string? userAgent, string action, CancellationToken ct)
+    private async Task<AuthResult> StartSessionAsync(User user, Device? device, string? ipAddress, string? userAgent, string action, bool rememberMe, CancellationToken ct)
     {
         var now = clock.UtcNow;
         var refreshToken = TokenService.CreateOpaqueToken();
@@ -81,7 +82,8 @@ public sealed class AuthService(
             UserAgent = userAgent is { Length: > 500 } ua ? ua[..500] : userAgent,
             ConnectionStatus = ConnectionStatus.Offline,
             RefreshTokenHash = TokenService.Hash(refreshToken),
-            RefreshTokenExpiresAt = tokens.RefreshExpiry(),
+            RefreshTokenExpiresAt = tokens.RefreshExpiry(rememberMe),
+            RememberMe = rememberMe,
         };
         session.ExpiresAt = session.RefreshTokenExpiresAt;
         db.Set<Session>().Add(session);
@@ -128,6 +130,8 @@ public sealed class AuthService(
         var newToken = TokenService.CreateOpaqueToken();
         session.RefreshTokenHash = TokenService.Hash(newToken);
         session.LastActivityAt = now;
+        // "Keep me signed in": every refresh pushes the end out again, so a session in use never expires.
+        if (session.RememberMe) session.ExpiresAt = session.RefreshTokenExpiresAt = tokens.RefreshExpiry(rememberMe: true);
         await db.SaveChangesAsync(ct);
         return await BuildResultAsync(user, session, newToken, ct);
     }

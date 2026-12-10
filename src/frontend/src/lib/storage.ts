@@ -5,6 +5,7 @@ export const StorageKeys = {
   device: 'amos.device',
   language: 'amos.language',
   logoutReason: 'amos.logoutReason',
+  rememberMe: 'amos.rememberMe',
   sidebarCollapsed: 'amos.sidebarCollapsed',
 } as const;
 

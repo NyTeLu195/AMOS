@@ -166,6 +166,7 @@ export const id: Messages = {
       subtitle: 'Gunakan akun yang diberikan oleh penyelenggara turnamen.',
       submit: 'Masuk',
       submitting: 'Sedang masuk…',
+      rememberMe: 'Tetap masuk',
     },
     device: {
       title: 'Browser ini',

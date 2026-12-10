@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace Amos.Modules.Identity.Api;
 
-public sealed record LoginRequest(string UserName, string Password);
+public sealed record LoginRequest(string UserName, string Password, bool RememberMe = false);
 public sealed record UserLookupDto(Guid Id, string UserName, string DisplayName, IReadOnlyList<string> Roles);
 public sealed record RefreshRequest(string RefreshToken);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
@@ -34,7 +34,7 @@ public sealed class AuthController(AuthService auth) : AmosControllerBase
         var secret = Request.Headers[RequestHeaders.DeviceSecret].ToString();
         return auth.LoginAsync(new LoginCommand(request.UserName, request.Password, deviceId,
             string.IsNullOrEmpty(secret) ? null : secret,
-            HttpContext.Connection.RemoteIpAddress?.ToString(), Request.Headers.UserAgent.ToString()), ct);
+            HttpContext.Connection.RemoteIpAddress?.ToString(), Request.Headers.UserAgent.ToString(), request.RememberMe), ct);
     }
 
     [HttpPost("refresh")]

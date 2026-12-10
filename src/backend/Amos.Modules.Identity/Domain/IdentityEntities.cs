@@ -151,6 +151,8 @@ public sealed class Session : IVersioned
     public string? RevokedReason { get; set; }
     public string RefreshTokenHash { get; set; } = null!;
     public DateTime RefreshTokenExpiresAt { get; set; }
+    /// <summary>"Keep me signed in": the session slides — every refresh extends it (JwtOptions.RememberMeDays).</summary>
+    public bool RememberMe { get; set; }
     public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 
     public bool IsActive(DateTime now) => RevokedAt is null && ExpiresAt > now;

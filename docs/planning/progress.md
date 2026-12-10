@@ -1,5 +1,14 @@
 # PROGRESS
 
+## 2026-12-10 – Duy trì đăng nhập
+
+- Màn đăng nhập có ô **Duy trì đăng nhập** (trình duyệt nhớ lựa chọn lần trước). Phiên có tick tự gia hạn mỗi lần làm mới
+  token: chỉ hết khi không dùng `Jwt:RememberMeDays` ngày (mặc định 30). Phiên không tick giữ như cũ: hết sau
+  `Jwt:RefreshTokenHours` (12 giờ) kể từ lúc đăng nhập.
+- Cột `iam.Sessions.RememberMe` (migration `SessionRememberMe`). Thu hồi phiên, đổi mật khẩu, khoá thiết bị vẫn đăng xuất
+  ngay như trước; máy phòng chiến thuật (đăng nhập bằng thiết bị) không đổi.
+- Sửa câu thông báo khi trọng tài chọn bên giúp đội: nêu đúng đội chọn và bên đã chọn.
+
 ## 2026-12-09 – Key quyền riêng cho từng màn hình
 
 - Màn hình trước đây mượn quyền của màn khác nay có key riêng (hiện trong Vai trò & quyền):

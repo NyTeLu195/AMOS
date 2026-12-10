@@ -166,6 +166,7 @@ export const th: Messages = {
       subtitle: 'ใช้บัญชีที่ได้รับจากผู้จัดทัวร์นาเมนต์',
       submit: 'เข้าสู่ระบบ',
       submitting: 'กำลังเข้าสู่ระบบ…',
+      rememberMe: 'จดจำการเข้าสู่ระบบ',
     },
     device: {
       title: 'เบราว์เซอร์นี้',

@@ -168,6 +168,7 @@ export const en = {
       subtitle: 'Use the account issued by the tournament organizer.',
       submit: 'Sign in',
       submitting: 'Signing in…',
+      rememberMe: 'Keep me signed in',
     },
     device: {
       title: 'This browser',

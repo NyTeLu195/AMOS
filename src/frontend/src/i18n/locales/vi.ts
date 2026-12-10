@@ -166,6 +166,7 @@ export const vi: Messages = {
       subtitle: 'Sử dụng tài khoản do Ban tổ chức cấp.',
       submit: 'Đăng nhập',
       submitting: 'Đang đăng nhập…',
+      rememberMe: 'Duy trì đăng nhập',
     },
     device: {
       title: 'Trình duyệt này',

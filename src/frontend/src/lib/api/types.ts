@@ -64,6 +64,8 @@ export interface AuthResult {
 export interface LoginRequest {
   userName: string;
   password: string;
+  /** "Keep me signed in": the session is extended on every use instead of ending 12 h after sign-in. */
+  rememberMe?: boolean;
 }
 
 export interface ChangePasswordRequest {

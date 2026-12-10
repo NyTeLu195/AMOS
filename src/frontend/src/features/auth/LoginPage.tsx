@@ -4,10 +4,11 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { landingPath, NAV_ITEMS } from '@/app/navigation';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
-import { Alert, Badge, Button, ErrorAlert, Icon, Input, PasswordInput } from '@/components/ui';
+import { Alert, Badge, Button, Checkbox, ErrorAlert, Icon, Input, PasswordInput } from '@/components/ui';
 import { useErrorText } from '@/i18n/helpers';
 import { ApiError } from '@/lib/api/errors';
 import { useDeviceCredential } from '@/lib/auth/useDeviceCredential';
+import { readString, StorageKeys, writeString } from '@/lib/storage';
 import { authApi } from './api';
 import { readLogoutNotice, useAuth, type LogoutNotice } from './AuthProvider';
 
@@ -33,6 +34,8 @@ export default function LoginPage() {
   const credential = useDeviceCredential();
   const [userName, setUserName] = useState('');
   const [password, setPassword] = useState('');
+  // "Keep me signed in" is remembered for this browser (the last choice is preselected).
+  const [rememberMe, setRememberMe] = useState(() => readString(localStorage, StorageKeys.rememberMe) === '1');
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -68,7 +71,8 @@ export default function LoginPage() {
     setPending(true);
     setError(null);
     try {
-      await login({ userName: userName.trim(), password });
+      writeString(localStorage, StorageKeys.rememberMe, rememberMe ? '1' : '0');
+      await login({ userName: userName.trim(), password, rememberMe });
     } catch (err) {
       setError(err);
       setPassword('');
@@ -127,6 +131,7 @@ export default function LoginPage() {
               autoComplete="current-password"
               error={submitted ? errors.password : undefined}
             />
+            <Checkbox label={t('auth.login.rememberMe')} checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} />
             <ErrorAlert error={error} />
             <Button variant="primary" type="submit" block loading={pending}>
               {pending ? t('auth.login.submitting') : t('auth.login.submit')}

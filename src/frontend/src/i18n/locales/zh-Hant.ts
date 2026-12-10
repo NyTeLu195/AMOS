@@ -166,6 +166,7 @@ export const zhHant: Messages = {
       subtitle: '請使用賽事主辦單位提供的帳號。',
       submit: '登入',
       submitting: '登入中…',
+      rememberMe: '保持登入',
     },
     device: {
       title: '此瀏覽器',

@@ -18,7 +18,10 @@ public sealed class JwtOptions
     /// <summary>Base64 HMAC key (≥ 256 bit). Provided via configuration / secret store, never source code.</summary>
     public string SigningKey { get; set; } = string.Empty;
     public int AccessTokenMinutes { get; set; } = 15;
+    /// <summary>Lifetime of a normal session, counted from sign-in (not extended by use).</summary>
     public int RefreshTokenHours { get; set; } = 12;
+    /// <summary>"Keep me signed in": the session ends after this many days without use; every refresh extends it.</summary>
+    public int RememberMeDays { get; set; } = 30;
 
     public SymmetricSecurityKey GetKey() => new(Convert.FromBase64String(SigningKey));
 }
@@ -61,5 +64,6 @@ public sealed class TokenService(IOptions<JwtOptions> options, IClock clock)
     public static string Hash(string value) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
-    public DateTime RefreshExpiry() => clock.UtcNow.AddHours(_options.RefreshTokenHours);
+    public DateTime RefreshExpiry(bool rememberMe = false) =>
+        rememberMe ? clock.UtcNow.AddDays(_options.RememberMeDays) : clock.UtcNow.AddHours(_options.RefreshTokenHours);
 }
