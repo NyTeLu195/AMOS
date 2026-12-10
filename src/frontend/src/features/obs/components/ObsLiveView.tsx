@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, EmptyState, ErrorState, LoadingState } from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { Permissions } from '@/lib/auth/permissions';
 import {
+  BanCheckResults,
   Countdown,
   DataFreshnessBanner,
   DraftBoard,
@@ -87,6 +90,7 @@ function ObsBoard({ snapshot, receivedAt }: { snapshot: LiveSnapshot; receivedAt
   const hasSubstitution = Object.values(replacements).some((r) => Object.keys(r).length > 0);
   const gbpPlace = globalBanPickPlacement(snapshot, hasSubstitution);
   const gbp = snapshot.globalBanPick;
+  const { hasPermission } = useAuth();
 
   const globalBanPickSection = (
     <section className="obs-panel">
@@ -102,6 +106,18 @@ function ObsBoard({ snapshot, receivedAt }: { snapshot: LiveSnapshot; receivedAt
         size="lg"
         teamHeader={{ sideOf: (id) => sideOf(sides, id) }}
       />
+      {snapshot.banScreenChecks && game && (
+        <div className="obs-ban-check">
+          <div className="obs-panel__title">{t('matches.banCheck.cardTitle')}</div>
+          <BanCheckResults
+            checks={snapshot.banScreenChecks}
+            match={match}
+            catalog={catalog}
+            gameNumber={game.gameNumber}
+            canCheck={hasPermission(Permissions.MatchesCheckBanScreen)}
+          />
+        </div>
+      )}
     </section>
   );
 

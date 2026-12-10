@@ -857,6 +857,8 @@ export interface LiveSnapshot {
   /** Running attempt of the current game. */
   currentAttemptId: Guid | null;
   globalBanPick: GlobalBanPickView;
+  /** Latest ban screen check per team for the latest game (ADR-057); null / missing for teams and without the permission. */
+  banScreenChecks?: BanCheckView[] | null;
   /** Confirmation window of the current game, if any. */
   confirmation: ConfirmationView | null;
   pendingOverrides: PendingOverrideView[];
@@ -1075,4 +1077,57 @@ export interface ResetMatchRequest {
   reason: string;
   /** Must equal the match code (case-insensitive). */
   confirmationCode: string;
+}
+
+// ------------------------------------------------------------------ ban screen check (ADR-057)
+
+/** How sure the server is about a tile: Certain (matches an in-game sample), Likely (closest website avatar), Unsure. */
+export type BanCheckConfidence = 'Certain' | 'Likely' | 'Unsure';
+
+export interface BanCheckTile {
+  imageIndex: number;
+  index: number;
+  /** PNG preview of the tile as found on the screenshot. */
+  cropDataUrl: string;
+  /** Suggested hero (best candidate). */
+  heroId: Guid | null;
+  confidence: BanCheckConfidence;
+  /** Closest heroes, best first. */
+  candidates: { heroId: Guid; distance: number }[];
+}
+
+export interface BanCheckScan {
+  checkId: Guid;
+  gameId: Guid;
+  gameNumber: number;
+  teamId: Guid;
+  globalBanPickApplied: boolean;
+  /** Heroes that must be banned for the team in this game. */
+  expectedHeroIds: Guid[];
+  tiles: BanCheckTile[];
+}
+
+export interface ConfirmBanCheckRequest {
+  /** Hero of every tile; null = not a hero. */
+  tiles: { index: number; heroId: Guid | null }[];
+  /** Heroes on the screenshots that were not found as a tile. */
+  addedHeroIds: Guid[];
+}
+
+export interface BanCheckView {
+  id: Guid;
+  gameId: Guid;
+  gameNumber: number;
+  teamId: Guid;
+  globalBanPickApplied: boolean;
+  isCorrect: boolean;
+  expectedHeroIds: Guid[];
+  foundHeroIds: Guid[];
+  missingHeroIds: Guid[];
+  extraHeroIds: Guid[];
+  screenshotCount: number;
+  checkedAt: IsoDateTime;
+  checkedByName: string | null;
+  /** The expected list changed since the check (e.g. a result was corrected): check again. */
+  outdated: boolean;
 }

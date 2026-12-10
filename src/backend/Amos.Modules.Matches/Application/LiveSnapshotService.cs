@@ -23,7 +23,8 @@ public sealed class LiveSnapshotService(
     ICurrentUser currentUser,
     IClock clock,
     IDataFreshnessProvider freshness,
-    Amos.Modules.Tournaments.IMatchSettingsResolver settingsResolver)
+    Amos.Modules.Tournaments.IMatchSettingsResolver settingsResolver,
+    BanScreenCheckService banChecks)
 {
     public async Task<object> GetAsync(Guid matchId, CancellationToken ct)
     {
@@ -132,6 +133,8 @@ public sealed class LiveSnapshotService(
         var overrides = await db.Set<OverrideRequest>().AsNoTracking().Where(o => o.MatchId == matchId && o.Status == OverrideStatus.Pending).ToListAsync(ct);
         var substitutions = await db.Set<SubstitutionRecord>().AsNoTracking().Where(s => s.MatchId == matchId).ToListAsync(ct);
         var campSignatures = await db.Set<CampSignature>().AsNoTracking().Where(s => s.MatchId == matchId).ToListAsync(ct);
+        // Ban screen checks of the latest game (ADR-057): referees and OBS only.
+        var banScreenChecks = !viewer.IsTeam && currentUser.HasPermission(Permissions.MatchesCheckBanScreen) ? await banChecks.LatestAsync(match, current, ct) : null;
 
         // §41.3: on Cloud, data of a tournament operated by a Local Server is a replica – viewers get its freshness.
         var dataFreshness = await freshness.ForTournamentAsync(match.TournamentId, ct);
@@ -159,6 +162,7 @@ public sealed class LiveSnapshotService(
             currentGameId = current?.Id,
             currentAttemptId = currentAttempt?.Id,
             globalBanPick,
+            banScreenChecks,
             confirmation,
             pendingOverrides = overrides.Select(o => new
             {

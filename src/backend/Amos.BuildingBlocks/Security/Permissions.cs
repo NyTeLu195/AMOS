@@ -64,6 +64,8 @@ public static class Permissions
     public const string ItemsView = "Items.View";
     /// <summary>Open and print the Match Report / Replacement Report of a match (ADR-048).</summary>
     public const string MatchesViewReport = "Matches.ViewReport";
+    /// <summary>Check a screenshot of the in-game ban list against Global Ban/Pick, and see the results (ADR-057).</summary>
+    public const string MatchesCheckBanScreen = "Matches.CheckBanScreen";
     /// <summary>Test support: return a match to Scheduled (only when Matches:ResetEnabled is true).</summary>
     public const string MatchesReset = "Matches.Reset";
 
@@ -104,7 +106,7 @@ public static class Permissions
         TournamentsView, HeroesView, MatchesViewSchedule, MatchesOperate, MatchesForceStart, MatchesControlTimer,
         MatchesOverride, MatchesRemake, MatchesViewLive, MatchesViewHistory, IncidentsManage, ViolationsRecord,
         PenaltiesWarn, PenaltiesRequest, ChangeRequestsCreate, StandingsView, NotificationsMonitor, DevicesView,
-        ItemsView, MatchesViewReport,
+        ItemsView, MatchesViewReport, MatchesCheckBanScreen,
     ];
 
     private static readonly string[] RefereeLeadExtra =
@@ -126,7 +128,7 @@ public static class Permissions
     public static IReadOnlyDictionary<string, string[]> DefaultRolePermissions { get; } = new Dictionary<string, string[]>
     {
         [Roles.Team] = [TeamParticipate, HeroesView, NotificationsAcknowledge],
-        [Roles.Obs] = [MatchesViewLive, MatchesViewHistory, MatchesViewSchedule, StandingsView, HeroesView, NotificationsAcknowledge, TournamentsView],
+        [Roles.Obs] = [MatchesViewLive, MatchesViewHistory, MatchesViewSchedule, StandingsView, HeroesView, NotificationsAcknowledge, TournamentsView, MatchesCheckBanScreen],
         [Roles.Referee] = RefereePermissions,
         [Roles.RefereeLead] = RefereePermissions.Concat(RefereeLeadExtra).Distinct().ToArray(),
         [Roles.Admin] = RefereePermissions.Concat(RefereeLeadExtra).Concat(AdminExtra).Distinct().ToArray(),

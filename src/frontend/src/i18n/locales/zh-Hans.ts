@@ -597,6 +597,7 @@ export const zhHans: Messages = {
     Matches_ViewLive: '查看实时比赛',
     Matches_ViewHistory: '查看比赛记录',
     Matches_ViewReport: '查看 / 打印比赛报告',
+    Matches_CheckBanScreen: '核对游戏内禁用画面',
     Matches_DirectEdit: '直接编辑比赛数据',
     Matches_Reset: '重置比赛（测试支持）',
     Team_Participate: '以战队身份参赛',

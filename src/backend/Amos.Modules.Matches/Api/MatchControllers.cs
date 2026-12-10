@@ -178,6 +178,42 @@ public sealed class MatchesController(
         var saved = await files.SaveAsync("evidence", stream, LocalFileStore.Images, 10 * 1024 * 1024, ct);
         return new { path = saved.RelativePath };
     }
+
+    /// <summary>
+    /// Ban screen check (ADR-057): screenshots (1–4) of one team's in-game "Ban heroes" list → recognised tiles and the
+    /// heroes expected for that team. Nothing is saved as a result until <see cref="ConfirmBanCheck"/>.
+    /// </summary>
+    [HttpPost("{id:guid}/ban-checks")]
+    [RequirePermission(Permissions.MatchesCheckBanScreen)]
+    [RequestSizeLimit(BanScreenCheckService.MaxImages * BanScreenCheckService.MaxImageBytes + 1024 * 1024)]
+    public async Task<BanCheckScanDto> ScanBanCheck(Guid id, [FromForm] Guid teamId, [FromForm] List<IFormFile> files, [FromServices] BanScreenCheckService checks, CancellationToken ct)
+    {
+        var streams = files.Select(f => (f.OpenReadStream(), f.Length)).ToList();
+        try
+        {
+            return await checks.ScanAsync(id, teamId, streams, ct);
+        }
+        finally
+        {
+            foreach (var (stream, _) in streams) await stream.DisposeAsync();
+        }
+    }
+
+    /// <summary>Saves the check with the heroes confirmed by staff; shown to the referees of the match.</summary>
+    [HttpPost("{id:guid}/ban-checks/{checkId:guid}/confirm")]
+    [RequirePermission(Permissions.MatchesCheckBanScreen)]
+    public Task<BanCheckDto> ConfirmBanCheck(Guid id, Guid checkId, [FromBody] ConfirmBanCheckRequest r, [FromServices] BanScreenCheckService checks, CancellationToken ct) =>
+        checks.ConfirmAsync(id, checkId, r, ct);
+
+    /// <summary>A screenshot kept with a saved check (evidence).</summary>
+    [HttpGet("{id:guid}/ban-checks/{checkId:guid}/screenshots/{index:int}")]
+    [RequirePermission(Permissions.MatchesCheckBanScreen)]
+    public async Task<IActionResult> BanCheckScreenshot(Guid id, Guid checkId, int index, [FromServices] BanScreenCheckService checks, CancellationToken ct)
+    {
+        var (stream, contentType) = await checks.OpenScreenshotAsync(id, checkId, index, ct);
+        Response.Headers.CacheControl = "private, max-age=3600";
+        return File(stream, contentType);
+    }
 }
 
 [Route("api/games")]

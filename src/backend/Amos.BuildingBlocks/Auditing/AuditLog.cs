@@ -128,6 +128,7 @@ public static class AuditActions
     public const string MatchSelectionConfirmed = "Match.SelectionConfirmed";
     public const string MatchSelectionUnlocked = "Match.SelectionUnlocked";
     public const string CampSignature = "Match.CampSignature";
+    public const string BanScreenCheck = "Match.BanScreenCheck";
     public const string MatchStart = "Match.Start";
     public const string ForceStart = "Match.ForceStart";
     public const string TeamView = "Match.TeamView";

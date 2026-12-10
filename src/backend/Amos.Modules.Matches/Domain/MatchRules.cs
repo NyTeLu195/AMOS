@@ -7,6 +7,11 @@ namespace Amos.Modules.Matches.Domain;
 public static class MatchErrors
 {
     public const string MatchNotFound = "MATCH_NOT_FOUND";
+    public const string BanCheckNoGame = "BAN_CHECK_NO_GAME";
+    public const string BanCheckImages = "BAN_CHECK_IMAGES";
+    public const string BanCheckNoTiles = "BAN_CHECK_NO_TILES";
+    public const string BanCheckExpired = "BAN_CHECK_EXPIRED";
+    public const string BanCheckTilesInvalid = "BAN_CHECK_TILES_INVALID";
     public const string ResetDisabled = "MATCH_RESET_DISABLED";
     public const string ResetConfirmationMismatch = "MATCH_RESET_CONFIRMATION_MISMATCH";
     public const string ResetBlocked = "MATCH_RESET_BLOCKED";

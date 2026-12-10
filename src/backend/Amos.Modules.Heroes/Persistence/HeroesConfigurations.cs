@@ -131,6 +131,19 @@ internal sealed class HeroAssetConfiguration : IEntityTypeConfiguration<HeroAsse
     }
 }
 
+internal sealed class HeroIconSampleConfiguration : IEntityTypeConfiguration<HeroIconSample>
+{
+    public void Configure(EntityTypeBuilder<HeroIconSample> b)
+    {
+        b.ToTable("HeroIconSamples", Schema.Name);
+        b.HasKey(x => x.Id);
+        b.Property(x => x.StoragePath).HasMaxLength(400);
+        b.Property(x => x.ContentHash).HasMaxLength(64).IsFixedLength();
+        b.HasOne<Hero>().WithMany().HasForeignKey(x => x.HeroId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.HeroId, x.ContentHash }).IsUnique();
+    }
+}
+
 internal sealed class HeroSyncSourceConfiguration : IEntityTypeConfiguration<HeroSyncSource>
 {
     public void Configure(EntityTypeBuilder<HeroSyncSource> b)

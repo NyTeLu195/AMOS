@@ -289,6 +289,32 @@ public sealed class CampSignature : Entity
     public Guid? SignedByUserId { get; set; }
 }
 
+/// <summary>
+/// Check of the in-game ban list against Global Ban/Pick (ADR-057): OBS / referee uploads screenshots of one team's
+/// "Ban heroes" list, confirms the recognised heroes, and the result is kept per game and team for the referees.
+/// Hero id lists are JSON arrays; <c>Expected</c> is the list that applied when the check was saved.
+/// </summary>
+public sealed class BanScreenCheck : Entity
+{
+    public Guid MatchId { get; set; }
+    public Guid GameId { get; set; }
+    public int GameNumber { get; set; }
+    public Guid TeamId { get; set; }
+    /// <summary>Global Ban/Pick counted for this game (off, or reset for a deciding game → only locked heroes expected).</summary>
+    public bool GlobalBanPickApplied { get; set; }
+    public string ExpectedHeroIdsJson { get; set; } = "[]";
+    /// <summary>Heroes found on the screenshots, as confirmed.</summary>
+    public string FoundHeroIdsJson { get; set; } = "[]";
+    public string MissingHeroIdsJson { get; set; } = "[]";
+    public string ExtraHeroIdsJson { get; set; } = "[]";
+    public bool IsCorrect { get; set; }
+    /// <summary>File store paths of the screenshots (evidence).</summary>
+    public string ScreenshotPathsJson { get; set; } = "[]";
+    public DateTime CheckedAt { get; set; }
+    public Guid? CheckedByUserId { get; set; }
+    public string? CheckedByName { get; set; }
+}
+
 /// <summary>Substitutions counted when a game attempt starts (§24.1).</summary>
 public sealed class SubstitutionRecord
 {

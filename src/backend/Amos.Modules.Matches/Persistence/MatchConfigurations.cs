@@ -181,6 +181,24 @@ internal sealed class CampSignatureConfiguration : IEntityTypeConfiguration<Camp
     }
 }
 
+internal sealed class BanScreenCheckConfiguration : IEntityTypeConfiguration<BanScreenCheck>
+{
+    public void Configure(EntityTypeBuilder<BanScreenCheck> b)
+    {
+        b.ToTable("BanScreenChecks", Schema.Name);
+        b.HasOne<Match>().WithMany().HasForeignKey(x => x.MatchId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Game>().WithMany().HasForeignKey(x => x.GameId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Team>().WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.MatchId, x.GameId, x.TeamId, x.CheckedAt });
+        b.Property(x => x.ExpectedHeroIdsJson).HasMaxLength(-1).IsRequired();
+        b.Property(x => x.FoundHeroIdsJson).HasMaxLength(-1).IsRequired();
+        b.Property(x => x.MissingHeroIdsJson).HasMaxLength(-1).IsRequired();
+        b.Property(x => x.ExtraHeroIdsJson).HasMaxLength(-1).IsRequired();
+        b.Property(x => x.ScreenshotPathsJson).HasMaxLength(4000).IsRequired();
+        b.Property(x => x.CheckedByName).HasMaxLength(200);
+    }
+}
+
 internal sealed class SubstitutionRecordConfiguration : IEntityTypeConfiguration<SubstitutionRecord>
 {
     public void Configure(EntityTypeBuilder<SubstitutionRecord> b)

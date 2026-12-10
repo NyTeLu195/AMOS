@@ -1,6 +1,9 @@
 import { api } from '@/lib/api/client';
 import type { DesktopCommandAction, DesktopPolicy, SetDesktopPolicyRequest } from '@/lib/api/types';
 import type {
+  BanCheckScan,
+  BanCheckView,
+  ConfirmBanCheckRequest,
   StrategyRoomDto,
   AttemptIdResponse,
   CreateOverrideRequest,
@@ -126,6 +129,18 @@ export const matchesApi = {
     api.put<DesktopPolicy>(`/api/matches/${enc(id)}/strategy-rooms/policy`, body),
   /** POST /api/matches/{id}/screenshots — result screenshot (image ≤ 10 MB) → private path for EndGameRequest. */
   uploadScreenshot: (id: Guid, file: File | Blob) => api.upload<ScreenshotUploadResponse>(`/api/matches/${enc(id)}/screenshots`, file),
+  /** POST /api/matches/{id}/ban-checks — screenshots (1–4, ≤ 10 MB) of one team's in-game ban list → recognised tiles. */
+  scanBanCheck: (id: Guid, teamId: Guid, files: readonly (File | Blob)[]) => {
+    const form = new FormData();
+    form.append('teamId', teamId);
+    for (const f of files) form.append('files', f);
+    return api.post<BanCheckScan>(`/api/matches/${enc(id)}/ban-checks`, form);
+  },
+  /** POST /api/matches/{id}/ban-checks/{checkId}/confirm — saves the check with the confirmed heroes (shown to referees). */
+  confirmBanCheck: (id: Guid, checkId: Guid, body: ConfirmBanCheckRequest) =>
+    api.post<BanCheckView>(`/api/matches/${enc(id)}/ban-checks/${enc(checkId)}/confirm`, body),
+  /** GET a screenshot kept with a saved check (evidence). */
+  banCheckScreenshot: (id: Guid, checkId: Guid, index: number) => api.blob(`/api/matches/${enc(id)}/ban-checks/${enc(checkId)}/screenshots/${index}`),
 
   /** POST /api/games/{id}/end — needs a saved draft; statistics validated against settings.gameStatistics. */
   endGame: (gameId: Guid, body: EndGameRequest, options?: CommandOptions) => api.post(`/api/games/${enc(gameId)}/end`, body, options),

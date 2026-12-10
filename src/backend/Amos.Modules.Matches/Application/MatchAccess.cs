@@ -130,6 +130,10 @@ public sealed class MatchAccess(
     public void PublishReferees(Match match, string eventName, object data) =>
         realtime.Publish(eventName, data, RealtimeGroups.MatchReferees(match.Id));
 
+    /// <summary>Referees and OBS of the match room (not the teams).</summary>
+    public void PublishStaff(Match match, string eventName, object data) =>
+        realtime.Publish(eventName, data, RealtimeGroups.MatchReferees(match.Id), RealtimeGroups.MatchObs(match.Id));
+
     public void PublishTeam(Match match, Guid teamId, string eventName, object data) =>
         realtime.Publish(eventName, data, RealtimeGroups.MatchTeam(match.Id, teamId));
 

@@ -599,6 +599,7 @@ export const en = {
     Matches_ViewLive: 'View live matches',
     Matches_ViewHistory: 'View match history',
     Matches_ViewReport: 'View / print match reports',
+    Matches_CheckBanScreen: 'Check the in-game ban screen',
     Matches_DirectEdit: 'Directly edit match data',
     Matches_Reset: 'Reset matches (test support)',
     Team_Participate: 'Participate as a team',

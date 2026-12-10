@@ -7,6 +7,7 @@ import {
   ACTIVE_MATCH_STATUSES,
   ConnectionPanel,
   DraftBoard,
+  BanCheckResults,
   GameResultsTable,
   GlobalBanPickPanel,
   LineupCards,
@@ -223,6 +224,17 @@ export function Workspace({ matchId, onBack }: { matchId: Guid; onBack: () => vo
           {snapshot.settings && (
             <Card title={t('matches.globalBanPick.title')}>
               <GlobalBanPickPanel globalBanPick={snapshot.globalBanPick} match={m} catalog={catalog} planned={snapshot.settingsSource === 'Planned'} settings={snapshot.settings} gameNumber={snapshot.games.find((x) => x.id === snapshot.currentGameId)?.gameNumber ?? null} teamHeader={{ sideOf: (id) => sideOf(game, id) }} />
+            </Card>
+          )}
+          {snapshot.banScreenChecks && snapshot.games.length > 0 && (
+            <Card title={t('matches.banCheck.cardTitle')}>
+              <BanCheckResults
+                checks={snapshot.banScreenChecks}
+                match={m}
+                catalog={catalog}
+                gameNumber={snapshot.games.find((x) => x.id === snapshot.currentGameId)?.gameNumber ?? null}
+                canCheck={hasPermission(Permissions.MatchesCheckBanScreen)}
+              />
             </Card>
           )}
         </div>

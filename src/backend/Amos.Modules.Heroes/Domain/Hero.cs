@@ -139,3 +139,30 @@ public sealed class HeroAsset : Entity
     public ValueSource ValueSource { get; private set; }
     public DateTime CreatedAt { get; private set; }
 }
+
+/// <summary>
+/// Hero icon as it appears in the game client, cut from a "Ban heroes" screenshot and confirmed by staff. Used as a
+/// reference by the ban screen check, next to the official avatar (in-game art often differs from the website).
+/// Kept per server: the image file lives in the local file store.
+/// </summary>
+[Amos.BuildingBlocks.Persistence.NotSynchronized]
+public sealed class HeroIconSample : Entity
+{
+    private HeroIconSample() { }
+
+    public HeroIconSample(Guid heroId, string storagePath, string contentHash, Guid? createdByUserId, DateTime createdAt)
+    {
+        HeroId = heroId;
+        StoragePath = storagePath;
+        ContentHash = contentHash;
+        CreatedByUserId = createdByUserId;
+        CreatedAt = createdAt;
+    }
+
+    public Guid HeroId { get; private set; }
+    /// <summary>Path in the file store (PNG).</summary>
+    public string StoragePath { get; private set; } = null!;
+    public string ContentHash { get; private set; } = null!;
+    public Guid? CreatedByUserId { get; private set; }
+    public DateTime CreatedAt { get; private set; }
+}

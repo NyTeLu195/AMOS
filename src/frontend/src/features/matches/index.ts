@@ -81,6 +81,7 @@ export { LineupCards, type LineupCardsProps } from './components/LineupCards';
 export { LineupView, type LineupViewProps } from './components/LineupView';
 export { DraftBoard, type DraftBoardProps } from './components/DraftBoard';
 export { GlobalBanPickPanel, type GlobalBanPickPanelProps } from './components/GlobalBanPickPanel';
+export { BanCheckDialog, BanCheckResults, type BanCheckDialogProps, type BanCheckResultsProps } from './components/BanScreenCheck';
 export { Countdown, type CountdownProps } from './components/Countdown';
 export { DataFreshnessBanner, type DataFreshnessBannerProps } from './components/DataFreshness';
 export { GameResultsTable, type GameResultsTableProps } from './components/GameResultsTable';

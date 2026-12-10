@@ -4,6 +4,7 @@ namespace Amos.Modules.Heroes.Application;
 public static class HeroErrors
 {
     // Run-level source errors
+    public const string IconImageInvalid = "HERO_ICON_IMAGE_INVALID";
     public const string SourceUnreachable = "HERO_SOURCE_UNREACHABLE";
     public const string SourceRejected = "HERO_SOURCE_REJECTED";
     public const string SourceInvalidPayload = "HERO_SOURCE_INVALID_PAYLOAD";

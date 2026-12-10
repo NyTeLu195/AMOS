@@ -1367,6 +1367,40 @@ namespace Amos.Host.Persistence.Migrations
                     b.ToTable("HeroClassAssignments", "hero");
                 });
 
+            modelBuilder.Entity("Amos.Modules.Heroes.Domain.HeroIconSample", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("HeroId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("StoragePath")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HeroId", "ContentHash")
+                        .IsUnique();
+
+                    b.ToTable("HeroIconSamples", "hero");
+                });
+
             modelBuilder.Entity("Amos.Modules.Heroes.Domain.HeroLocalizedName", b =>
                 {
                     b.Property<Guid>("HeroId")
@@ -2026,6 +2060,76 @@ namespace Amos.Host.Persistence.Migrations
                     b.HasKey("AttemptId");
 
                     b.ToTable("AttemptResultDetails", "match");
+                });
+
+            modelBuilder.Entity("Amos.Modules.Matches.Domain.BanScreenCheck", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CheckedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("CheckedByName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("CheckedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ExpectedHeroIdsJson")
+                        .IsRequired()
+                        .HasMaxLength(-1)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ExtraHeroIdsJson")
+                        .IsRequired()
+                        .HasMaxLength(-1)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FoundHeroIdsJson")
+                        .IsRequired()
+                        .HasMaxLength(-1)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("GameNumber")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("GlobalBanPickApplied")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("MatchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("MissingHeroIdsJson")
+                        .IsRequired()
+                        .HasMaxLength(-1)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ScreenshotPathsJson")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GameId");
+
+                    b.HasIndex("TeamId");
+
+                    b.HasIndex("MatchId", "GameId", "TeamId", "CheckedAt");
+
+                    b.ToTable("BanScreenChecks", "match");
                 });
 
             modelBuilder.Entity("Amos.Modules.Matches.Domain.CampSignature", b =>
@@ -4689,6 +4793,15 @@ namespace Amos.Host.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Amos.Modules.Heroes.Domain.HeroIconSample", b =>
+                {
+                    b.HasOne("Amos.Modules.Heroes.Domain.Hero", null)
+                        .WithMany()
+                        .HasForeignKey("HeroId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Amos.Modules.Heroes.Domain.HeroLocalizedName", b =>
                 {
                     b.HasOne("Amos.Modules.Heroes.Domain.Hero", null)
@@ -4788,6 +4901,27 @@ namespace Amos.Host.Persistence.Migrations
                     b.HasOne("Amos.Modules.Matches.Domain.GameAttempt", null)
                         .WithMany()
                         .HasForeignKey("AttemptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Amos.Modules.Matches.Domain.BanScreenCheck", b =>
+                {
+                    b.HasOne("Amos.Modules.Matches.Domain.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Amos.Modules.Matches.Domain.Match", null)
+                        .WithMany()
+                        .HasForeignKey("MatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Amos.Modules.Tournaments.Domain.Team", null)
+                        .WithMany()
+                        .HasForeignKey("TeamId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

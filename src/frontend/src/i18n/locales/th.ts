@@ -597,6 +597,7 @@ export const th: Messages = {
     Matches_ViewLive: 'ดูแมตช์สด',
     Matches_ViewHistory: 'ดูประวัติแมตช์',
     Matches_ViewReport: 'ดู / พิมพ์รายงานการแข่งขัน',
+    Matches_CheckBanScreen: 'ตรวจหน้าจอแบนในเกม',
     Matches_DirectEdit: 'แก้ไขข้อมูลแมตช์โดยตรง',
     Matches_Reset: 'รีเซ็ตแมตช์ (สำหรับการทดสอบ)',
     Team_Participate: 'เข้าร่วมในฐานะทีม',

@@ -1,5 +1,19 @@
 # PROGRESS
 
+## 2026-12-10 – Kiểm tra màn cấm tướng trong game (ADR-057)
+
+- OBS / trọng tài bấm **Kiểm tra** ở thẻ **Kiểm tra cấm tướng trong game** (màn OBS và bàn trọng tài), chọn đội, tải / kéo
+  thả / dán (Ctrl+V) 1–4 ảnh chụp danh sách Cấm tướng → AMOS tìm từng ô tướng và đoán tướng (máy chủ tự so ảnh, không dùng
+  AI hay dịch vụ ngoài) → người kiểm tra xem ảnh cắt cạnh tướng đoán, sửa nếu sai, thêm tướng bị sót → **Lưu kết quả**.
+- So với danh sách cần cấm của đội ở ván mới nhất (tướng đã chọn ở các ván trước khi Global Ban/Pick áp dụng + tướng bị
+  khóa): **Đúng / Thiếu / Thừa**. Kết quả lưu theo ván và đội kèm ảnh làm bằng chứng; trọng tài thấy ngay ai kiểm tra, lúc
+  nào, cấm thiếu / nhầm tướng nào; tự báo **Cần kiểm tra lại** khi danh sách cần cấm thay đổi.
+- Hệ thống học từ các ô đã xác nhận: lần đầu nhiều ô "Chưa chắc" (avatar web khác icon trong game), sau đó cùng tướng được
+  nhận "Chắc chắn". Thử trên dev với ảnh thật 1920×1080: tìm đủ 11/11 ô; sau khi học 11/11 "Chắc chắn"; quét ~0,7 giây
+  (lần đầu sau khởi động ~7 giây để dựng chỉ mục).
+- Quyền mới **Kiểm tra màn cấm tướng trong game** `Matches.CheckBanScreen` (OBS, trọng tài, trưởng trọng tài, Admin).
+  Bảng `match.BanScreenChecks`, `hero.HeroIconSamples` (migration `BanScreenChecks`). Thư viện SkiaSharp (MIT).
+
 ## 2026-12-10 – Duy trì đăng nhập
 
 - Màn đăng nhập có ô **Duy trì đăng nhập** (trình duyệt nhớ lựa chọn lần trước). Phiên có tick tự gia hạn mỗi lần làm mới
