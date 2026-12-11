@@ -46,7 +46,16 @@ export const HeroPicker = forwardRef<HeroPickerHandle, HeroPickerProps>(function
   const [availableOnly, setAvailableOnly] = useState(false);
   const [highlight, setHighlight] = useState(0);
 
-  useImperativeHandle(ref, () => ({ focus: () => inputRef.current?.focus() }), []);
+  useImperativeHandle(ref, () => ({ focus: () => inputRef.current?.focus({ preventScroll: true }) }), []);
+
+  // A new target slot (slot clicked, or auto-advance after a pick / a live update) puts the cursor in the search box,
+  // unless the Referee is working elsewhere (another input, a dialog) — then the focus is left alone.
+  useEffect(() => {
+    if (!slot) return;
+    const active = document.activeElement;
+    const free = !active || active === document.body || !!active.closest('.ref-picker, .draft-board, .ref-slot-bar button');
+    if (free && !document.querySelector('[role="dialog"]')) inputRef.current?.focus({ preventScroll: true });
+  }, [slot?.actionOrder]);
 
   const classes = useMemo(() => {
     const map = new Map<string, string>();
@@ -128,7 +137,6 @@ export const HeroPicker = forwardRef<HeroPickerHandle, HeroPickerProps>(function
             aria-label={t('referee.draft.search')}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            disabled={disabled}
             autoComplete="off"
           />
         </div>

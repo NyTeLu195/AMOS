@@ -1,5 +1,11 @@
 # PROGRESS
 
+## 2026-12-11 – Bàn trọng tài: con trỏ luôn ở ô tìm tướng khi nhập ban/pick
+
+- Bấm vào một ô ban/pick, hoặc tự chuyển sang ô kế tiếp sau khi chọn tướng, con trỏ nằm sẵn trong ô "Tìm tướng" để gõ
+  ngay, không phải bấm chuột vào ô tìm kiếm nữa. Ô tìm kiếm không còn bị khóa trong lúc đang lưu (trước đây khóa làm mất
+  con trỏ); chọn tướng vẫn bị chặn cho tới khi lưu xong. Không giành con trỏ khi đang ở ô nhập khác hoặc hộp thoại.
+
 ## 2026-12-11 – Xem lại lần kiểm tra cấm tướng, chọn tướng có tìm kiếm (ADR-057)
 
 - Thẻ "In-game ban check" có nút **Xem lại**: mở lại lần kiểm tra đã lưu như lúc xác nhận — ảnh cắt từng ô cạnh avatar
