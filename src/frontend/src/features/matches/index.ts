@@ -75,6 +75,7 @@ export * from './time';
 export { GameStatusBadge, MatchStatusBadge, ResultTypeBadge, SideBadge, TimerStatusBadge } from './components/Badges';
 export { TeamLogo, publicFileSrc } from './components/TeamLogo';
 export { HeroAvatar, HeroChip, HeroChips } from './components/HeroAvatar';
+export { HeroPicker, heroSearchKey } from './components/HeroPicker';
 export { Scoreboard, type ScoreboardProps } from './components/Scoreboard';
 export { LiveMatchHeader, type LiveMatchHeaderProps } from './components/LiveMatchHeader';
 export { LineupCards, type LineupCardsProps } from './components/LineupCards';

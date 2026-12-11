@@ -6,8 +6,9 @@ import { useErrorText, useFormat } from '@/i18n/helpers';
 import { matchesApi } from '../api';
 import { matchKeys, type HeroCatalog } from '../hooks';
 import { teamName } from '../selectors';
-import type { BanCheckConfidence, BanCheckScan, BanCheckView, Guid, MatchSummaryDto } from '../types';
+import type { BanCheckConfidence, BanCheckDetail, BanCheckScan, BanCheckView, Guid, MatchSummaryDto } from '../types';
 import { HeroAvatar, HeroChips } from './HeroAvatar';
+import { HeroPicker } from './HeroPicker';
 import { ImageCropper } from './ImageCropper';
 import { TeamLogo } from './TeamLogo';
 
@@ -153,7 +154,6 @@ export function BanCheckDialog({ open, onClose, match, catalog, defaultTeamId }:
     return new Set([...seen.entries()].filter(([, n]) => n > 1).map(([id]) => id));
   }, [choices]);
 
-  const sortedHeroes = useMemo(() => [...catalog.heroes].sort((a, b) => a.name.localeCompare(b.name)), [catalog.heroes]);
   const nameOf = (id: Guid) => catalog.get(id)?.name ?? '?';
 
   const choose = (index: number, heroId: string) => {
@@ -300,27 +300,17 @@ export function BanCheckDialog({ open, onClose, match, catalog, defaultTeamId }:
                       <img className="ban-check__crop" src={tile.cropDataUrl} alt="" width={64} height={64} />
                       <HeroAvatar hero={catalog.get(value)} size={64} />
                     </div>
-                    <select className="select" value={value} onChange={(e) => choose(tile.index, e.target.value)} aria-label={t('matches.banCheck.tileHero', { n: tile.index + 1 })}>
-                      <option value="">{t('matches.banCheck.notAHero')}</option>
-                      <optgroup label={t('matches.banCheck.closest')}>
-                        {candidateIds.map((id) => (
-                          <option key={id} value={id}>
-                            {nameOf(id)}
-                            {expected.has(id) ? ' ✓' : ''}
-                          </option>
-                        ))}
-                      </optgroup>
-                      <optgroup label={t('matches.banCheck.allHeroes')}>
-                        {sortedHeroes
-                          .filter((h) => !candidateIds.includes(h.id))
-                          .map((h) => (
-                            <option key={h.id} value={h.id}>
-                              {h.name}
-                              {expected.has(h.id) ? ' ✓' : ''}
-                            </option>
-                          ))}
-                      </optgroup>
-                    </select>
+                    <HeroPicker
+                      catalog={catalog}
+                      value={value}
+                      onChange={(id) => choose(tile.index, id)}
+                      suggestions={candidateIds}
+                      suggestionsLabel={t('matches.banCheck.closest')}
+                      marked={expected}
+                      markedLabel={t('matches.banCheck.mustBan')}
+                      noneLabel={t('matches.banCheck.notAHero')}
+                      aria-label={t('matches.banCheck.tileHero', { n: tile.index + 1 })}
+                    />
                     <div className="ban-check__tile-foot">
                       <Badge tone={CONFIDENCE_TONE[tile.confidence]}>{t(`matches.banCheck.confidence.${tile.confidence}`)}</Badge>
                       {needsReview && (
@@ -336,26 +326,20 @@ export function BanCheckDialog({ open, onClose, match, catalog, defaultTeamId }:
             </ul>
 
             <div className="ban-check__added">
-              <label className="field__label" htmlFor="ban-check-add">
-                {t('matches.banCheck.addMissed')}
-              </label>
+              <span className="field__label">{t('matches.banCheck.addMissed')}</span>
               <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <select
-                  id="ban-check-add"
-                  className="select"
+                <HeroPicker
+                  catalog={catalog}
                   value=""
-                  onChange={(e) => e.target.value && setAdded((a) => (a.includes(e.target.value) ? a : [...a, e.target.value]))}
-                >
-                  <option value="">{t('matches.banCheck.addMissedPick')}</option>
-                  {sortedHeroes
-                    .filter((h) => !found.has(h.id))
-                    .map((h) => (
-                      <option key={h.id} value={h.id}>
-                        {h.name}
-                        {expected.has(h.id) ? ' ✓' : ''}
-                      </option>
-                    ))}
-                </select>
+                  onChange={(id) => id && setAdded((a) => (a.includes(id) ? a : [...a, id]))}
+                  suggestions={missing}
+                  suggestionsLabel={t('matches.banCheck.missingLabel')}
+                  marked={expected}
+                  markedLabel={t('matches.banCheck.mustBan')}
+                  exclude={found}
+                  placeholder={t('matches.banCheck.addMissedPick')}
+                  aria-label={t('matches.banCheck.addMissed')}
+                />
                 {added.map((id) => (
                   <Button key={id} size="sm" variant="ghost" icon="x" onClick={() => setAdded((a) => a.filter((x) => x !== id))}>
                     {nameOf(id)}
@@ -407,6 +391,104 @@ function CheckScreenshots({ matchId, check }: { matchId: Guid; check: BanCheckVi
   );
 }
 
+/** A saved check as it was reviewed: the tiles with the hero chosen (and the one suggested when it was corrected). */
+function BanCheckReview({ match, check, catalog, onClose }: { match: MatchTeams; check: BanCheckView; catalog: HeroCatalog; onClose: () => void }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const errorText = useErrorText();
+  const [detail, setDetail] = useState<BanCheckDetail | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  useEffect(() => {
+    let alive = true;
+    matchesApi
+      .banCheckDetail(match.id, check.id)
+      .then((d) => alive && setDetail(d))
+      .catch((err) => alive && setError(err));
+    return () => {
+      alive = false;
+    };
+  }, [match.id, check.id]);
+
+  const c = detail?.check ?? check;
+  const expected = new Set(c.expectedHeroIds);
+  const matched = c.foundHeroIds.filter((id) => expected.has(id));
+  return (
+    <Modal open title={t('matches.banCheck.reviewTitle')} onClose={onClose} size="lg" footer={<Button onClick={onClose}>{t('common.close')}</Button>}>
+      <div className="ban-check">
+        <div className="ban-check__intro">
+          <strong>{t('matches.banCheck.scanTitle', { team: teamName(match, c.teamId), game: c.gameNumber })}</strong>
+          <span className="subtle">
+            {t('matches.banCheck.checkedBy', { game: c.gameNumber, by: c.checkedByName ?? '—', at: format.dateTime(c.checkedAt) })}
+            {' · '}
+            {c.globalBanPickApplied ? t('matches.banCheck.expectedGbp', { count: c.expectedHeroIds.length }) : t('matches.banCheck.expectedLocked', { count: c.expectedHeroIds.length })}
+          </span>
+        </div>
+        <div className="ban-check__summary">
+          <Badge tone={c.isCorrect ? 'success' : 'danger'} dot>
+            {c.isCorrect ? t('matches.banCheck.status.ok') : t('matches.banCheck.status.wrong')}
+          </Badge>
+          <Badge tone="success">{t('matches.banCheck.matched', { count: matched.length, total: expected.size })}</Badge>
+          <Badge tone={c.missingHeroIds.length ? 'danger' : 'neutral'}>{t('matches.banCheck.missing', { count: c.missingHeroIds.length })}</Badge>
+          <Badge tone={c.extraHeroIds.length ? 'danger' : 'neutral'}>{t('matches.banCheck.extra', { count: c.extraHeroIds.length })}</Badge>
+          {c.outdated && <Badge tone="warning">{t('matches.banCheck.status.outdated')}</Badge>}
+        </div>
+        {c.missingHeroIds.length > 0 && (
+          <div className="ban-check__diff">
+            <span className="ban-check__diff-label">{t('matches.banCheck.missingLabel')}</span>
+            <HeroChips heroIds={c.missingHeroIds} catalog={catalog} />
+          </div>
+        )}
+        {c.extraHeroIds.length > 0 && (
+          <div className="ban-check__diff">
+            <span className="ban-check__diff-label">{t('matches.banCheck.extraLabel')}</span>
+            <HeroChips heroIds={c.extraHeroIds} catalog={catalog} />
+          </div>
+        )}
+
+        {error ? (
+          <div className="field__error">{errorText(error)}</div>
+        ) : !detail ? (
+          <div className="subtle">{t('common.loading')}</div>
+        ) : detail.tiles.length === 0 ? (
+          <div className="subtle">{t('matches.banCheck.noTilesKept')}</div>
+        ) : (
+          <ul className="ban-check__tiles">
+            {detail.tiles.map((tile) => {
+              const id = tile.heroId ?? '';
+              const state = !id ? 'none' : expected.has(id) ? 'ok' : 'extra';
+              const corrected = tile.suggestedHeroId !== tile.heroId;
+              return (
+                <li key={tile.index} className={`ban-check__tile ban-check__tile--${state}`}>
+                  <div className="ban-check__pair">
+                    {tile.cropDataUrl ? <img className="ban-check__crop" src={tile.cropDataUrl} alt="" width={64} height={64} /> : <span className="ban-check__crop" />}
+                    <HeroAvatar hero={catalog.get(id)} size={64} />
+                  </div>
+                  <strong className="ban-check__tile-name">{id ? (catalog.get(id)?.name ?? '?') : t('matches.banCheck.notAHero')}</strong>
+                  <div className="ban-check__tile-foot">
+                    <Badge tone={CONFIDENCE_TONE[tile.confidence]}>{t(`matches.banCheck.confidence.${tile.confidence}`)}</Badge>
+                    {corrected && (
+                      <span className="subtle">
+                        {t('matches.banCheck.correctedFrom', { hero: tile.suggestedHeroId ? (catalog.get(tile.suggestedHeroId)?.name ?? '?') : '—' })}
+                      </span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {detail && detail.addedHeroIds.length > 0 && (
+          <div className="ban-check__diff">
+            <span className="ban-check__diff-label">{t('matches.banCheck.addedByHand')}</span>
+            <HeroChips heroIds={detail.addedHeroIds} catalog={catalog} />
+          </div>
+        )}
+        <CheckScreenshots matchId={match.id} check={c} />
+      </div>
+    </Modal>
+  );
+}
+
 export interface BanCheckResultsProps {
   checks: BanCheckView[] | null | undefined;
   match: MatchTeams;
@@ -425,6 +507,7 @@ export function BanCheckResults({ checks, match, catalog, gameNumber, canCheck }
   const { t } = useTranslation();
   const format = useFormat();
   const [dialogTeam, setDialogTeam] = useState<Guid | null>(null);
+  const [reviewing, setReviewing] = useState<BanCheckView | null>(null);
   const teams: Guid[] = [match.teamAId, match.teamBId];
   const logoOf = (id: Guid) => (id === match.teamAId ? match.teamALogo : match.teamBLogo);
 
@@ -472,17 +555,25 @@ export function BanCheckResults({ checks, match, catalog, gameNumber, canCheck }
                   <CheckScreenshots matchId={match.id} check={check} />
                 </>
               )}
-              {canCheck && (
-                <div>
-                  <Button size="sm" icon="search" onClick={() => setDialogTeam(teamId)}>
-                    {check ? t('matches.banCheck.checkAgain') : t('matches.banCheck.check')}
-                  </Button>
+              {(canCheck || check) && (
+                <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                  {check && (
+                    <Button size="sm" variant="secondary" icon="eye" onClick={() => setReviewing(check)}>
+                      {t('matches.banCheck.review')}
+                    </Button>
+                  )}
+                  {canCheck && (
+                    <Button size="sm" icon="search" onClick={() => setDialogTeam(teamId)}>
+                      {check ? t('matches.banCheck.checkAgain') : t('matches.banCheck.check')}
+                    </Button>
+                  )}
                 </div>
               )}
             </section>
           );
         })}
       </div>
+      {reviewing && <BanCheckReview match={match} check={reviewing} catalog={catalog} onClose={() => setReviewing(null)} />}
       {canCheck && (
         <BanCheckDialog open={dialogTeam !== null} onClose={() => setDialogTeam(null)} match={match} catalog={catalog} defaultTeamId={dialogTeam} />
       )}

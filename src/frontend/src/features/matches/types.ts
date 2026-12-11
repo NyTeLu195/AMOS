@@ -1114,6 +1114,23 @@ export interface ConfirmBanCheckRequest {
   addedHeroIds: Guid[];
 }
 
+/** A tile of a saved check: hero as confirmed (null = not a hero) and as recognised. */
+export interface BanCheckSavedTile {
+  imageIndex: number;
+  index: number;
+  cropDataUrl: string | null;
+  heroId: Guid | null;
+  suggestedHeroId: Guid | null;
+  confidence: BanCheckConfidence;
+}
+
+/** GET /api/matches/{id}/ban-checks/{checkId}: a saved check as it was reviewed (no tiles for checks saved before they were kept). */
+export interface BanCheckDetail {
+  check: BanCheckView;
+  tiles: BanCheckSavedTile[];
+  addedHeroIds: Guid[];
+}
+
 export interface BanCheckView {
   id: Guid;
   gameId: Guid;

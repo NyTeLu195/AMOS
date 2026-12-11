@@ -195,6 +195,7 @@ internal sealed class BanScreenCheckConfiguration : IEntityTypeConfiguration<Ban
         b.Property(x => x.MissingHeroIdsJson).HasMaxLength(-1).IsRequired();
         b.Property(x => x.ExtraHeroIdsJson).HasMaxLength(-1).IsRequired();
         b.Property(x => x.ScreenshotPathsJson).HasMaxLength(4000).IsRequired();
+        b.Property(x => x.TilesJson).HasMaxLength(-1).IsRequired().HasDefaultValue("[]");
         b.Property(x => x.CheckedByName).HasMaxLength(200);
     }
 }

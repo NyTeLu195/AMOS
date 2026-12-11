@@ -379,8 +379,8 @@
   gap: var(--space-3);
   margin: var(--space-3) 0;
 }
-.icon-samples__filters .select {
-  max-width: 260px;
+.icon-samples__hero {
+  width: 240px;
 }
 .icon-samples {
   list-style: none;

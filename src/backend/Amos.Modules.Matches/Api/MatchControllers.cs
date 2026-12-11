@@ -205,6 +205,12 @@ public sealed class MatchesController(
     public Task<BanCheckDto> ConfirmBanCheck(Guid id, Guid checkId, [FromBody] ConfirmBanCheckRequest r, [FromServices] BanScreenCheckService checks, CancellationToken ct) =>
         checks.ConfirmAsync(id, checkId, r, ct);
 
+    /// <summary>A saved check as it was reviewed (tiles, heroes chosen and suggested), to look at it again.</summary>
+    [HttpGet("{id:guid}/ban-checks/{checkId:guid}")]
+    [RequirePermission(Permissions.MatchesCheckBanScreen)]
+    public Task<BanCheckDetailDto> GetBanCheck(Guid id, Guid checkId, [FromServices] BanScreenCheckService checks, CancellationToken ct) =>
+        checks.GetAsync(id, checkId, ct);
+
     /// <summary>A screenshot kept with a saved check (evidence).</summary>
     [HttpGet("{id:guid}/ban-checks/{checkId:guid}/screenshots/{index:int}")]
     [RequirePermission(Permissions.MatchesCheckBanScreen)]

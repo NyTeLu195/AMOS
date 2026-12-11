@@ -26,6 +26,12 @@ public sealed record ConfirmBanTile(int Index, Guid? HeroId);
 /// <summary><c>AddedHeroIds</c>: heroes on the screenshots that the scan did not find as a tile.</summary>
 public sealed record ConfirmBanCheckRequest(IReadOnlyList<ConfirmBanTile> Tiles, IReadOnlyList<Guid>? AddedHeroIds);
 
+/// <summary>A tile of a saved check: <c>HeroId</c> as confirmed (null = not a hero), <c>SuggestedHeroId</c> as recognised.</summary>
+public sealed record BanCheckSavedTileDto(int ImageIndex, int Index, string? CropDataUrl, Guid? HeroId, Guid? SuggestedHeroId, string Confidence);
+
+/// <summary>A saved check as it was reviewed: its tiles and the heroes added by hand (empty tiles for checks saved before tiles were kept).</summary>
+public sealed record BanCheckDetailDto(BanCheckDto Check, IReadOnlyList<BanCheckSavedTileDto> Tiles, IReadOnlyList<Guid> AddedHeroIds);
+
 public sealed record BanCheckDto(
     Guid Id, Guid GameId, int GameNumber, Guid TeamId, bool GlobalBanPickApplied, bool IsCorrect,
     IReadOnlyList<Guid> ExpectedHeroIds, IReadOnlyList<Guid> FoundHeroIds, IReadOnlyList<Guid> MissingHeroIds, IReadOnlyList<Guid> ExtraHeroIds,
@@ -54,7 +60,7 @@ public sealed class BanScreenCheckService(
     public const long MaxImageBytes = 10 * 1024 * 1024;
     private static readonly TimeSpan PendingLifetime = TimeSpan.FromMinutes(30);
 
-    private sealed record PendingTile(int Index, byte[] Png, Guid? Suggested, IconConfidence Confidence);
+    private sealed record PendingTile(int ImageIndex, int Index, byte[] Png, Guid? Suggested, IconConfidence Confidence);
     private sealed record PendingCheck(Guid MatchId, Guid GameId, Guid TeamId, Guid? UserId, IReadOnlyList<string> ScreenshotPaths, IReadOnlyList<PendingTile> Tiles);
 
     private static string Key(Guid checkId) => $"ban-check:{checkId}";
@@ -113,7 +119,7 @@ public sealed class BanScreenCheckService(
 
         var (applied, expected) = await ExpectedAsync(match, game, teamId, ct);
         var checkId = Guid.NewGuid();
-        var pending = tiles.Select(t => new PendingTile(t.Index, t.CropPng,
+        var pending = tiles.Select(t => new PendingTile(t.ImageIndex, t.Index, t.CropPng,
             t.Confidence == IconConfidence.Unsure && t.Candidates.Count == 0 ? null : t.Candidates.FirstOrDefault()?.HeroId, t.Confidence)).ToList();
         cache.Set(Key(checkId), new PendingCheck(match.Id, game.Id, teamId, currentUser.UserId, paths, pending), PendingLifetime);
 
@@ -139,6 +145,15 @@ public sealed class BanScreenCheckService(
         var extra = found.Except(expected).ToList();
         var now = clock.UtcNow;
 
+        // The tiles as reviewed, to show the check again later (crops kept with the screenshots, content-addressed).
+        var savedTiles = new List<BanScreenCheckTile>();
+        foreach (var t in r.Tiles.OrderBy(t => t.Index))
+        {
+            var p = byIndex[t.Index];
+            var crop = await files.SaveAsync(FileCategory, new MemoryStream(p.Png), LocalFileStore.Images, MaxImageBytes, ct);
+            savedTiles.Add(new BanScreenCheckTile(p.ImageIndex, p.Index, crop.RelativePath, t.HeroId, p.Suggested, p.Confidence.ToString()));
+        }
+
         var check = new BanScreenCheck
         {
             MatchId = match.Id,
@@ -152,6 +167,7 @@ public sealed class BanScreenCheckService(
             ExtraHeroIdsJson = SettingsJson.Serialize(extra),
             IsCorrect = missing.Count == 0 && extra.Count == 0,
             ScreenshotPathsJson = SettingsJson.Serialize(pending.ScreenshotPaths),
+            TilesJson = SettingsJson.Serialize(savedTiles),
             CheckedAt = now,
             CheckedByUserId = currentUser.UserId,
             CheckedByName = currentUser.UserName,
@@ -181,6 +197,32 @@ public sealed class BanScreenCheckService(
         foreach (var check in checks.GroupBy(c => c.TeamId).Select(g => g.OrderByDescending(c => c.CheckedAt).First()))
             result.Add(ToDto(check, (await ExpectedAsync(match, game, check.TeamId, ct)).Heroes));
         return result.OrderBy(c => c.TeamId == match.TeamAId ? 0 : 1).ToList();
+    }
+
+    /// <summary>A saved check as it was reviewed: each tile (crop, hero chosen, hero suggested) and the heroes added by hand.</summary>
+    public async Task<BanCheckDetailDto> GetAsync(Guid matchId, Guid checkId, CancellationToken ct)
+    {
+        var match = await AuthorizeAsync(matchId, ct);
+        var check = await db.Set<BanScreenCheck>().AsNoTracking().FirstOrDefaultAsync(c => c.Id == checkId && c.MatchId == matchId, ct)
+            ?? throw new NotFoundException(MatchErrors.MatchNotFound);
+        var game = await access.GetGameAsync(check.GameId, ct);
+        var current = (await ExpectedAsync(match, game, check.TeamId, ct)).Heroes;
+        var stored = SettingsJson.Deserialize<List<BanScreenCheckTile>>(check.TilesJson) ?? [];
+        var tiles = new List<BanCheckSavedTileDto>();
+        foreach (var t in stored)
+            tiles.Add(new BanCheckSavedTileDto(t.ImageIndex, t.Index, await CropDataUrlAsync(t.CropPath, ct), t.HeroId, t.SuggestedHeroId, t.Confidence));
+        var onTiles = stored.Where(t => t.HeroId is not null).Select(t => t.HeroId!.Value).ToHashSet();
+        var added = stored.Count == 0 ? [] : Ids(check.FoundHeroIdsJson).Where(id => !onTiles.Contains(id)).ToList();
+        return new BanCheckDetailDto(ToDto(check, current), tiles, added);
+    }
+
+    private async Task<string?> CropDataUrlAsync(string path, CancellationToken ct)
+    {
+        if (files.Open(path) is not { } opened) return null;
+        await using var stream = opened.Stream;
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, ct);
+        return $"data:{opened.ContentType};base64,{Convert.ToBase64String(buffer.ToArray())}";
     }
 
     /// <summary>A screenshot of a saved check (evidence).</summary>

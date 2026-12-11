@@ -310,10 +310,15 @@ public sealed class BanScreenCheck : Entity
     public bool IsCorrect { get; set; }
     /// <summary>File store paths of the screenshots (evidence).</summary>
     public string ScreenshotPathsJson { get; set; } = "[]";
+    /// <summary>Each tile as reviewed (<see cref="BanScreenCheckTile"/>): the crop, the hero chosen and the one suggested.</summary>
+    public string TilesJson { get; set; } = "[]";
     public DateTime CheckedAt { get; set; }
     public Guid? CheckedByUserId { get; set; }
     public string? CheckedByName { get; set; }
 }
+
+/// <summary>A tile of a saved ban screen check. <c>HeroId</c> null = not a hero; <c>CropPath</c> = file store path of the crop.</summary>
+public sealed record BanScreenCheckTile(int ImageIndex, int Index, string CropPath, Guid? HeroId, Guid? SuggestedHeroId, string Confidence);
 
 /// <summary>Substitutions counted when a game attempt starts (§24.1).</summary>
 public sealed class SubstitutionRecord

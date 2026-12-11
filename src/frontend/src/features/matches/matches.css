@@ -1650,3 +1650,118 @@ button.draft-slot:hover {
   line-height: 1.4;
   white-space: nowrap;
 }
+
+/* ------------------------------------------------------------------ hero choice with search */
+.hero-picker__trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hero-picker__trigger:hover:not(:disabled),
+.hero-picker__trigger--open {
+  border-color: var(--color-primary);
+}
+.hero-picker__trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.hero-picker__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hero-picker__mark {
+  color: var(--color-success);
+}
+.hero-picker {
+  position: fixed;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+.hero-picker__search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+.hero-picker__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+}
+.hero-picker__list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+}
+.hero-picker__section {
+  padding: 6px 10px 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.hero-picker__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.hero-picker__option--active {
+  background: var(--color-primary-soft);
+}
+.hero-picker__option--selected .hero-picker__name {
+  font-weight: 600;
+}
+.hero-picker__name {
+  flex: 1;
+  min-width: 0;
+}
+.hero-picker__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.75rem;
+  color: var(--color-success);
+  white-space: nowrap;
+}
+.hero-picker__none {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: var(--color-text-muted);
+}
+.hero-picker__empty {
+  padding: 8px 10px;
+}
+.ban-check__tile-name {
+  font-size: 0.9rem;
+}

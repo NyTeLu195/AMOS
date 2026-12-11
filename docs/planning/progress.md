@@ -1,5 +1,15 @@
 # PROGRESS
 
+## 2026-12-11 – Xem lại lần kiểm tra cấm tướng, chọn tướng có tìm kiếm (ADR-057)
+
+- Thẻ "In-game ban check" có nút **Xem lại**: mở lại lần kiểm tra đã lưu như lúc xác nhận — ảnh cắt từng ô cạnh avatar
+  tướng đã chọn, độ tin cậy, "Đã sửa (máy nhận: …)" khi người kiểm tra đổi tướng, tướng thêm tay, thiếu / thừa và ảnh chụp.
+  Lần kiểm tra lưu trước bản này chỉ còn kết quả và ảnh chụp (chưa giữ từng ô).
+- Ô chọn tướng mới: gõ một phần tên (không cần dấu, bỏ qua dấu nháy: "azzenka", "krik"), mũi tên + Enter để chọn, Esc
+  để đóng; tướng gợi ý lên đầu, tướng phải cấm có dấu ✓. Dùng cho từng ô, "Tướng có trong ảnh nhưng không nhận ra" và màn
+  Mẫu nhận diện tướng (lọc, đổi tướng).
+- Thử trên dev với ảnh 6 tướng: đủ 6 ô, chọn bằng bàn phím, lưu, xem lại đúng; dữ liệu thử đã dọn. 362 test đạt.
+
 ## 2026-12-10 – Cắt ảnh khi kiểm tra cấm tướng, màn Mẫu nhận diện tướng (ADR-057)
 
 - Hộp thoại kiểm tra: mỗi ảnh có nút **Cắt ảnh** — kéo chuột quanh danh sách Cấm tướng (kéo trong khung để di chuyển,

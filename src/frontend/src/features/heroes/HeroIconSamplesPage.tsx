@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Badge, Button, Checkbox, ConfirmDialog, EmptyState, ErrorState, LoadingState, PageHeader, Pagination, useToast } from '@/components/ui';
-import { HeroAvatar, useHeroCatalog, type HeroCatalog } from '@/features/matches';
+import { HeroAvatar, HeroPicker, useHeroCatalog, type HeroCatalog } from '@/features/matches';
 import { useErrorText, useFormat } from '@/i18n/helpers';
 import { api } from '@/lib/api/client';
 import type { PagedResult } from '@/lib/api/types';
@@ -58,12 +58,10 @@ function SampleImage({ id }: { id: string }) {
 function SampleCard({
   sample,
   catalog,
-  heroOptions,
   onChanged,
 }: {
   sample: HeroIconSampleDto;
   catalog: HeroCatalog;
-  heroOptions: { id: string; name: string }[];
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
@@ -73,6 +71,7 @@ function SampleCard({
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const hero = catalog.get(sample.heroId);
+  const own = useMemo(() => new Set([sample.heroId]), [sample.heroId]);
   const conflict = sample.conflictHeroId ? catalog.get(sample.conflictHeroId) : undefined;
   const closest = sample.closestHeroId && sample.closestHeroId !== sample.heroId ? catalog.get(sample.closestHeroId) : undefined;
 
@@ -106,17 +105,16 @@ function SampleCard({
       <span className="subtle icon-sample__note">
         {sample.createdByName ?? '—'} · {format.dateTime(sample.createdAt)}
       </span>
-      <select className="select" value="" disabled={busy} onChange={(e) => void relabel(e.target.value)} aria-label={t('heroes.iconSamples.relabel')}>
-        <option value="">{t('heroes.iconSamples.relabel')}</option>
-        {sample.conflictHeroId && conflict && <option value={sample.conflictHeroId}>{conflict.name}</option>}
-        {heroOptions
-          .filter((h) => h.id !== sample.heroId && h.id !== sample.conflictHeroId)
-          .map((h) => (
-            <option key={h.id} value={h.id}>
-              {h.name}
-            </option>
-          ))}
-      </select>
+      <HeroPicker
+        catalog={catalog}
+        value=""
+        disabled={busy}
+        onChange={(id) => void relabel(id)}
+        suggestions={[sample.conflictHeroId, sample.closestHeroId].filter((x): x is string => !!x && x !== sample.heroId)}
+        exclude={own}
+        placeholder={t('heroes.iconSamples.relabel')}
+        aria-label={t('heroes.iconSamples.relabel')}
+      />
       <Button size="sm" variant="ghost" icon="trash" disabled={busy} onClick={() => setConfirmDelete(true)}>
         {t('heroes.iconSamples.delete')}
       </Button>
@@ -155,7 +153,6 @@ export default function HeroIconSamplesPage() {
     queryFn: () => samplesApi.list({ heroId: heroId || undefined, conflictsOnly, page }),
     placeholderData: keepPreviousData,
   });
-  const heroOptions = useMemo(() => [...catalog.heroes].sort((a, b) => a.name.localeCompare(b.name)), [catalog.heroes]);
   const refresh = () => void queryClient.invalidateQueries({ queryKey: samplesKey });
 
   return (
@@ -163,22 +160,18 @@ export default function HeroIconSamplesPage() {
       <PageHeader title={t('nav.heroIconSamples')} subtitle={t('heroes.iconSamples.subtitle')} />
       <Alert tone="info">{t('heroes.iconSamples.help')}</Alert>
       <div className="icon-samples__filters">
-        <select
-          className="select"
-          value={heroId}
-          onChange={(e) => {
-            setHeroId(e.target.value);
-            setPage(1);
-          }}
-          aria-label={t('heroes.iconSamples.hero')}
-        >
-          <option value="">{t('heroes.iconSamples.allHeroes')}</option>
-          {heroOptions.map((h) => (
-            <option key={h.id} value={h.id}>
-              {h.name}
-            </option>
-          ))}
-        </select>
+        <div className="icon-samples__hero">
+          <HeroPicker
+            catalog={catalog}
+            value={heroId}
+            onChange={(id) => {
+              setHeroId(id);
+              setPage(1);
+            }}
+            noneLabel={t('heroes.iconSamples.allHeroes')}
+            aria-label={t('heroes.iconSamples.hero')}
+          />
+        </div>
         <Checkbox
           label={t('heroes.iconSamples.conflictsOnly')}
           checked={conflictsOnly}
@@ -199,7 +192,7 @@ export default function HeroIconSamplesPage() {
         <>
           <ul className="icon-samples">
             {query.data.items.map((s) => (
-              <SampleCard key={s.id} sample={s} catalog={catalog} heroOptions={heroOptions} onChanged={refresh} />
+              <SampleCard key={s.id} sample={s} catalog={catalog} onChanged={refresh} />
             ))}
           </ul>
           <Pagination page={page} pageSize={PAGE_SIZE} total={query.data.totalCount} onPage={setPage} />

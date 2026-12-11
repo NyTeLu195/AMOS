@@ -1,6 +1,7 @@
 import { api } from '@/lib/api/client';
 import type { DesktopCommandAction, DesktopPolicy, SetDesktopPolicyRequest } from '@/lib/api/types';
 import type {
+  BanCheckDetail,
   BanCheckScan,
   BanCheckView,
   ConfirmBanCheckRequest,
@@ -139,6 +140,8 @@ export const matchesApi = {
   /** POST /api/matches/{id}/ban-checks/{checkId}/confirm — saves the check with the confirmed heroes (shown to referees). */
   confirmBanCheck: (id: Guid, checkId: Guid, body: ConfirmBanCheckRequest) =>
     api.post<BanCheckView>(`/api/matches/${enc(id)}/ban-checks/${enc(checkId)}/confirm`, body),
+  /** GET /api/matches/{id}/ban-checks/{checkId} — a saved check as it was reviewed (tiles, heroes chosen / suggested). */
+  banCheckDetail: (id: Guid, checkId: Guid) => api.get<BanCheckDetail>(`/api/matches/${enc(id)}/ban-checks/${enc(checkId)}`),
   /** GET a screenshot kept with a saved check (evidence). */
   banCheckScreenshot: (id: Guid, checkId: Guid, index: number) => api.blob(`/api/matches/${enc(id)}/ban-checks/${enc(checkId)}/screenshots/${index}`),
 
