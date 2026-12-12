@@ -507,6 +507,7 @@ export const th: CompetitionMessages = {
           namePlaceholder: 'เช่น รอบชิงสายบน',
           bestOf: 'รูปแบบ',
           bestOfDefault: 'ค่าเริ่มต้น',
+          routes: 'หลังจบแมตช์',
           winnerTo: 'ผู้ชนะไปที่',
           loserTo: 'ผู้แพ้ไปที่',
           champion: 'แชมป์ (จบสาย)',

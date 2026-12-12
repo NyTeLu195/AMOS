@@ -8,6 +8,9 @@
   ("Thắng UB-R1-M1" / "Thua UB-R2-M1").
 - Khối trận gọn hơn: BO cạnh trạng thái ở dòng đầu, bỏ dòng "Chưa có trận" và dòng "Đội thắng → … · Đội thua → …" (xem
   khi rê chuột vào mã trận), chỉ hiện "Chưa có giờ" với trận chưa đấu; tên đội dài bị cắt "…".
+- Màn dựng khung (Competition Engine): khung sửa trận và **Kiểm tra khung** có tiêu đề, lề trong; chia 2 : 1, khung
+  Kiểm tra khung (kèm nút **Lưu khung**) đi theo khi cuộn; nhóm "Đường đi sau trận", ô A/B hẹp và ẩn khi đội vô địch /
+  bị loại.
 
 ## 2026-12-12 – Tự dựng khung nhánh đấu, hết Swiss chỉ cần ghép cặp (ADR-058)
 

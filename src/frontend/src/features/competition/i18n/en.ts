@@ -508,6 +508,7 @@ export const en = {
           namePlaceholder: 'e.g. Upper bracket final',
           bestOf: 'Format',
           bestOfDefault: 'Default',
+          routes: 'After the match',
           winnerTo: 'Winner goes to',
           loserTo: 'Loser goes to',
           champion: 'Champion (end of bracket)',

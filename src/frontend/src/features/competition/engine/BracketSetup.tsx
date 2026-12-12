@@ -499,13 +499,16 @@ function LayoutEditor({
         </>
       )}
 
-      <div className="grid-2 comp-layout-panels">
+      <div className="comp-layout-panels">
         <div className="card comp-layout-editor">
           {node ? (
-            <div className="form">
-              <div className="row-between">
-                <strong>{node.name ? `${node.code} · ${node.name}` : node.code}</strong>
-                <div className="row">
+            <>
+              <div className="card__header">
+                <div className="comp-layout-editor__title">
+                  <span className="mono">{node.code}</span>
+                  {node.name && <span className="subtle">{node.name}</span>}
+                </div>
+                <div className="row comp-layout-editor__actions">
                   <Button size="sm" variant="ghost" iconOnly icon="chevronDown" className="comp-up" label={t('competition.manualRank.moveUp')} onClick={() => move(node.code, -1)} />
                   <Button size="sm" variant="ghost" iconOnly icon="chevronDown" label={t('competition.manualRank.moveDown')} onClick={() => move(node.code, 1)} />
                   <Button size="sm" variant="ghost" icon="trash" onClick={() => remove(node.code)}>
@@ -513,123 +516,140 @@ function LayoutEditor({
                   </Button>
                 </div>
               </div>
-              <div className="form-row">
-                <Input
-                  key={node.code}
-                  label={t('competition.engine.bracket.layout.code')}
-                  defaultValue={node.code}
-                  maxLength={32}
-                  onBlur={(e) => rename(node.code, e.target.value)}
-                />
-                <Input
-                  label={t('competition.engine.bracket.layout.name')}
-                  placeholder={t('competition.engine.bracket.layout.namePlaceholder')}
-                  value={node.name ?? ''}
-                  maxLength={64}
-                  onChange={(e) => update(node.code, { name: e.target.value || null })}
-                />
-              </div>
-              <div className="form-row">
-                <Select
-                  label={t('competition.engine.bracket.layout.section')}
-                  value={node.section}
-                  onChange={(e) => place(node.code, e.target.value as BracketSection, node.round)}
-                  options={SECTIONS.map((s) => ({ value: s, label: labels.bracketSection(s) }))}
-                />
-                <Input
-                  label={t('competition.engine.bracket.layout.round')}
-                  type="number"
-                  min={1}
-                  max={64}
-                  value={String(node.round)}
-                  onChange={(e) => {
-                    const r = Number(e.target.value);
-                    if (Number.isInteger(r) && r >= 1 && r <= 64) place(node.code, node.section, r);
-                  }}
-                />
-              </div>
-              <div className="field">
-                <span className="field__label">{t('competition.engine.bracket.layout.bestOf')}</span>
-                <Segmented
-                  aria-label={t('competition.engine.bracket.layout.bestOf')}
-                  value={node.bestOf ? String(node.bestOf) : 'default'}
-                  onChange={(v) => update(node.code, { bestOf: v === 'default' ? null : Number(v) })}
-                  options={BEST_OFS.map((b) => ({ value: b, label: b === 'default' ? t('competition.engine.bracket.layout.bestOfDefault') : matchLabels.bestOf(Number(b)) }))}
-                />
-              </div>
-              <div className="form-row">
-                <Select
-                  label={t('competition.engine.bracket.layout.winnerTo')}
-                  value={node.winnerToCode ?? ''}
-                  onChange={(e) => update(node.code, { winnerToCode: e.target.value || null, winnerToSlot: e.target.value ? (node.winnerToSlot ?? 'A') : null })}
-                  options={targetOptions(node.code, t('competition.engine.bracket.layout.champion'))}
-                />
-                <Select
-                  label={t('competition.engine.bracket.layout.slot')}
-                  value={node.winnerToSlot ?? 'A'}
-                  disabled={!node.winnerToCode}
-                  onChange={(e) => update(node.code, { winnerToSlot: e.target.value as BracketSlotName })}
-                  options={slotOptions}
-                />
-              </div>
-              <div className="form-row">
-                <Select
-                  label={t('competition.engine.bracket.layout.loserTo')}
-                  value={node.loserToCode ?? ''}
-                  onChange={(e) => update(node.code, { loserToCode: e.target.value || null, loserToSlot: e.target.value ? (node.loserToSlot ?? 'A') : null })}
-                  options={targetOptions(node.code, t('competition.engine.bracket.layout.eliminated'))}
-                />
-                <Select
-                  label={t('competition.engine.bracket.layout.slot')}
-                  value={node.loserToSlot ?? 'A'}
-                  disabled={!node.loserToCode}
-                  onChange={(e) => update(node.code, { loserToSlot: e.target.value as BracketSlotName })}
-                  options={slotOptions}
-                />
-              </div>
-              {SLOTS.some((s) => !fed.has(`${node.code}|${s}`)) && (
+              <div className="card__body form">
                 <div className="form-row">
-                  {SLOTS.filter((s) => !fed.has(`${node.code}|${s}`)).map((s) => (
-                    <Input
-                      key={s}
-                      label={t('competition.engine.bracket.layout.entrySeed', { slot: s })}
-                      type="number"
-                      min={1}
-                      max={512}
-                      value={String((s === 'A' ? node.seedA : node.seedB) ?? '')}
-                      onChange={(e) => {
-                        const v = e.target.value ? Number(e.target.value) : null;
-                        update(node.code, s === 'A' ? { seedA: v } : { seedB: v });
-                      }}
-                    />
-                  ))}
+                  <Input
+                    key={node.code}
+                    label={t('competition.engine.bracket.layout.code')}
+                    defaultValue={node.code}
+                    maxLength={32}
+                    onBlur={(e) => rename(node.code, e.target.value)}
+                  />
+                  <Input
+                    label={t('competition.engine.bracket.layout.name')}
+                    placeholder={t('competition.engine.bracket.layout.namePlaceholder')}
+                    value={node.name ?? ''}
+                    maxLength={64}
+                    onChange={(e) => update(node.code, { name: e.target.value || null })}
+                  />
                 </div>
-              )}
-            </div>
+                <div className="form-row">
+                  <Select
+                    label={t('competition.engine.bracket.layout.section')}
+                    value={node.section}
+                    onChange={(e) => place(node.code, e.target.value as BracketSection, node.round)}
+                    options={SECTIONS.map((s) => ({ value: s, label: labels.bracketSection(s) }))}
+                  />
+                  <Input
+                    label={t('competition.engine.bracket.layout.round')}
+                    type="number"
+                    min={1}
+                    max={64}
+                    value={String(node.round)}
+                    onChange={(e) => {
+                      const r = Number(e.target.value);
+                      if (Number.isInteger(r) && r >= 1 && r <= 64) place(node.code, node.section, r);
+                    }}
+                  />
+                </div>
+                <div className="field">
+                  <span className="field__label">{t('competition.engine.bracket.layout.bestOf')}</span>
+                  <Segmented
+                    aria-label={t('competition.engine.bracket.layout.bestOf')}
+                    value={node.bestOf ? String(node.bestOf) : 'default'}
+                    onChange={(v) => update(node.code, { bestOf: v === 'default' ? null : Number(v) })}
+                    options={BEST_OFS.map((b) => ({ value: b, label: b === 'default' ? t('competition.engine.bracket.layout.bestOfDefault') : matchLabels.bestOf(Number(b)) }))}
+                  />
+                </div>
+
+                <div className="comp-layout-editor__section">{t('competition.engine.bracket.layout.routes')}</div>
+                <div className="comp-route-row">
+                  <Select
+                    label={t('competition.engine.bracket.layout.winnerTo')}
+                    value={node.winnerToCode ?? ''}
+                    onChange={(e) => update(node.code, { winnerToCode: e.target.value || null, winnerToSlot: e.target.value ? (node.winnerToSlot ?? 'A') : null })}
+                    options={targetOptions(node.code, t('competition.engine.bracket.layout.champion'))}
+                  />
+                  {node.winnerToCode ? (
+                    <Select
+                      label={t('competition.engine.bracket.layout.slot')}
+                      value={node.winnerToSlot ?? 'A'}
+                      onChange={(e) => update(node.code, { winnerToSlot: e.target.value as BracketSlotName })}
+                      options={slotOptions}
+                    />
+                  ) : (
+                    <span />
+                  )}
+                </div>
+                <div className="comp-route-row">
+                  <Select
+                    label={t('competition.engine.bracket.layout.loserTo')}
+                    value={node.loserToCode ?? ''}
+                    onChange={(e) => update(node.code, { loserToCode: e.target.value || null, loserToSlot: e.target.value ? (node.loserToSlot ?? 'A') : null })}
+                    options={targetOptions(node.code, t('competition.engine.bracket.layout.eliminated'))}
+                  />
+                  {node.loserToCode ? (
+                    <Select
+                      label={t('competition.engine.bracket.layout.slot')}
+                      value={node.loserToSlot ?? 'A'}
+                      onChange={(e) => update(node.code, { loserToSlot: e.target.value as BracketSlotName })}
+                      options={slotOptions}
+                    />
+                  ) : (
+                    <span />
+                  )}
+                </div>
+                {SLOTS.some((s) => !fed.has(`${node.code}|${s}`)) && (
+                  <div className="form-row">
+                    {SLOTS.filter((s) => !fed.has(`${node.code}|${s}`)).map((s) => (
+                      <Input
+                        key={s}
+                        label={t('competition.engine.bracket.layout.entrySeed', { slot: s })}
+                        type="number"
+                        min={1}
+                        max={512}
+                        value={String((s === 'A' ? node.seedA : node.seedB) ?? '')}
+                        onChange={(e) => {
+                          const v = e.target.value ? Number(e.target.value) : null;
+                          update(node.code, s === 'A' ? { seedA: v } : { seedB: v });
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
           ) : (
-            <p className="subtle">{t('competition.engine.bracket.layout.selectHint')}</p>
+            <div className="card__body comp-layout-editor__empty">
+              <Icon name="bracket" size={22} />
+              <span className="subtle">{t('competition.engine.bracket.layout.selectHint')}</span>
+            </div>
           )}
         </div>
-        <div className="card stack-sm">
-          <strong>{t('competition.engine.bracket.layout.checks')}</strong>
-          {issues.length === 0 ? (
-            <Alert tone="success">{t('competition.engine.bracket.layout.checksOk')}</Alert>
-          ) : (
-            <ul className="comp-layout-issues">
-              {issues.map((i, k) => (
-                <li key={k}>
-                  <Icon name="alert" size={14} /> {issueText(i)}
-                </li>
-              ))}
-            </ul>
-          )}
-          {draft.length > 0 && <span className="subtle">{t('competition.engine.bracket.layout.entrySlots', { count: entries.length })}</span>}
-          <ErrorAlert error={error} />
-          <div className="row">
+        <div className="card comp-layout-checks">
+          <div className="card__header">
+            <span className="card__title">{t('competition.engine.bracket.layout.checks')}</span>
+            {draft.length > 0 && <span className="subtle">{t('competition.engine.bracket.layout.entrySlots', { count: entries.length })}</span>}
+          </div>
+          <div className="card__body stack-sm">
+            {issues.length === 0 ? (
+              <Alert tone="success">{t('competition.engine.bracket.layout.checksOk')}</Alert>
+            ) : (
+              <ul className="comp-layout-issues">
+                {issues.map((i, k) => (
+                  <li key={k}>
+                    <Icon name="alert" size={14} /> {issueText(i)}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <ErrorAlert error={error} />
+          </div>
+          <div className="comp-layout-checks__foot">
+            {!dirty && draft.length > 0 && <span className="subtle">{t('competition.engine.bracket.layout.noChanges')}</span>}
             <Button variant="primary" icon="check" loading={save.isPending} disabled={issues.length > 0 || !dirty} onClick={() => void submit()}>
               {t('competition.engine.bracket.layout.save')}
             </Button>
-            {!dirty && draft.length > 0 && <span className="subtle">{t('competition.engine.bracket.layout.noChanges')}</span>}
           </div>
         </div>
       </div>

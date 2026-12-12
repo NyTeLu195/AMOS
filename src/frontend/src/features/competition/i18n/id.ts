@@ -507,6 +507,7 @@ export const id: CompetitionMessages = {
           namePlaceholder: 'mis. Final upper bracket',
           bestOf: 'Format',
           bestOfDefault: 'Bawaan',
+          routes: 'Setelah pertandingan',
           winnerTo: 'Pemenang ke',
           loserTo: 'Yang kalah ke',
           champion: 'Juara (akhir bracket)',

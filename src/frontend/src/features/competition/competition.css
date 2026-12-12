@@ -587,7 +587,82 @@
 }
 
 .comp-layout-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: var(--space-4);
   align-items: start;
+}
+
+.comp-layout-editor__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  font-weight: 600;
+}
+
+.comp-layout-editor__title .subtle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+}
+
+.comp-layout-editor__actions {
+  flex: none;
+  gap: 2px;
+}
+
+.comp-layout-editor__section {
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+/* Target match + slot: the slot column stays narrow (and empty when the team is champion / eliminated). */
+.comp-route-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.comp-layout-editor__empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 96px;
+  color: var(--color-text-subtle);
+}
+
+/* Checks + save stay in view while editing a long form. */
+.comp-layout-checks {
+  position: sticky;
+  top: var(--space-4);
+}
+
+.comp-layout-checks__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 1024px) {
+  .comp-layout-panels {
+    grid-template-columns: 1fr;
+  }
+
+  .comp-layout-checks {
+    position: static;
+  }
 }
 
 .comp-layout-issues {

@@ -507,6 +507,7 @@ export const zhHant: CompetitionMessages = {
           namePlaceholder: '例如：勝者組決賽',
           bestOf: '賽制',
           bestOfDefault: '預設',
+          routes: '賽後去向',
           winnerTo: '勝者前往',
           loserTo: '敗者前往',
           champion: '冠軍（對戰表結束）',

@@ -507,6 +507,7 @@ export const vi: CompetitionMessages = {
           namePlaceholder: 'Ví dụ: Chung kết nhánh thắng',
           bestOf: 'Thể thức',
           bestOfDefault: 'Mặc định',
+          routes: 'Đường đi sau trận',
           winnerTo: 'Đội thắng đi tới',
           loserTo: 'Đội thua đi tới',
           champion: 'Vô địch (kết thúc nhánh)',
