@@ -147,13 +147,17 @@ function LayoutBoard({
   const { t } = useTranslation();
   const labels = useCompetitionLabels();
   const matchLabels = useMatchLabels();
-  const connections = useMemo<Connection[]>(
-    () => [
+  // Loser drops cross the whole bracket: drawn for the hovered / selected match only (the slots name their source).
+  const [hover, setHover] = useState<string | null>(null);
+  const connections = useMemo<Connection[]>(() => {
+    const focus = new Set([hover, selected].filter((x): x is string => !!x));
+    return [
       ...nodes.filter((n) => n.winnerToCode).map((n) => ({ from: n.code, to: n.winnerToCode!, tone: 'win' as const })),
-      ...nodes.filter((n) => n.loserToCode).map((n) => ({ from: n.code, to: n.loserToCode!, tone: 'loss' as const, dashed: true, gutter: true })),
-    ],
-    [nodes],
-  );
+      ...nodes
+        .filter((n) => n.loserToCode && (focus.has(n.code) || focus.has(n.loserToCode)))
+        .map((n) => ({ from: n.code, to: n.loserToCode!, tone: 'loss' as const, dashed: true, gutter: true, over: true })),
+    ];
+  }, [nodes, hover, selected]);
   const sections = SECTIONS.map((section) => {
     const list = nodes.filter((n) => n.section === section);
     const rounds = [...new Set(list.map((n) => n.round))].sort((a, b) => a - b);
@@ -172,7 +176,7 @@ function LayoutBoard({
                 const content = (
                   <>
                     <div className="comp-node__head">
-                      <span className="mono">{n.code}</span>
+                      <span className="mono comp-node__code">{n.code}</span>
                       <Badge tone={n.bestOf ? 'primary' : 'neutral'}>{n.bestOf ? matchLabels.bestOf(n.bestOf) : t('competition.engine.bracket.layout.bestOfDefault')}</Badge>
                     </div>
                     {n.name && <div className="comp-node__name">{n.name}</div>}
@@ -186,12 +190,16 @@ function LayoutBoard({
                   </>
                 );
                 const cls = `comp-node comp-layout-node${selected === n.code ? ' comp-layout-node--selected' : ''}`;
+                const hoverProps = {
+                  onMouseEnter: () => setHover(n.code),
+                  onMouseLeave: () => setHover((h) => (h === n.code ? null : h)),
+                };
                 return onSelect ? (
-                  <button key={n.code} type="button" className={cls} data-conn={n.code} onClick={() => onSelect(n.code)}>
+                  <button key={n.code} type="button" className={cls} data-conn={n.code} onClick={() => onSelect(n.code)} {...hoverProps}>
                     {content}
                   </button>
                 ) : (
-                  <div key={n.code} className={cls} data-conn={n.code}>
+                  <div key={n.code} className={cls} data-conn={n.code} {...hoverProps}>
                     {content}
                   </div>
                 );

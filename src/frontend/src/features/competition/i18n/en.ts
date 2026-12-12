@@ -528,7 +528,7 @@ export const en = {
           fromWinner: 'Winner of {{code}}',
           fromLoser: 'Loser of {{code}}',
           legendWinner: 'Winner',
-          legendLoser: 'Loser',
+          legendLoser: 'Loser (hover a match to see)',
           entriesIntro: 'Choose the team of each slot. An empty slot is a bye: the other team advances. Later matches get their teams as results come in.',
           seedFill: 'Fill by seed',
           emptySlot: 'Empty (bye)',

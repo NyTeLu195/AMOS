@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui';
 import { MatchStatusBadge, useMatchLabels, type MatchStatus } from '@/features/matches';
@@ -12,12 +12,25 @@ import { TeamCell } from './TeamCell';
 const SECTIONS: BracketSection[] = ['Upper', 'Lower', 'GrandFinal'];
 const NOT_STARTED = ['Scheduled', 'Postponed', 'Cancelled'];
 
-function Slot({ team, seed, score, winner }: { team: TeamRef | null; seed: number | null; score: number | null; winner: boolean }) {
+function Slot({
+  team,
+  seed,
+  score,
+  winner,
+  source,
+}: {
+  team: TeamRef | null;
+  seed: number | null;
+  score: number | null;
+  winner: boolean;
+  /** "Thắng UB-R1-M1" / "Thua …" while the team is not known yet. */
+  source?: string;
+}) {
   const { t } = useTranslation();
   return (
     <div className={`comp-node__slot${winner ? ' comp-node__slot--winner' : ''}`}>
       <span className="comp-node__seed">{seed ?? ''}</span>
-      {team ? <TeamCell team={team} size={18} /> : <span className="subtle">{t('competition.engine.bracket.tbd')}</span>}
+      {team ? <TeamCell team={team} size={18} /> : <span className="subtle comp-node__tbd">{source ?? t('competition.engine.bracket.tbd')}</span>}
       <span className="comp-node__score">{score ?? ''}</span>
     </div>
   );
@@ -46,18 +59,30 @@ export function BracketView({
     return { section, rounds: rounds.map((r) => ({ round: r, nodes: nodes.filter((n) => n.round === r).sort((a, b) => a.position - b.position) })) };
   }).filter((s) => s.rounds.length > 0);
 
-  // Liquipedia-style lines: each match to the match its winner goes to (decided paths highlighted), plus the loser
-  // drops (dashed, along the left gutter when the target is not to the right).
+  // Where the team of each empty slot comes from ("Thắng UB-R1-M1" / "Thua …").
+  const sources = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const n of bracket.nodes) {
+      if (n.winnerToCode && n.winnerToSlot) map.set(`${n.winnerToCode}|${n.winnerToSlot}`, t('competition.engine.bracket.layout.fromWinner', { code: n.code }));
+      if (n.loserToCode && n.loserToSlot) map.set(`${n.loserToCode}|${n.loserToSlot}`, t('competition.engine.bracket.layout.fromLoser', { code: n.code }));
+    }
+    return map;
+  }, [bracket.nodes, t]);
+
+  // Liquipedia-style lines: each match to the match its winner goes to (decided paths highlighted). The loser drops
+  // would cross the whole bracket, so they are drawn only for the hovered match (dashed, above the cards); the empty
+  // slots name their source instead.
+  const [focus, setFocus] = useState<string | null>(null);
   const connections = useMemo<Connection[]>(
     () => [
       ...bracket.nodes
         .filter((n) => n.winnerToCode)
         .map((n) => ({ from: n.code, to: n.winnerToCode!, tone: n.state === 'Completed' ? ('done' as const) : ('muted' as const) })),
       ...bracket.nodes
-        .filter((n) => n.loserToCode)
-        .map((n) => ({ from: n.code, to: n.loserToCode!, tone: 'loss' as const, dashed: true, gutter: true })),
+        .filter((n) => n.loserToCode && focus && (n.code === focus || n.loserToCode === focus))
+        .map((n) => ({ from: n.code, to: n.loserToCode!, tone: 'loss' as const, dashed: true, gutter: true, over: true })),
     ],
-    [bracket.nodes],
+    [bracket.nodes, focus],
   );
 
   const renderSection = ({ section, rounds }: (typeof sections)[number]) => (
@@ -72,31 +97,51 @@ export function BracketView({
                     const winnerId = n.winner?.teamId;
                     // Scores of a match that has not started are 0–0 placeholders: hidden.
                     const scored = !!n.matchStatus && !NOT_STARTED.includes(n.matchStatus);
+                    const route = [
+                      n.winnerToCode && t('competition.engine.bracket.winnerTo', { code: n.winnerToCode, slot: n.winnerToSlot ?? '' }),
+                      n.loserToCode && t('competition.engine.bracket.loserTo', { code: n.loserToCode, slot: n.loserToSlot ?? '' }),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
                     return (
-                      <div key={n.code} className={`comp-node comp-node--${n.state.toLowerCase()}`} data-conn={n.code}>
-                        <div className="comp-node__head">
-                          <span className="mono">{n.code}</span>
-                          <Badge tone={NODE_STATE_TONE[n.state] ?? 'neutral'}>{labels.nodeState(n.state)}</Badge>
+                      <div
+                        key={n.code}
+                        className={`comp-node comp-node--${n.state.toLowerCase()}`}
+                        data-conn={n.code}
+                        onMouseEnter={() => setFocus(n.code)}
+                        onMouseLeave={() => setFocus((f) => (f === n.code ? null : f))}
+                      >
+                        <div className="comp-node__head" title={route || undefined}>
+                          <span className="mono comp-node__code">{n.code}</span>
+                          <span className="comp-node__badges">
+                            {n.bestOf ? <Badge tone="neutral">{matchLabels.bestOf(n.bestOf)}</Badge> : null}
+                            <Badge tone={NODE_STATE_TONE[n.state] ?? 'neutral'}>{labels.nodeState(n.state)}</Badge>
+                          </span>
                         </div>
                         {n.name && <div className="comp-node__name">{n.name}</div>}
-                        {showSchedule && (n.bestOf || n.scheduledStartTime) && (
-                          <div className="comp-node__schedule">
-                            <span className="subtle" title={n.scheduledStartTime ? time.full(n.scheduledStartTime) : undefined}>
-                              {n.scheduledStartTime ? time.short(n.scheduledStartTime) : n.matchId ? t('competition.overview.timeTbd') : ''}
-                            </span>
-                            {n.bestOf ? <Badge tone="neutral">{matchLabels.bestOf(n.bestOf)}</Badge> : null}
+                        {showSchedule && (n.scheduledStartTime || (n.matchId && !scored)) && (
+                          <div className="comp-node__schedule subtle" title={n.scheduledStartTime ? time.full(n.scheduledStartTime) : undefined}>
+                            {n.scheduledStartTime ? time.short(n.scheduledStartTime) : t('competition.overview.timeTbd')}
                           </div>
                         )}
-                        <Slot team={n.teamA} seed={n.seedA} score={scored ? n.teamAScore : null} winner={!!winnerId && winnerId === n.teamA?.teamId} />
-                        <Slot team={n.teamB} seed={n.seedB} score={scored ? n.teamBScore : null} winner={!!winnerId && winnerId === n.teamB?.teamId} />
-                        <div className="comp-node__foot">
-                          {n.matchId && n.matchCode ? <MatchLink matchId={n.matchId} label={n.matchCode} /> : <span className="subtle">{t('competition.engine.bracket.noMatch')}</span>}
-                          {n.matchStatus && <MatchStatusBadge status={n.matchStatus as MatchStatus} />}
-                        </div>
-                        {(n.winnerToCode || n.loserToCode) && (
-                          <div className="comp-node__route subtle">
-                            {n.winnerToCode && t('competition.engine.bracket.winnerTo', { code: n.winnerToCode, slot: n.winnerToSlot ?? '' })}
-                            {n.loserToCode && ` · ${t('competition.engine.bracket.loserTo', { code: n.loserToCode, slot: n.loserToSlot ?? '' })}`}
+                        <Slot
+                          team={n.teamA}
+                          seed={n.seedA}
+                          score={scored ? n.teamAScore : null}
+                          winner={!!winnerId && winnerId === n.teamA?.teamId}
+                          source={sources.get(`${n.code}|A`)}
+                        />
+                        <Slot
+                          team={n.teamB}
+                          seed={n.seedB}
+                          score={scored ? n.teamBScore : null}
+                          winner={!!winnerId && winnerId === n.teamB?.teamId}
+                          source={sources.get(`${n.code}|B`)}
+                        />
+                        {n.matchId && (
+                          <div className="comp-node__foot">
+                            {n.matchCode ? <MatchLink matchId={n.matchId} label={n.matchCode} /> : <span />}
+                            {n.matchStatus && <MatchStatusBadge status={n.matchStatus as MatchStatus} />}
                           </div>
                         )}
                         {n.warning && <div className="comp-node__warning">{labels.warning(n.warning)}</div>}

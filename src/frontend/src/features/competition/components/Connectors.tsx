@@ -12,6 +12,8 @@ export interface Connection {
    * along the left gutter: out of the left side of `from`, down / up, into the left side of `to`.
    */
   gutter?: boolean;
+  /** Draw above the cards (e.g. the routes of the hovered match); by default lines run beneath them. */
+  over?: boolean;
 }
 
 interface DrawnPath {
@@ -19,6 +21,7 @@ interface DrawnPath {
   d: string;
   tone: NonNullable<Connection['tone']>;
   dashed: boolean;
+  over: boolean;
 }
 
 /** Orthogonal "elbow" from the right middle of a to the left middle of b, with rounded corners. */
@@ -60,11 +63,11 @@ export function ConnectorCanvas({ connections, className, children }: { connecti
         const y2 = b.top + b.height / 2 - box.top;
         const key = `${c.from}>${c.to}`;
         if (x2 - x1 >= 4) {
-          out.push({ key, d: elbow(x1, y1, x2, y2), tone: c.tone ?? 'muted', dashed: !!c.dashed });
+          out.push({ key, d: elbow(x1, y1, x2, y2), tone: c.tone ?? 'muted', dashed: !!c.dashed, over: !!c.over });
         } else if (c.gutter) {
           const left = a.left - box.left;
           const gx = Math.max(2, Math.min(left, x2) - 12);
-          out.push({ key, d: `M${left},${y1} H${gx} V${y2} H${x2}`, tone: c.tone ?? 'muted', dashed: !!c.dashed });
+          out.push({ key, d: `M${left},${y1} H${gx} V${y2} H${x2}`, tone: c.tone ?? 'muted', dashed: !!c.dashed, over: !!c.over });
         }
       }
       setPaths(out);
@@ -85,17 +88,23 @@ export function ConnectorCanvas({ connections, className, children }: { connecti
     };
   }, [connections]);
 
+  // Decided paths drawn last (on top of the pending ones).
+  const draw = (over: boolean) =>
+    paths
+      .filter((p) => p.over === over)
+      .sort((a, b) => Number(a.tone !== 'muted') - Number(b.tone !== 'muted'))
+      .map((p) => <path key={p.key} d={p.d} className={`conn conn--${p.tone}${p.dashed ? ' conn--dashed' : ''}`} />);
   return (
     <div ref={ref} className={`conn-canvas${className ? ` ${className}` : ''}`}>
       {children}
       <svg className="conn-canvas__svg" aria-hidden="true">
-        {/* Decided paths drawn last (on top of the pending ones). */}
-        {[...paths]
-          .sort((a, b) => Number(a.tone !== 'muted') - Number(b.tone !== 'muted'))
-          .map((p) => (
-            <path key={p.key} d={p.d} className={`conn conn--${p.tone}${p.dashed ? ' conn--dashed' : ''}`} />
-          ))}
+        {draw(false)}
       </svg>
+      {paths.some((p) => p.over) && (
+        <svg className="conn-canvas__svg conn-canvas__svg--over" aria-hidden="true">
+          {draw(true)}
+        </svg>
+      )}
     </div>
   );
 }

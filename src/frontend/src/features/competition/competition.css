@@ -322,7 +322,16 @@
   height: 100%;
   overflow: visible;
   pointer-events: none;
-  z-index: 2;
+  z-index: 0;
+}
+
+/* Lines of the hovered / selected match: above the cards. */
+.conn-canvas__svg--over {
+  z-index: 3;
+}
+
+.conn-canvas__svg--over .conn {
+  opacity: 0.9;
 }
 
 .conn {
@@ -338,11 +347,14 @@
 .conn--loss { stroke: var(--color-danger); opacity: 0.8; }
 .conn--dashed { stroke-dasharray: 5 4; opacity: 0.55; }
 
+/* One fixed column width for every round of every section: the upper and lower bracket columns line up, so the
+   connector lines (and the loser drops) run in the gaps between the columns instead of across the cards. */
 .comp-bracket__round {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  min-width: 230px;
+  flex: none;
+  width: 216px;
 }
 
 .comp-bracket__nodes {
@@ -354,10 +366,13 @@
 }
 
 .comp-node {
+  position: relative; /* above the connector lines */
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: var(--space-2);
+  min-width: 0;
+  padding: 6px var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
@@ -387,9 +402,34 @@
   font-size: var(--fs-sm);
 }
 
+.comp-node__code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comp-node__badges {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+
+.comp-node__tbd {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+}
+
+.comp-node__slot > * {
+  min-width: 0;
+}
+
 .comp-node__slot {
   display: grid;
-  grid-template-columns: 1.5em 1fr auto;
+  grid-template-columns: 1.5em minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
   padding: 3px 4px;
@@ -414,15 +454,20 @@
 }
 
 .comp-node__schedule {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
   font-size: var(--fs-sm);
 }
 
-.comp-node__route {
-  font-size: var(--fs-xs);
+.comp-node .comp-team {
+  display: flex;
+  min-width: 0;
+}
+
+.comp-node .comp-team__name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .comp-node__warning {

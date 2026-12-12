@@ -527,7 +527,7 @@ export const id: CompetitionMessages = {
           fromWinner: 'Pemenang {{code}}',
           fromLoser: 'Kalah {{code}}',
           legendWinner: 'Pemenang',
-          legendLoser: 'Kalah',
+          legendLoser: 'Kalah (arahkan kursor ke pertandingan)',
           entriesIntro: 'Pilih tim untuk tiap slot. Slot kosong berarti bye: tim lainnya langsung lolos. Pertandingan berikutnya terisi otomatis sesuai hasil.',
           seedFill: 'Isi sesuai unggulan',
           emptySlot: 'Kosong (bye)',

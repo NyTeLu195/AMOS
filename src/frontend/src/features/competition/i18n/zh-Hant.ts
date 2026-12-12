@@ -527,7 +527,7 @@ export const zhHant: CompetitionMessages = {
           fromWinner: '{{code}} 勝者',
           fromLoser: '{{code}} 敗者',
           legendWinner: '勝者',
-          legendLoser: '敗者',
+          legendLoser: '敗者（將滑鼠停在比賽上查看）',
           entriesIntro: '為每個位置選擇隊伍。空位置為輪空：另一隊直接晉級。後續比賽會依賽果自動填入隊伍。',
           seedFill: '依種子填入',
           emptySlot: '留空（輪空）',

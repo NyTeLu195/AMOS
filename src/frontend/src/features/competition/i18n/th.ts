@@ -527,7 +527,7 @@ export const th: CompetitionMessages = {
           fromWinner: 'ผู้ชนะ {{code}}',
           fromLoser: 'ผู้แพ้ {{code}}',
           legendWinner: 'ผู้ชนะ',
-          legendLoser: 'ผู้แพ้',
+          legendLoser: 'ผู้แพ้ (ชี้เมาส์ที่แมตช์เพื่อดู)',
           entriesIntro: 'เลือกทีมให้แต่ละช่อง ช่องว่างคือบาย: อีกทีมผ่านไปเลย แมตช์ถัดไปจะได้ทีมอัตโนมัติตามผลการแข่งขัน',
           seedFill: 'จัดตามมือวาง',
           emptySlot: 'ว่าง (บาย)',

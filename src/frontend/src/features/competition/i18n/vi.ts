@@ -527,7 +527,7 @@ export const vi: CompetitionMessages = {
           fromWinner: 'Thắng {{code}}',
           fromLoser: 'Thua {{code}}',
           legendWinner: 'Đội thắng',
-          legendLoser: 'Đội thua',
+          legendLoser: 'Đội thua (rê chuột vào trận để xem)',
           entriesIntro: 'Chọn đội cho từng ô. Ô để trống là miễn đấu: đội ở ô còn lại đi tiếp luôn. Các trận sau tự có đội khi trận trước kết thúc.',
           seedFill: 'Ghép theo hạt giống',
           emptySlot: 'Để trống (miễn đấu)',

@@ -1,5 +1,14 @@
 # PROGRESS
 
+## 2026-12-12 – Sơ đồ nhánh đấu gọn hơn, đường nối không đè lên trận
+
+- Mọi cột trận (nhánh thắng, nhánh thua, chung kết tổng) cùng một độ rộng nên thẳng hàng; đường nối chạy trong khe giữa
+  các cột và nằm dưới khối trận, không còn cắt ngang khối.
+- Đường đội thua chỉ hiện khi rê chuột vào trận (hoặc trận đang chọn ở màn dựng khung); ô chưa có đội ghi luôn nguồn
+  ("Thắng UB-R1-M1" / "Thua UB-R2-M1").
+- Khối trận gọn hơn: BO cạnh trạng thái ở dòng đầu, bỏ dòng "Chưa có trận" và dòng "Đội thắng → … · Đội thua → …" (xem
+  khi rê chuột vào mã trận), chỉ hiện "Chưa có giờ" với trận chưa đấu; tên đội dài bị cắt "…".
+
 ## 2026-12-12 – Tự dựng khung nhánh đấu, hết Swiss chỉ cần ghép cặp (ADR-058)
 
 - Màn **Nhánh đấu** (Competition Engine) có hai bước. **Bước 1 · Dựng khung nhánh đấu** (làm lúc nào cũng được): chọn
