@@ -1,5 +1,19 @@
 # PROGRESS
 
+## 2026-12-12 – Tự dựng khung nhánh đấu, hết Swiss chỉ cần ghép cặp (ADR-058)
+
+- Màn **Nhánh đấu** (Competition Engine) có hai bước. **Bước 1 · Dựng khung nhánh đấu** (làm lúc nào cũng được): chọn
+  mẫu (Nhánh thắng – nhánh thua / Loại trực tiếp, số đội) rồi chỉnh, hoặc **Thêm trận**; bấm vào trận để đặt tên, nhánh,
+  vòng, **BO1/BO3/BO5/BO7**, **đội thắng đi tới** và **đội thua đi tới** (trận + ô A/B), hạt giống của ô nhận đội, xóa
+  trận. Đường đội thắng màu xanh, đội thua màu đỏ nét đứt; ô **Kiểm tra khung** báo lỗi trùng ô, vòng lặp, thiếu chung
+  kết… trước khi **Lưu khung**.
+- **Bước 2 · Ghép cặp vòng đầu** (khi giai đoạn trước kết thúc): **Lấy đội đi tiếp** từ Swiss, **Ghép theo hạt giống**
+  hoặc chọn tay từng ô (báo khi một đội bị chọn hai lần, ô trống = miễn đấu), **Xác nhận ghép cặp**. Sau đó đội thắng /
+  đội thua tự sang trận kế tiếp theo khung như trước. Chưa có trận nào thì vẫn **Sửa khung** được.
+- Màn xem nhánh đấu vẽ thêm đường đội thua và hiện BO từng trận.
+- Thử trên dev (mùa thử "S1", giai đoạn Playoffs): mẫu 4 đội, BO5 + tên cho chung kết nhánh thắng, lưu, ghép 4 đội (bắt
+  được đội trùng), xem nhánh, mở lại Sửa khung; đã xóa nhánh thử. 369 test đạt (thêm 7 test khung nhánh đấu).
+
 ## 2026-12-11 – Bàn trọng tài: con trỏ luôn ở ô tìm tướng khi nhập ban/pick
 
 - Bấm vào một ô ban/pick, hoặc tự chuyển sang ô kế tiếp sau khi chọn tướng, con trỏ nằm sẵn trong ô "Tìm tướng" để gõ

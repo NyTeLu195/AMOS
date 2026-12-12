@@ -295,6 +295,7 @@
 .comp-bracket-canvas {
   width: max-content;
   min-width: 100%;
+  padding-left: 16px; /* gutter for the loser-drop lines */
 }
 
 .comp-bracket-layout {
@@ -443,4 +444,146 @@
   .comp-draw.grid-2 {
     grid-template-columns: 1fr;
   }
+}
+
+/* ------------------------------------------------------------------ hand-drawn bracket layout (ADR-058) */
+.comp-node__name {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+.comp-layout-node {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.comp-layout-node:hover {
+  border-color: var(--color-border-strong);
+}
+
+.comp-layout-node--selected,
+.comp-layout-node--selected:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-soft);
+}
+
+.comp-layout-legend {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+.comp-layout-legend__line {
+  display: inline-block;
+  width: 22px;
+  vertical-align: middle;
+  border-top: 2px solid var(--color-success);
+}
+
+.comp-layout-legend__line--loss {
+  border-top: 2px dashed var(--color-danger);
+}
+
+.comp-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-3);
+}
+
+.comp-step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.comp-step > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.comp-step--active {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-soft);
+}
+
+.comp-step__num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-neutral-soft);
+  font-weight: 700;
+}
+
+.comp-step__num--done {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.comp-toolbar-sep {
+  align-self: stretch;
+  width: 1px;
+  background: var(--color-border);
+}
+
+.comp-layout-panels {
+  align-items: start;
+}
+
+.comp-layout-issues {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  color: var(--color-danger);
+  font-size: var(--fs-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.comp-layout-qualified {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.comp-layout-qualified__team {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.comp-layout-entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+
+.comp-layout-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.comp-layout-entry__slot {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--fs-sm);
 }

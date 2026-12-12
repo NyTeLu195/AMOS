@@ -175,6 +175,10 @@ public sealed class BracketNode : AggregateRoot
     public BracketSection Section { get; set; }
     public int Round { get; set; }
     public int Position { get; set; }
+    /// <summary>Display name of a hand-drawn match (e.g. "Chung kết nhánh thắng"); null = the code.</summary>
+    public string? Name { get; set; }
+    /// <summary>Best Of of this match; null = the bracket round setting, then the stage / season Best Of.</summary>
+    public int? BestOf { get; set; }
     public int? SeedA { get; set; }
     public int? SeedB { get; set; }
     public Guid? TeamAId { get; set; }

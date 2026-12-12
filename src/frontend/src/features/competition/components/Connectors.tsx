@@ -7,6 +7,11 @@ export interface Connection {
   /** win = green, loss = red, done = primary (decided path), muted = not decided yet. */
   tone?: 'win' | 'loss' | 'done' | 'muted';
   dashed?: boolean;
+  /**
+   * When the target is not to the right (e.g. a loser dropping from the upper to the lower bracket), run the line
+   * along the left gutter: out of the left side of `from`, down / up, into the left side of `to`.
+   */
+  gutter?: boolean;
 }
 
 interface DrawnPath {
@@ -51,10 +56,16 @@ export function ConnectorCanvas({ connections, className, children }: { connecti
         if (!a || !b) continue;
         const x1 = a.right - box.left;
         const x2 = b.left - box.left;
-        if (x2 - x1 < 4) continue; // only left → right links are drawn
         const y1 = a.top + a.height / 2 - box.top;
         const y2 = b.top + b.height / 2 - box.top;
-        out.push({ key: `${c.from}>${c.to}`, d: elbow(x1, y1, x2, y2), tone: c.tone ?? 'muted', dashed: !!c.dashed });
+        const key = `${c.from}>${c.to}`;
+        if (x2 - x1 >= 4) {
+          out.push({ key, d: elbow(x1, y1, x2, y2), tone: c.tone ?? 'muted', dashed: !!c.dashed });
+        } else if (c.gutter) {
+          const left = a.left - box.left;
+          const gx = Math.max(2, Math.min(left, x2) - 12);
+          out.push({ key, d: `M${left},${y1} H${gx} V${y2} H${x2}`, tone: c.tone ?? 'muted', dashed: !!c.dashed });
+        }
       }
       setPaths(out);
     };

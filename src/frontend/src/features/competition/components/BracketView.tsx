@@ -46,13 +46,17 @@ export function BracketView({
     return { section, rounds: rounds.map((r) => ({ round: r, nodes: nodes.filter((n) => n.round === r).sort((a, b) => a.position - b.position) })) };
   }).filter((s) => s.rounds.length > 0);
 
-  // Liquipedia-style lines: each match to the match its winner goes to (decided paths highlighted). Loser drops
-  // (upper → lower bracket) are not drawn; the node footer names them.
+  // Liquipedia-style lines: each match to the match its winner goes to (decided paths highlighted), plus the loser
+  // drops (dashed, along the left gutter when the target is not to the right).
   const connections = useMemo<Connection[]>(
-    () =>
-      bracket.nodes
+    () => [
+      ...bracket.nodes
         .filter((n) => n.winnerToCode)
         .map((n) => ({ from: n.code, to: n.winnerToCode!, tone: n.state === 'Completed' ? ('done' as const) : ('muted' as const) })),
+      ...bracket.nodes
+        .filter((n) => n.loserToCode)
+        .map((n) => ({ from: n.code, to: n.loserToCode!, tone: 'loss' as const, dashed: true, gutter: true })),
+    ],
     [bracket.nodes],
   );
 
@@ -74,6 +78,7 @@ export function BracketView({
                           <span className="mono">{n.code}</span>
                           <Badge tone={NODE_STATE_TONE[n.state] ?? 'neutral'}>{labels.nodeState(n.state)}</Badge>
                         </div>
+                        {n.name && <div className="comp-node__name">{n.name}</div>}
                         {showSchedule && (n.bestOf || n.scheduledStartTime) && (
                           <div className="comp-node__schedule">
                             <span className="subtle" title={n.scheduledStartTime ? time.full(n.scheduledStartTime) : undefined}>

@@ -108,6 +108,7 @@ internal sealed class BracketNodeConfiguration : IEntityTypeConfiguration<Bracke
         b.Property(x => x.WinnerToCode).HasMaxLength(32);
         b.Property(x => x.LoserToCode).HasMaxLength(32);
         b.Property(x => x.Warning).HasMaxLength(128);
+        b.Property(x => x.Name).HasMaxLength(64);
         b.HasIndex(x => new { x.StageId, x.Code }).IsUnique();
         b.HasIndex(x => x.MatchId).IsUnique().HasFilter("[MatchId] IS NOT NULL");
     }

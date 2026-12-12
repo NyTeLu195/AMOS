@@ -46,6 +46,22 @@ public static class CompetitionErrors
     public const string SwissTeamFinished = "SWISS_TEAM_FINISHED";
     public const string SwissTeamAlreadyPaired = "SWISS_TEAM_ALREADY_PAIRED";
     public const string BracketBestOfInvalid = "BRACKET_BEST_OF_INVALID";
+
+    // Hand-drawn bracket layouts (ADR-058).
+    public const string BracketLayoutEmpty = "BRACKET_LAYOUT_EMPTY";
+    public const string BracketLayoutCodeInvalid = "BRACKET_LAYOUT_CODE_INVALID";
+    public const string BracketLayoutCodeDuplicate = "BRACKET_LAYOUT_CODE_DUPLICATE";
+    public const string BracketLayoutPositionInvalid = "BRACKET_LAYOUT_POSITION_INVALID";
+    public const string BracketLayoutTargetInvalid = "BRACKET_LAYOUT_TARGET_INVALID";
+    public const string BracketLayoutSlotTaken = "BRACKET_LAYOUT_SLOT_TAKEN";
+    public const string BracketLayoutCycle = "BRACKET_LAYOUT_CYCLE";
+    public const string BracketLayoutFinalCount = "BRACKET_LAYOUT_FINAL_COUNT";
+    public const string BracketLayoutEntriesMissing = "BRACKET_LAYOUT_ENTRIES_MISSING";
+    /// <summary>The layout cannot be redrawn / re-paired once a bracket match exists.</summary>
+    public const string BracketLayoutLocked = "BRACKET_LAYOUT_LOCKED";
+    /// <summary>The layout has no first-round pairs yet: enter them before changing single slots.</summary>
+    public const string BracketAwaitingEntries = "BRACKET_AWAITING_ENTRIES";
+    public const string BracketEntrySlotInvalid = "BRACKET_ENTRY_SLOT_INVALID";
 }
 
 public static class CompetitionWarnings

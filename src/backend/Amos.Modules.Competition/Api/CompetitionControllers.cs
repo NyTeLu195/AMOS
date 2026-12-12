@@ -139,6 +139,18 @@ public sealed class BracketController(BracketService brackets) : AmosControllerB
     [RequirePermission(Permissions.CompetitionManage)]
     public Task<BracketDto> Apply(Guid stageId, [FromBody] BracketRequest r, CancellationToken ct) => brackets.ApplyAsync(stageId, r, ct);
 
+    [HttpPost("stages/{stageId:guid}/bracket/template")]
+    [RequirePermission(Permissions.CompetitionManage)]
+    public Task<BracketDto> Template(Guid stageId, [FromBody] BracketTemplateRequest r, CancellationToken ct) => brackets.TemplateAsync(stageId, r, ct);
+
+    [HttpPut("stages/{stageId:guid}/bracket/layout")]
+    [RequirePermission(Permissions.CompetitionManage)]
+    public Task<BracketDto> SaveLayout(Guid stageId, [FromBody] BracketLayoutRequest r, CancellationToken ct) => brackets.SaveLayoutAsync(stageId, r, ct);
+
+    [HttpPost("stages/{stageId:guid}/bracket/entries")]
+    [RequirePermission(Permissions.CompetitionManage)]
+    public Task<BracketDto> SetEntries(Guid stageId, [FromBody] BracketEntriesRequest r, CancellationToken ct) => brackets.SetEntriesAsync(stageId, r, ct);
+
     [HttpPost("stages/{stageId:guid}/bracket/progress")]
     [RequirePermission(Permissions.CompetitionManage)]
     public Task<BracketDto> Progress(Guid stageId, [FromBody] OptionalReasonRequest r, CancellationToken ct) => brackets.ProgressAsync(stageId, r, ct);

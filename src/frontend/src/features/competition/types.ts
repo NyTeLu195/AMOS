@@ -407,8 +407,12 @@ export interface BracketNodeDto {
   warning: string | null;
   /** Scheduled start of the node's match (ISO UTC, often without "Z"); null without a match or time. */
   scheduledStartTime?: IsoDateTime | null;
-  /** Best Of of the node: the match's effective Best Of, or the planned one (stage bracketBestOf) before a match exists. */
+  /** Best Of of the node: the match's effective Best Of, or the planned one (node, then stage bracketBestOf) before a match exists. */
   bestOf?: number | null;
+  /** Display name of a hand-drawn match (ADR-058); null = the code. */
+  name?: string | null;
+  /** Best Of set on the node itself (hand-drawn layout); null = round / stage setting. */
+  nodeBestOf?: number | null;
 }
 
 export interface BracketWarning {
@@ -423,6 +427,38 @@ export interface BracketDto {
   autoProgression: boolean;
   nodes: BracketNodeDto[];
   warnings: BracketWarning[];
+  /** A saved hand-drawn layout that still waits for its first-round pairs (ADR-058). */
+  awaitingEntries?: boolean;
+}
+
+export type BracketSlotName = 'A' | 'B';
+
+/** One match of a hand-drawn bracket layout (ADR-058). */
+export interface BracketLayoutNode {
+  code: string;
+  section: BracketSection;
+  round: number;
+  position: number;
+  name: string | null;
+  bestOf: number | null;
+  seedA: number | null;
+  seedB: number | null;
+  winnerToCode: string | null;
+  winnerToSlot: BracketSlotName | null;
+  loserToCode: string | null;
+  loserToSlot: BracketSlotName | null;
+}
+
+export interface BracketLayoutRequest {
+  format: BracketFormat;
+  nodes: BracketLayoutNode[];
+  reason: string | null;
+}
+
+export interface BracketEntriesRequest {
+  entries: { code: string; slot: BracketSlotName; teamId: Guid | null }[];
+  createMatches: boolean;
+  reason: string | null;
 }
 
 export interface BracketNodeTeamsRequest {

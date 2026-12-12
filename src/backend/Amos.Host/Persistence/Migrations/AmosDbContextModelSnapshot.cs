@@ -160,6 +160,9 @@ namespace Amos.Host.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int?>("BestOf")
+                        .HasColumnType("int");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -186,6 +189,10 @@ namespace Amos.Host.Persistence.Migrations
 
                     b.Property<Guid?>("MatchId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<int>("Position")
                         .HasColumnType("int");

@@ -9,6 +9,9 @@ import { Permissions } from '@/lib/auth/permissions';
 import { useRealtimeEvent } from '@/lib/realtime/RealtimeProvider';
 import type {
   BracketDto,
+  BracketEntriesRequest,
+  BracketFormat,
+  BracketLayoutRequest,
   BracketNodeTeamsRequest,
   BracketRequest,
   GroupDrawApplyRequest,
@@ -87,6 +90,10 @@ export const competitionApi = {
   bracket: (stageId: string) => api.get<BracketDto>(`${C}/stages/${stageId}/bracket`),
   previewBracket: (stageId: string, body: BracketRequest) => api.post<BracketDto>(`${C}/stages/${stageId}/bracket/preview`, body),
   applyBracket: (stageId: string, body: BracketRequest) => api.post<BracketDto>(`${C}/stages/${stageId}/bracket/apply`, body),
+  bracketTemplate: (stageId: string, format: BracketFormat, teamCount: number) =>
+    api.post<BracketDto>(`${C}/stages/${stageId}/bracket/template`, { format, teamCount }),
+  saveBracketLayout: (stageId: string, body: BracketLayoutRequest) => api.put<BracketDto>(`${C}/stages/${stageId}/bracket/layout`, body),
+  setBracketEntries: (stageId: string, body: BracketEntriesRequest) => api.post<BracketDto>(`${C}/stages/${stageId}/bracket/entries`, body),
   progressBracket: (stageId: string, reason: string | null) => api.post<BracketDto>(`${C}/stages/${stageId}/bracket/progress`, { reason }),
   setNodeTeams: (nodeId: string, body: BracketNodeTeamsRequest) => api.put<BracketDto>(`${C}/bracket-nodes/${nodeId}/teams`, body),
   createNodeMatch: (nodeId: string, reason: string | null) => api.post<BracketDto>(`${C}/bracket-nodes/${nodeId}/match`, { reason }),
