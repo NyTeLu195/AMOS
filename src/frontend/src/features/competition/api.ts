@@ -12,6 +12,7 @@ import type {
   BracketEntriesRequest,
   BracketFormat,
   BracketLayoutRequest,
+  BracketNodeScheduleRequest,
   BracketNodeTeamsRequest,
   BracketRequest,
   GroupDrawApplyRequest,
@@ -96,6 +97,7 @@ export const competitionApi = {
   setBracketEntries: (stageId: string, body: BracketEntriesRequest) => api.post<BracketDto>(`${C}/stages/${stageId}/bracket/entries`, body),
   progressBracket: (stageId: string, reason: string | null) => api.post<BracketDto>(`${C}/stages/${stageId}/bracket/progress`, { reason }),
   setNodeTeams: (nodeId: string, body: BracketNodeTeamsRequest) => api.put<BracketDto>(`${C}/bracket-nodes/${nodeId}/teams`, body),
+  setNodeSchedule: (nodeId: string, body: BracketNodeScheduleRequest) => api.put<BracketDto>(`${C}/bracket-nodes/${nodeId}/schedule`, body),
   createNodeMatch: (nodeId: string, reason: string | null) => api.post<BracketDto>(`${C}/bracket-nodes/${nodeId}/match`, { reason }),
 };
 

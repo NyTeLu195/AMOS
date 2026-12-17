@@ -447,6 +447,8 @@ export interface BracketLayoutNode {
   winnerToSlot: BracketSlotName | null;
   loserToCode: string | null;
   loserToSlot: BracketSlotName | null;
+  /** Planned start (UTC ISO), copied to the match when it is created. */
+  scheduledStartTime: string | null;
 }
 
 export interface BracketLayoutRequest {
@@ -458,6 +460,11 @@ export interface BracketLayoutRequest {
 export interface BracketEntriesRequest {
   entries: { code: string; slot: BracketSlotName; teamId: Guid | null }[];
   createMatches: boolean;
+  reason: string | null;
+}
+
+export interface BracketNodeScheduleRequest {
+  scheduledStartTime: string | null;
   reason: string | null;
 }
 

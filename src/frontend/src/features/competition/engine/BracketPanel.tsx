@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, ConfirmDialog, ErrorAlert, ErrorState, LoadingState, Modal, Select, TextArea, useToast } from '@/components/ui';
+import { Alert, Badge, Button, ConfirmDialog, DateTimePicker, ErrorAlert, ErrorState, LoadingState, Modal, Select, TextArea, useToast } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { localInputToUtcIso, utcIsoToLocalInput } from '@/features/matches';
 import type { StageDto } from '@/features/tournaments/types';
 import { Permissions } from '@/lib/auth/permissions';
 import { competitionApi, useBracket, useCompetitionMutation } from '../api';
@@ -37,6 +38,7 @@ export function BracketPanel({
   const [progressing, setProgressing] = useState(false);
   const [fixing, setFixing] = useState<BracketNodeDto | null>(null);
   const [creating, setCreating] = useState<BracketNodeDto | null>(null);
+  const [scheduling, setScheduling] = useState<BracketNodeDto | null>(null);
   const [editing, setEditing] = useState(false);
   const progress = useCompetitionMutation((reason: string) => competitionApi.progressBracket(stageId, reason), [['matches']]);
   const createMatch = useCompetitionMutation(({ id, reason }: { id: string; reason: string }) => competitionApi.createNodeMatch(id, reason), [['matches']]);
@@ -110,6 +112,11 @@ export function BracketPanel({
           canManage
             ? (n) => (
                 <>
+                  {n.id && n.state !== 'Completed' && n.state !== 'Bye' && n.state !== 'Void' && (!n.matchId || n.matchStatus === 'Scheduled' || n.matchStatus === 'Postponed') && (
+                    <Button size="sm" variant="ghost" icon="calendar" onClick={() => setScheduling(n)}>
+                      {t('competition.engine.bracket.schedule.action')}
+                    </Button>
+                  )}
                   {n.id &&
                     n.state !== 'Completed' &&
                     n.state !== 'Bye' &&
@@ -152,6 +159,7 @@ export function BracketPanel({
         onClose={() => setCreating(null)}
       />
       <NodeTeamsModal node={fixing} teams={teams} onClose={() => setFixing(null)} />
+      <NodeScheduleModal node={scheduling} onClose={() => setScheduling(null)} />
     </div>
   );
 }
@@ -238,6 +246,78 @@ function NodeTeamsModal({ node, teams, onClose }: { node: BracketNodeDto | null;
           required
           onChange={(e) => setReason(e.target.value)}
           error={touched && reasonMissing ? t('ui.confirmDialog.reasonRequired') : undefined}
+        />
+        <ErrorAlert error={error} />
+      </div>
+    </Modal>
+  );
+}
+
+/** Plans the start of a bracket match before its teams are known; the match created later takes this time. */
+function NodeScheduleModal({ node, onClose }: { node: BracketNodeDto | null; onClose: () => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const [value, setValue] = useState('');
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<unknown>(null);
+  const save = useCompetitionMutation(
+    (body: { scheduledStartTime: string | null; reason: string | null }) => competitionApi.setNodeSchedule(node!.id!, body),
+    [['matches']],
+  );
+
+  useEffect(() => {
+    if (!node) return;
+    setValue(utcIsoToLocalInput(node.scheduledStartTime));
+    setReason('');
+    setError(null);
+  }, [node]);
+
+  const submit = async () => {
+    setError(null);
+    try {
+      await save.mutateAsync({ scheduledStartTime: localInputToUtcIso(value), reason: reason.trim() || null });
+      toast.success(t('competition.engine.bracket.schedule.saved'));
+      onClose();
+    } catch (e) {
+      setError(e);
+    }
+  };
+
+  const title = node ? (node.name ? `${node.code} · ${node.name}` : node.code) : '';
+  return (
+    <Modal
+      open={!!node}
+      title={t('competition.engine.bracket.schedule.title', { code: title })}
+      onClose={onClose}
+      busy={save.isPending}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={save.isPending}>
+            {t('common.cancel')}
+          </Button>
+          <Button variant="primary" loading={save.isPending} onClick={() => void submit()}>
+            {t('common.save')}
+          </Button>
+        </>
+      }
+    >
+      <div className="form">
+        {(node?.teamA || node?.teamB) && (
+          <p className="subtle">
+            <TeamCell team={node.teamA} size={16} /> · <TeamCell team={node.teamB} size={16} />
+          </p>
+        )}
+        <Alert tone="info">
+          {node?.matchId ? t('competition.engine.bracket.schedule.withMatch', { code: node.matchCode ?? '' }) : t('competition.engine.bracket.schedule.intro')}
+        </Alert>
+        <DateTimePicker label={t('competition.engine.bracket.schedule.time')} optional value={value} onChange={setValue} />
+        <TextArea
+          label={t('ui.confirmDialog.reasonLabel')}
+          placeholder={t('ui.confirmDialog.reasonPlaceholder')}
+          value={reason}
+          maxLength={1000}
+          optional
+          onChange={(e) => setReason(e.target.value)}
         />
         <ErrorAlert error={error} />
       </div>

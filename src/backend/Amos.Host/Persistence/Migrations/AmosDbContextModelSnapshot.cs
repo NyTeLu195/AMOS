@@ -206,6 +206,9 @@ namespace Amos.Host.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<DateTime?>("ScheduledStartTime")
+                        .HasColumnType("datetime2(3)");
+
                     b.Property<Guid>("SeasonId")
                         .HasColumnType("uniqueidentifier");
 

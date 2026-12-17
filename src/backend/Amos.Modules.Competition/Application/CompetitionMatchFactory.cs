@@ -19,12 +19,13 @@ public sealed record NewMatchSpec(
     int? MatchOrder,
     string? BracketPosition,
     MatchKind Kind = MatchKind.Regular,
-    int? BestOf = null);
+    int? BestOf = null,
+    DateTime? ScheduledStartTime = null);
 
 /// <summary>
 /// Creates matches for generated pairings / brackets with the same rules as manual scheduling (§9):
-/// code <c>{SeasonCode}-M###</c>, both teams registered in the season, distinct teams, no date
-/// (date and order of play stay manual, §8). Added to the current unit of work; the caller saves.
+/// code <c>{SeasonCode}-M###</c>, both teams registered in the season, distinct teams, no date unless
+/// the bracket node planned one (order of play stays manual, §8). Added to the current unit of work; the caller saves.
 /// </summary>
 public sealed class CompetitionMatchFactory(AmosDbContext db, IAuditLogger audit, IRealtimePublisher realtime)
 {
@@ -66,12 +67,13 @@ public sealed class CompetitionMatchFactory(AmosDbContext db, IAuditLogger audit
                 TeamAId = s.TeamAId,
                 TeamBId = s.TeamBId,
                 BestOfOverride = s.BestOf,
+                ScheduledStartTime = s.ScheduledStartTime,
             };
             db.Set<Match>().Add(match);
             created.Add(match);
             audit.Log(AuditActions.MatchScheduling, nameof(Match), match.Id, newValue: new
             {
-                match.Code, s.TeamAId, s.TeamBId, s.StageId, s.GroupId, s.Round, s.MatchOrder, s.BracketPosition, Kind = s.Kind.ToString(), s.BestOf,
+                match.Code, s.TeamAId, s.TeamBId, s.StageId, s.GroupId, s.Round, s.MatchOrder, s.BracketPosition, Kind = s.Kind.ToString(), s.BestOf, s.ScheduledStartTime,
                 Source = "CompetitionEngine",
             }, reason: reason, scope: new AuditScope(season.TournamentId, match.Id));
             realtime.Publish(MatchEvents.Scheduled, new { matchId = match.Id }, RealtimeGroups.Operations);

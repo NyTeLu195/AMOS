@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Checkbox, ConfirmDialog, ErrorAlert, Icon, Input, Segmented, Select, useToast } from '@/components/ui';
-import { useMatchLabels } from '@/features/matches';
+import { Alert, Badge, Button, Checkbox, ConfirmDialog, DateTimePicker, ErrorAlert, Icon, Input, Segmented, Select, useToast } from '@/components/ui';
+import { localInputToUtcIso, useMatchLabels, utcIsoToLocalInput } from '@/features/matches';
 import { useTournamentLabels } from '@/features/tournaments/labels';
 import type { StageDto } from '@/features/tournaments/types';
 import { competitionApi, useCompetitionMutation } from '../api';
 import { ConnectorCanvas, type Connection } from '../components/Connectors';
 import { TeamCell } from '../components/TeamCell';
 import { useCompetitionLabels } from '../labels';
+import { useMatchTimeFormat } from '../overview/time';
 import {
   BRACKET_FORMATS,
   type BracketDto,
@@ -43,6 +44,7 @@ function fromDto(n: BracketNodeDto): BracketLayoutNode {
     winnerToSlot: n.winnerToCode ? n.winnerToSlot : null,
     loserToCode: n.loserToCode,
     loserToSlot: n.loserToCode ? n.loserToSlot : null,
+    scheduledStartTime: n.scheduledStartTime ?? null,
   };
 }
 
@@ -147,6 +149,7 @@ function LayoutBoard({
   const { t } = useTranslation();
   const labels = useCompetitionLabels();
   const matchLabels = useMatchLabels();
+  const time = useMatchTimeFormat();
   // Loser drops cross the whole bracket: drawn for the hovered / selected match only (the slots name their source).
   const [hover, setHover] = useState<string | null>(null);
   const connections = useMemo<Connection[]>(() => {
@@ -187,6 +190,11 @@ function LayoutBoard({
                         <span />
                       </div>
                     ))}
+                    {n.scheduledStartTime && (
+                      <div className="comp-node__schedule subtle" title={time.full(n.scheduledStartTime)}>
+                        {time.short(n.scheduledStartTime)}
+                      </div>
+                    )}
                   </>
                 );
                 const cls = `comp-node comp-layout-node${selected === n.code ? ' comp-layout-node--selected' : ''}`;
@@ -376,7 +384,7 @@ function LayoutEditor({
     const position = Math.max(-1, ...draft.filter((n) => n.section === addSection && n.round === round).map((n) => n.position)) + 1;
     setDraft((prev) => [
       ...prev,
-      { code, section: addSection, round, position, name: null, bestOf: null, seedA: null, seedB: null, winnerToCode: null, winnerToSlot: null, loserToCode: null, loserToSlot: null },
+      { code, section: addSection, round, position, name: null, bestOf: null, seedA: null, seedB: null, winnerToCode: null, winnerToSlot: null, loserToCode: null, loserToSlot: null, scheduledStartTime: null },
     ]);
     setSelected(code);
   };
@@ -561,6 +569,13 @@ function LayoutEditor({
                     options={BEST_OFS.map((b) => ({ value: b, label: b === 'default' ? t('competition.engine.bracket.layout.bestOfDefault') : matchLabels.bestOf(Number(b)) }))}
                   />
                 </div>
+                <DateTimePicker
+                  label={t('competition.engine.bracket.schedule.time')}
+                  optional
+                  value={utcIsoToLocalInput(node.scheduledStartTime)}
+                  onChange={(v) => update(node.code, { scheduledStartTime: localInputToUtcIso(v) })}
+                  hint={t('competition.engine.bracket.schedule.hint')}
+                />
 
                 <div className="comp-layout-editor__section">{t('competition.engine.bracket.layout.routes')}</div>
                 <div className="comp-route-row">

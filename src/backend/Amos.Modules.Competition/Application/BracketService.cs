@@ -5,6 +5,7 @@ using Amos.BuildingBlocks.Realtime;
 using Amos.BuildingBlocks.Security;
 using Amos.Modules.Competition.Domain;
 using Amos.Modules.Competition.Domain.Engine;
+using Amos.Modules.Matches.Application;
 using Amos.Modules.Matches.Domain;
 using Amos.Modules.Tournaments;
 using Amos.Modules.Tournaments.Domain;
@@ -24,11 +25,12 @@ public sealed record BracketDto(Guid StageId, string? Format, bool IsPersisted, 
 public sealed record BracketTemplateRequest(BracketFormat Format, int TeamCount);
 public sealed record BracketLayoutNodeRequest(
     string Code, BracketSection Section, int Round, int Position, string? Name, int? BestOf, int? SeedA, int? SeedB,
-    string? WinnerToCode, BracketSlot? WinnerToSlot, string? LoserToCode, BracketSlot? LoserToSlot);
+    string? WinnerToCode, BracketSlot? WinnerToSlot, string? LoserToCode, BracketSlot? LoserToSlot, DateTime? ScheduledStartTime = null);
 public sealed record BracketLayoutRequest(BracketFormat Format, IReadOnlyList<BracketLayoutNodeRequest> Nodes, string? Reason = null);
 public sealed record BracketEntryRequest(string Code, BracketSlot Slot, Guid? TeamId);
 public sealed record BracketEntriesRequest(IReadOnlyList<BracketEntryRequest> Entries, bool CreateMatches = true, string? Reason = null);
 public sealed record BracketNodeTeamsRequest(Guid? TeamAId, Guid? TeamBId, string Reason);
+public sealed record BracketNodeScheduleRequest(DateTime? ScheduledStartTime, string? Reason = null);
 public sealed record OptionalReasonRequest(string? Reason);
 
 /// <summary>
@@ -118,7 +120,7 @@ public sealed class BracketService(
             Name = string.IsNullOrWhiteSpace(x.Name) ? null : x.Name.Trim(), BestOf = x.BestOf, SeedA = x.SeedA, SeedB = x.SeedB,
             WinnerToCode = Blank(x.WinnerToCode), WinnerToSlot = Blank(x.WinnerToCode) is null ? null : x.WinnerToSlot,
             LoserToCode = Blank(x.LoserToCode), LoserToSlot = Blank(x.LoserToCode) is null ? null : x.LoserToSlot,
-            State = BracketNodeState.Pending,
+            ScheduledStartTime = x.ScheduledStartTime, State = BracketNodeState.Pending,
         }).ToList();
         var issues = BracketLayout.Validate(nodes);
         if (issues.Count > 0) throw new BusinessRuleException(issues[0].Code);
@@ -134,7 +136,7 @@ public sealed class BracketService(
             }
             db.Set<BracketNode>().AddRange(nodes);
             audit.Log(AuditActions.TournamentConfiguration, "BracketLayout", stageId, existing.Count == 0 ? null : new { Nodes = existing.Count },
-                new { Format = r.Format.ToString(), Nodes = nodes.Select(n => new { n.Code, n.BestOf, n.WinnerToCode, n.WinnerToSlot, n.LoserToCode, n.LoserToSlot }) },
+                new { Format = r.Format.ToString(), Nodes = nodes.Select(n => new { n.Code, n.BestOf, n.WinnerToCode, n.WinnerToSlot, n.LoserToCode, n.LoserToSlot, n.ScheduledStartTime }) },
                 reason, new AuditScope(season.TournamentId));
             realtime.Publish(CompetitionEvents.BracketUpdated, new { stageId }, RealtimeGroups.Operations);
             await db.SaveChangesAsync(ct);
@@ -278,6 +280,44 @@ public sealed class BracketService(
         return await ToDtoAsync(node.StageId, nodes, true, [], ct);
     }
 
+    /// <summary>
+    /// Plans the start of a node before its teams are known (or changes it later). The planned time goes to the match
+    /// when progression creates it; a node that already has a match still waiting to start moves that match too.
+    /// </summary>
+    public async Task<BracketDto> SetNodeScheduleAsync(Guid nodeId, BracketNodeScheduleRequest r, CancellationToken ct)
+    {
+        currentUser.RequirePermission(Permissions.CompetitionManage);
+        var reason = Guard.Optional(r.Reason, "reason", 1000);
+        var target = await db.Set<BracketNode>().FirstOrDefaultAsync(n => n.Id == nodeId, ct) ?? throw new NotFoundException(CompetitionErrors.BracketNodeNotFound);
+        var nodes = await db.Set<BracketNode>().Where(n => n.StageId == target.StageId).ToListAsync(ct);
+        var node = nodes.First(n => n.Id == nodeId);
+        if (node.State is BracketNodeState.Completed or BracketNodeState.Bye or BracketNodeState.Void) throw new BusinessRuleException(CompetitionErrors.BracketNodeLocked);
+        var season = await access.SeasonAsync(node.SeasonId, ct);
+
+        Match? match = null;
+        if (node.MatchId is { } mid)
+        {
+            match = await db.Set<Match>().FirstAsync(m => m.Id == mid, ct);
+            if (match.Status is not (MatchStatus.Scheduled or MatchStatus.Postponed)) throw new BusinessRuleException(CompetitionErrors.BracketNodeLocked);
+        }
+
+        var old = node.ScheduledStartTime;
+        node.ScheduledStartTime = r.ScheduledStartTime;
+        audit.Log(AuditActions.TournamentConfiguration, nameof(BracketNode), node.Id, new { node.Code, ScheduledStartTime = old },
+            new { node.Code, r.ScheduledStartTime }, reason, new AuditScope(season.TournamentId));
+        if (match is not null)
+        {
+            audit.Log(AuditActions.MatchScheduling, nameof(Match), match.Id, new { match.ScheduledStartTime }, new { r.ScheduledStartTime, Source = "Bracket" }, reason,
+                new AuditScope(match.TournamentId, match.Id));
+            match.ScheduledStartTime = r.ScheduledStartTime;
+            if (match.Status == MatchStatus.Postponed && r.ScheduledStartTime is not null) match.Status = MatchStatus.Scheduled;
+            realtime.Publish(MatchEvents.Updated, new { matchId = match.Id }, RealtimeGroups.Operations);
+        }
+        realtime.Publish(CompetitionEvents.BracketUpdated, new { stageId = node.StageId }, RealtimeGroups.Operations);
+        await db.SaveChangesAsync(ct);
+        return await ToDtoAsync(node.StageId, nodes, true, [], ct);
+    }
+
     // ------------------------------------------------------------------ core
     private async Task<(List<BracketNode> Nodes, List<BracketWarning> Warnings)> SyncAsync(SeasonInfo season, Guid stageId, bool createMatches, string? reason, CancellationToken ct)
     {
@@ -343,7 +383,8 @@ public sealed class BracketService(
         var bestOfByRound = FormatRules.ParseBracketBestOf((await access.StageSettingsAsync(ready[0].StageId, ct))?.BracketBestOfJson);
         var matches = await matchFactory.CreateAsync(season,
             ready.Select(n => new NewMatchSpec(n.TeamAId!.Value, n.TeamBId!.Value, n.StageId, null, n.Round, n.Position + 1, n.Code,
-                BestOf: n.BestOf ?? (bestOfByRound.TryGetValue(FormatRules.BracketRoundKey(n), out var bo) ? bo : null))).ToList(), reason, ct);
+                BestOf: n.BestOf ?? (bestOfByRound.TryGetValue(FormatRules.BracketRoundKey(n), out var bo) ? bo : null),
+                ScheduledStartTime: n.ScheduledStartTime)).ToList(), reason, ct);
         for (var i = 0; i < ready.Count; i++)
         {
             ready[i].MatchId = matches[i].Id;
@@ -387,7 +428,7 @@ public sealed class BracketService(
             return new BracketNodeDto(persisted ? n.Id : null, n.Code, n.Section.ToString(), n.Round, n.Position, n.SeedA, n.SeedB,
                 TeamRef.OfNullable(n.TeamAId, teams), TeamRef.OfNullable(n.TeamBId, teams), n.WinnerToCode, n.WinnerToSlot?.ToString(),
                 n.LoserToCode, n.LoserToSlot?.ToString(), n.State.ToString(), n.MatchId, m?.Code, m?.Status.ToString(), m?.TeamAScore, m?.TeamBScore,
-                TeamRef.OfNullable(n.WinnerTeamId, teams), n.Warning, m?.ScheduledStartTime,
+                TeamRef.OfNullable(n.WinnerTeamId, teams), n.Warning, m is null ? n.ScheduledStartTime : m.ScheduledStartTime,
                 m?.BestOfOverride ?? n.BestOf ?? (bestOfByRound.TryGetValue(FormatRules.BracketRoundKey(n), out var bo) ? bo : stageBestOf),
                 n.Name, n.BestOf);
         }).ToList();

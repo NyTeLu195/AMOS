@@ -240,6 +240,44 @@ public sealed class CompetitionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Bracket_node_planned_before_its_teams_gives_its_time_to_the_match()
+    {
+        var playoffs = new Stage { SeasonId = _season.Id, Name = "Playoffs", Type = StageType.SingleElimination, Order = 2 };
+        _db.Add(playoffs);
+        _db.SaveChanges();
+        var brackets = Brackets();
+        var applied = await brackets.ApplyAsync(playoffs.Id, new BracketRequest(BracketFormat.SingleElimination, null, true, "seeded"), default);
+        var finalNode = applied.Nodes.Single(n => n.Code == "R2-M1");
+        var semis = applied.Nodes.Where(n => n.Round == 1).ToList();
+
+        // The final has no teams yet: its time is planned on the node and shown in the bracket.
+        var planned = new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
+        var dto = await brackets.SetNodeScheduleAsync(finalNode.Id!.Value, new BracketNodeScheduleRequest(planned), default);
+        Assert.Equal(planned, dto.Nodes.Single(n => n.Code == "R2-M1").ScheduledStartTime);
+
+        // A node that already has a match moves the match with it.
+        var semiTime = new DateTime(2026, 12, 19, 9, 0, 0, DateTimeKind.Utc);
+        await brackets.SetNodeScheduleAsync(semis[0].Id!.Value, new BracketNodeScheduleRequest(semiTime, "moved"), default);
+        Assert.Equal(semiTime, (await _db.Set<Match>().AsNoTracking().SingleAsync(m => m.Id == semis[0].MatchId)).ScheduledStartTime);
+
+        foreach (var semi in semis)
+        {
+            var m = await _db.Set<Match>().SingleAsync(x => x.Id == semi.MatchId);
+            Complete(m, m.TeamAId);
+        }
+        _db.SaveChanges();
+        _db.ChangeTracker.Clear();
+        await Brackets().ProgressAsync(playoffs.Id, new OptionalReasonRequest(null), default);
+
+        var final = await _db.Set<BracketNode>().AsNoTracking().SingleAsync(n => n.Code == "R2-M1");
+        var finalMatch = await _db.Set<Match>().AsNoTracking().SingleAsync(m => m.Id == final.MatchId);
+        Assert.Equal(planned, finalMatch.ScheduledStartTime);
+
+        // Completed nodes keep their history.
+        await Assert.ThrowsAsync<BusinessRuleException>(() => Brackets().SetNodeScheduleAsync(semis[0].Id!.Value, new BracketNodeScheduleRequest(null), default));
+    }
+
+    [Fact]
     public async Task Observer_only_queues_a_signal_and_the_worker_processes_it()
     {
         var match = AddCompleted(_teams[0], _teams[1], 2, 0);

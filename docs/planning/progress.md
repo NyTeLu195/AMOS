@@ -1,5 +1,14 @@
 # PROGRESS
 
+## 2026-12-17 – Lên lịch trận nhánh đấu khi chưa biết đội
+
+- Mỗi trận trong khung nhánh có **giờ thi đấu dự kiến** (`BracketNodes.ScheduledStartTime`, migration
+  `BracketNodePlannedStart`): đặt ở màn dựng khung (bước 1) hoặc nút **Lên lịch** trên sơ đồ nhánh, kể cả khi trận chưa
+  có đội.
+- Khi đủ hai đội và trận được tạo (tự động, Cập nhật nhánh đấu hoặc Tạo trận), trận nhận luôn giờ đã đặt. Trận đã tạo
+  nhưng chưa bắt đầu: đổi giờ ở đây cũng dời giờ của trận (có Audit Log); trận đã đấu / miễn đấu / bị hủy không đổi được.
+- Sơ đồ nhánh và màn dựng khung hiện giờ dự kiến trên từng trận. Lịch thi đấu chỉ có trận khi trận đã được tạo.
+
 ## 2026-12-12 – Sơ đồ nhánh đấu gọn hơn, đường nối không đè lên trận
 
 - Mọi cột trận (nhánh thắng, nhánh thua, chung kết tổng) cùng một độ rộng nên thẳng hàng; đường nối chạy trong khe giữa

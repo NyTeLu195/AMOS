@@ -189,6 +189,8 @@ public sealed class BracketNode : AggregateRoot
     public BracketSlot? LoserToSlot { get; set; }
     public BracketNodeState State { get; set; }
     public Guid? MatchId { get; set; }
+    /// <summary>Planned start (UTC) set before the teams are known; copied to the match when it is created.</summary>
+    public DateTime? ScheduledStartTime { get; set; }
     public Guid? WinnerTeamId { get; set; }
     public Guid? LoserTeamId { get; set; }
     /// <summary>Last progression warning code (e.g. downstream match already started).</summary>
