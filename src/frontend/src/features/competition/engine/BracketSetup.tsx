@@ -265,6 +265,7 @@ export function BracketSetup({
   stages,
   bracket,
   onCancel,
+  onSaved,
 }: {
   stageId: string;
   stageType: string;
@@ -274,6 +275,8 @@ export function BracketSetup({
   bracket: BracketDto | null;
   /** Shown when editing the layout of a bracket that already has its teams: back to the bracket view. */
   onCancel?: () => void;
+  /** Started bracket: called after the layout is saved (back to the bracket view). */
+  onSaved?: () => void;
 }) {
   const { t } = useTranslation();
   const saved = useMemo(() => sortNodes((bracket?.nodes ?? []).map(fromDto)), [bracket]);
@@ -282,7 +285,10 @@ export function BracketSetup({
   useEffect(() => setDraft(saved), [saved]);
   const dirty = JSON.stringify(sortNodes(draft)) !== JSON.stringify(saved);
   const issues = useMemo(() => layoutIssues(draft), [draft]);
-  const canPair = saved.length > 0 && !dirty;
+  // Started bracket (a bracket match exists): pairs are done, nodes with a match keep their code.
+  const lockedCodes = useMemo(() => new Set((bracket?.nodes ?? []).filter((n) => n.matchId).map((n) => n.code)), [bracket]);
+  const started = lockedCodes.size > 0 && !bracket?.awaitingEntries;
+  const canPair = saved.length > 0 && !dirty && !started;
 
   return (
     <div className="stack">
@@ -302,11 +308,17 @@ export function BracketSetup({
             </span>
           </span>
         </button>
-        <button type="button" className={`comp-step${step === 2 ? ' comp-step--active' : ''}`} onClick={() => setStep(2)}>
-          <span className="comp-step__num">2</span>
+        <button type="button" className={`comp-step${step === 2 ? ' comp-step--active' : ''}`} disabled={started} onClick={() => setStep(2)}>
+          <span className={`comp-step__num${started ? ' comp-step__num--done' : ''}`}>{started ? <Icon name="check" size={14} /> : 2}</span>
           <span>
             <strong>{t('competition.engine.bracket.layout.step2')}</strong>
-            <span className="subtle">{canPair ? t('competition.engine.bracket.layout.step2Hint') : t('competition.engine.bracket.layout.step2NeedLayout')}</span>
+            <span className="subtle">
+              {started
+                ? t('competition.engine.bracket.layout.step2Started')
+                : canPair
+                  ? t('competition.engine.bracket.layout.step2Hint')
+                  : t('competition.engine.bracket.layout.step2NeedLayout')}
+            </span>
           </span>
         </button>
       </div>
@@ -317,8 +329,19 @@ export function BracketSetup({
           </Button>
         </div>
       )}
-      {step === 1 ? (
-        <LayoutEditor stageId={stageId} stageType={stageType} draft={draft} setDraft={setDraft} issues={issues} dirty={dirty} />
+      {started && <Alert tone="info">{t('competition.engine.bracket.layout.startedHint')}</Alert>}
+      {step === 1 || started ? (
+        <LayoutEditor
+          stageId={stageId}
+          stageType={stageType}
+          draft={draft}
+          setDraft={setDraft}
+          issues={issues}
+          dirty={dirty}
+          lockedCodes={lockedCodes}
+          started={started}
+          onSaved={onSaved}
+        />
       ) : canPair ? (
         <EntriesPanel stageId={stageId} nodes={saved} teams={teams} stages={stages} onDone={onCancel} />
       ) : (
@@ -335,6 +358,9 @@ function LayoutEditor({
   setDraft,
   issues,
   dirty,
+  lockedCodes,
+  started,
+  onSaved,
 }: {
   stageId: string;
   stageType: string;
@@ -342,6 +368,11 @@ function LayoutEditor({
   setDraft: (next: BracketLayoutNode[] | ((prev: BracketLayoutNode[]) => BracketLayoutNode[])) => void;
   issues: Issue[];
   dirty: boolean;
+  /** Codes of the nodes that have a bracket match: they cannot be removed or renamed. */
+  lockedCodes: ReadonlySet<string>;
+  /** The bracket has matches: no template (it would replace every match). */
+  started: boolean;
+  onSaved?: () => void;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -355,8 +386,9 @@ function LayoutEditor({
   const [addRound, setAddRound] = useState('1');
   const [error, setError] = useState<unknown>(null);
   const template = useCompetitionMutation(({ f, n }: { f: BracketFormat; n: number }) => competitionApi.bracketTemplate(stageId, f, n));
-  const save = useCompetitionMutation((nodes: BracketLayoutNode[]) =>
-    competitionApi.saveBracketLayout(stageId, { format: layoutFormat(nodes), nodes, reason: null }),
+  const save = useCompetitionMutation(
+    (nodes: BracketLayoutNode[]) => competitionApi.saveBracketLayout(stageId, { format: layoutFormat(nodes), nodes, reason: null }),
+    [['matches']],
   );
 
   const node = draft.find((n) => n.code === selected) ?? null;
@@ -438,6 +470,7 @@ function LayoutEditor({
     try {
       await save.mutateAsync(sortNodes(draft));
       toast.success(t('competition.engine.bracket.layout.saved'));
+      onSaved?.();
     } catch (e) {
       setError(e);
     }
@@ -471,7 +504,7 @@ function LayoutEditor({
           style={{ width: 90 }}
         />
         <div className="comp-toolbar-actions">
-          <Button icon="refresh" loading={template.isPending} disabled={!countOk} onClick={() => void useTemplate()}>
+          <Button icon="refresh" loading={template.isPending} disabled={!countOk || started} onClick={() => void useTemplate()}>
             {t('competition.engine.bracket.layout.useTemplate')}
           </Button>
         </div>
@@ -519,7 +552,7 @@ function LayoutEditor({
                 <div className="row comp-layout-editor__actions">
                   <Button size="sm" variant="ghost" iconOnly icon="chevronDown" className="comp-up" label={t('competition.manualRank.moveUp')} onClick={() => move(node.code, -1)} />
                   <Button size="sm" variant="ghost" iconOnly icon="chevronDown" label={t('competition.manualRank.moveDown')} onClick={() => move(node.code, 1)} />
-                  <Button size="sm" variant="ghost" icon="trash" onClick={() => remove(node.code)}>
+                  <Button size="sm" variant="ghost" icon="trash" disabled={lockedCodes.has(node.code)} onClick={() => remove(node.code)}>
                     {t('competition.engine.bracket.layout.remove')}
                   </Button>
                 </div>
@@ -531,6 +564,8 @@ function LayoutEditor({
                     label={t('competition.engine.bracket.layout.code')}
                     defaultValue={node.code}
                     maxLength={32}
+                    disabled={lockedCodes.has(node.code)}
+                    hint={lockedCodes.has(node.code) ? t('competition.engine.bracket.layout.lockedMatch') : undefined}
                     onBlur={(e) => rename(node.code, e.target.value)}
                   />
                   <Input

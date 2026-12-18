@@ -288,6 +288,68 @@ public sealed class CompetitionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Started_bracket_layout_can_be_redrawn_without_touching_played_matches()
+    {
+        var playoffs = new Stage { SeasonId = _season.Id, Name = "Playoffs", Type = StageType.DoubleElimination, Order = 2 };
+        _db.Add(playoffs);
+        _db.SaveChanges();
+        var applied = await Brackets().ApplyAsync(playoffs.Id, new BracketRequest(BracketFormat.DoubleElimination, null, true, "seeded"), default);
+        static BracketLayoutNodeRequest Req(BracketNodeDto n) => new(n.Code, Enum.Parse<BracketSection>(n.Section), n.Round, n.Position, n.Name, n.NodeBestOf,
+            n.SeedA, n.SeedB, n.WinnerToCode, n.WinnerToSlot is null ? null : Enum.Parse<BracketSlot>(n.WinnerToSlot),
+            n.LoserToCode, n.LoserToSlot is null ? null : Enum.Parse<BracketSlot>(n.LoserToSlot), n.ScheduledStartTime);
+        async Task<BracketDto> Redraw(Func<BracketLayoutNodeRequest, BracketLayoutNodeRequest> change)
+        {
+            _db.ChangeTracker.Clear();
+            var current = await Brackets().GetAsync(playoffs.Id, default);
+            return await Brackets().SaveLayoutAsync(playoffs.Id, new BracketLayoutRequest(BracketFormat.DoubleElimination, current.Nodes.Select(Req).Select(change).ToList()), default);
+        }
+        static BracketSlot Other(BracketSlot? s) => s == BracketSlot.A ? BracketSlot.B : BracketSlot.A;
+
+        // Upper round 1 played: its winners meet in UB-R2-M1 (match created), its losers in LB-R1-M1.
+        foreach (var code in new[] { "UB-R1-M1", "UB-R1-M2" })
+        {
+            var matchId = applied.Nodes.Single(n => n.Code == code).MatchId;
+            var m = await _db.Set<Match>().SingleAsync(x => x.Id == matchId);
+            Complete(m, m.TeamAId);
+        }
+        _db.SaveChanges();
+        _db.ChangeTracker.Clear();
+        var progressed = await Brackets().ProgressAsync(playoffs.Id, new OptionalReasonRequest(null), default);
+        var upperFinal = progressed.Nodes.Single(n => n.Code == "UB-R2-M1");
+        var lower = progressed.Nodes.Single(n => n.Code == "LB-R1-M1");
+        Assert.NotNull(upperFinal.MatchId);
+
+        // Winners / losers swap their slots: the created matches follow, the played ones keep their teams.
+        var swapped = await Redraw(n => n.Code is "UB-R1-M1" or "UB-R1-M2"
+            ? n with { WinnerToSlot = Other(n.WinnerToSlot), LoserToSlot = Other(n.LoserToSlot), Name = n.Code == "UB-R1-M1" ? "Opening" : n.Name }
+            : n);
+        var upperFinalAfter = swapped.Nodes.Single(n => n.Code == "UB-R2-M1");
+        Assert.Equal((upperFinal.TeamA!.TeamId, upperFinal.TeamB!.TeamId), (upperFinalAfter.TeamB!.TeamId, upperFinalAfter.TeamA!.TeamId));
+        Assert.Equal(upperFinal.MatchId, upperFinalAfter.MatchId);
+        var upperFinalMatch = await _db.Set<Match>().AsNoTracking().SingleAsync(m => m.Id == upperFinal.MatchId);
+        Assert.Equal((upperFinalAfter.TeamA.TeamId, upperFinalAfter.TeamB.TeamId), (upperFinalMatch.TeamAId, upperFinalMatch.TeamBId));
+        var lowerAfter = swapped.Nodes.Single(n => n.Code == "LB-R1-M1");
+        Assert.Equal((lower.TeamA!.TeamId, lower.TeamB!.TeamId), (lowerAfter.TeamB!.TeamId, lowerAfter.TeamA!.TeamId));
+        Assert.Equal("Opening", swapped.Nodes.Single(n => n.Code == "UB-R1-M1").Name);
+        Assert.Equal("Completed", swapped.Nodes.Single(n => n.Code == "UB-R1-M1").State);
+
+        // A match that has its bracket match cannot disappear from the layout.
+        _db.ChangeTracker.Clear();
+        var current = await Brackets().GetAsync(playoffs.Id, default);
+        var withoutSemi = current.Nodes.Where(n => n.Code != "UB-R1-M2").Select(Req).ToList();
+        var removed = await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            Brackets().SaveLayoutAsync(playoffs.Id, new BracketLayoutRequest(BracketFormat.DoubleElimination, withoutSemi), default));
+        Assert.Equal(CompetitionErrors.BracketLayoutMatchRemoved, removed.Code);
+
+        // Once the upper final is running, a route that would change its teams is refused.
+        var running = await _db.Set<Match>().SingleAsync(m => m.Id == upperFinal.MatchId);
+        running.Status = MatchStatus.InProgress;
+        _db.SaveChanges();
+        var conflict = await Assert.ThrowsAsync<BusinessRuleException>(() => Redraw(n => n.Code is "UB-R1-M1" or "UB-R1-M2" ? n with { WinnerToSlot = Other(n.WinnerToSlot) } : n));
+        Assert.Equal(CompetitionErrors.BracketLayoutPlayedConflict, conflict.Code);
+    }
+
+    [Fact]
     public async Task Observer_only_queues_a_signal_and_the_worker_processes_it()
     {
         var match = AddCompleted(_teams[0], _teams[1], 2, 0);

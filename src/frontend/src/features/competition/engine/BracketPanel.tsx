@@ -55,7 +55,9 @@ export function BracketPanel({
     );
   }
 
-  // Hand-drawn layout (ADR-058): steps 1 – 2 while it waits for its pairs, or while no bracket match exists yet.
+  const noMatchYet = bracket.nodes.every((n) => !n.matchId);
+  // Hand-drawn layout (ADR-058): steps 1 – 2 while it waits for its pairs; step 1 again at any time (once started, the
+  // created matches and results are kept and the teams follow the new routes).
   if (bracket.awaitingEntries || editing) {
     return canManage ? (
       <BracketSetup
@@ -65,6 +67,7 @@ export function BracketPanel({
         stages={stages}
         bracket={bracket}
         onCancel={bracket.awaitingEntries ? undefined : () => setEditing(false)}
+        onSaved={bracket.awaitingEntries || noMatchYet ? undefined : () => setEditing(false)}
       />
     ) : (
       <div className="stack">
@@ -73,8 +76,6 @@ export function BracketPanel({
       </div>
     );
   }
-  const noMatchYet = bracket.nodes.every((n) => !n.matchId);
-
   const p = bracketProgress(bracket);
   return (
     <div className="stack">
@@ -89,11 +90,9 @@ export function BracketPanel({
         </div>
         {canManage && (
           <div className="row">
-            {noMatchYet && (
-              <Button icon="edit" onClick={() => setEditing(true)}>
-                {t('competition.engine.bracket.layout.editLayout')}
-              </Button>
-            )}
+            <Button icon="edit" onClick={() => setEditing(true)}>
+              {t('competition.engine.bracket.layout.editLayout')}
+            </Button>
             <Button icon="chevronRight" onClick={() => setProgressing(true)}>
               {t('competition.engine.bracket.progressAction')}
             </Button>

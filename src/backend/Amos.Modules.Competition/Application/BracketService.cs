@@ -132,7 +132,7 @@ public sealed class BracketService(
         if (issues.Count > 0) throw new BusinessRuleException(issues[0].Code);
 
         var existing = await db.Set<BracketNode>().Where(n => n.StageId == stageId).ToListAsync(ct);
-        if (existing.Any(n => n.MatchId is not null)) throw new ConflictException(CompetitionErrors.BracketLayoutLocked);
+        if (existing.Any(n => n.MatchId is not null)) return await RelayoutStartedAsync(stageId, season, existing, nodes, r.Format, reason, ct);
         await db.InTransactionAsync(async () =>
         {
             if (existing.Count > 0)
@@ -148,6 +148,101 @@ public sealed class BracketService(
             await db.SaveChangesAsync(ct);
         }, ct);
         return await ToDtoAsync(stageId, nodes, true, [], ct);
+    }
+
+    /// <summary>
+    /// New layout for a bracket that already has matches: nodes are kept by code (their match, entry teams and results stay),
+    /// the routes, names, Best Of and planned times change, and the teams are placed again along the new routes. A node
+    /// with a match cannot be removed; a played / running match keeps its teams (a route that would change them is
+    /// refused) and a created match not started yet follows its new teams (refused when one of them would be missing).
+    /// </summary>
+    private async Task<BracketDto> RelayoutStartedAsync(Guid stageId, SeasonInfo season, List<BracketNode> existing, List<BracketNode> incoming,
+        BracketFormat format, string? reason, CancellationToken ct)
+    {
+        var byCode = existing.ToDictionary(n => n.Code);
+        var codes = incoming.Select(n => n.Code).ToHashSet();
+        if (existing.FirstOrDefault(n => n.MatchId is not null && !codes.Contains(n.Code)) is { } removed)
+            throw new BusinessRuleException(CompetitionErrors.BracketLayoutMatchRemoved, new Dictionary<string, object?> { ["code"] = removed.Code });
+
+        var matchIds = existing.Where(n => n.MatchId is not null).Select(n => n.MatchId!.Value).ToList();
+        var matches = await db.Set<Match>().Where(m => matchIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, ct);
+        bool Locked(Guid id) => matches.TryGetValue(id, out var m) && m.Status is not (MatchStatus.Scheduled or MatchStatus.Postponed);
+        // Slots fed by a route, in the old or the new layout: their team came from a result and is placed again (entry teams stay).
+        var fed = incoming.Concat(existing).SelectMany(n => new[] { (n.WinnerToCode, n.WinnerToSlot), (n.LoserToCode, n.LoserToSlot) })
+            .Where(x => x.Item1 is not null && x.Item2 is not null).Select(x => (x.Item1!, x.Item2!.Value)).ToHashSet();
+        var before = existing.Select(n => new { n.Code, n.WinnerToCode, n.WinnerToSlot, n.LoserToCode, n.LoserToSlot, n.BestOf, n.ScheduledStartTime }).ToList();
+
+        var nodes = new List<BracketNode>();
+        var added = new List<BracketNode>();
+        foreach (var x in incoming)
+        {
+            if (!byCode.TryGetValue(x.Code, out var n))
+            {
+                nodes.Add(x);
+                added.Add(x);
+                continue;
+            }
+            n.Format = format;
+            n.Section = x.Section;
+            n.Round = x.Round;
+            n.Position = x.Position;
+            n.Name = x.Name;
+            n.BestOf = x.BestOf;
+            n.SeedA = x.SeedA;
+            n.SeedB = x.SeedB;
+            n.WinnerToCode = x.WinnerToCode;
+            n.WinnerToSlot = x.WinnerToSlot;
+            n.LoserToCode = x.LoserToCode;
+            n.LoserToSlot = x.LoserToSlot;
+            n.ScheduledStartTime = x.ScheduledStartTime;
+            // Played / running matches keep everything; the rest is placed again from the entries and the results.
+            var keep = n.State == BracketNodeState.Completed || n.MatchId is { } mid && Locked(mid);
+            if (!keep)
+            {
+                foreach (var slot in new[] { BracketSlot.A, BracketSlot.B })
+                    if (fed.Contains((n.Code, slot))) n.SetTeam(slot, null);
+                n.WinnerTeamId = n.LoserTeamId = null;
+                n.State = BracketNodeState.Pending;
+                n.Warning = null;
+            }
+            nodes.Add(n);
+        }
+
+        var result = BracketEngine.Propagate(nodes, Locked);
+        if (result.Warnings.FirstOrDefault(w => w.Code == CompetitionWarnings.BracketResultChangedDownstreamLocked) is { } conflict)
+            throw new BusinessRuleException(CompetitionErrors.BracketLayoutPlayedConflict, new Dictionary<string, object?> { ["code"] = conflict.NodeCode });
+
+        var bestOfByRound = FormatRules.ParseBracketBestOf((await access.StageSettingsAsync(stageId, ct))?.BracketBestOfJson);
+        foreach (var n in nodes.Where(n => n.MatchId is { } id && !Locked(id)))
+        {
+            var m = matches[n.MatchId!.Value];
+            if (n.TeamAId is not { } a || n.TeamBId is not { } b || a == b)
+                throw new BusinessRuleException(CompetitionErrors.BracketLayoutMatchTeamsLost, new Dictionary<string, object?> { ["code"] = n.Code });
+            var bestOf = n.BestOf ?? (bestOfByRound.TryGetValue(FormatRules.BracketRoundKey(n), out var bo) ? bo : null);
+            if (m.TeamAId == a && m.TeamBId == b && m.BestOfOverride == bestOf && m.ScheduledStartTime == n.ScheduledStartTime) continue;
+            audit.Log(AuditActions.MatchScheduling, nameof(Match), m.Id, new { m.TeamAId, m.TeamBId, m.BestOfOverride, m.ScheduledStartTime },
+                new { TeamAId = a, TeamBId = b, BestOfOverride = bestOf, n.ScheduledStartTime, Source = "BracketLayout" }, reason, new AuditScope(m.TournamentId, m.Id));
+            m.TeamAId = a;
+            m.TeamBId = b;
+            m.BestOfOverride = bestOf;
+            m.ScheduledStartTime = n.ScheduledStartTime;
+            if (m.Status == MatchStatus.Postponed && n.ScheduledStartTime is not null) m.Status = MatchStatus.Scheduled;
+            realtime.Publish(MatchEvents.Updated, new { matchId = m.Id }, RealtimeGroups.Operations);
+        }
+
+        await db.InTransactionAsync(async () =>
+        {
+            db.Set<BracketNode>().RemoveRange(existing.Where(n => !codes.Contains(n.Code)));
+            db.Set<BracketNode>().AddRange(added);
+            var settings = await access.StageSettingsAsync(stageId, ct);
+            if (season.ManagementMode == ManagementMode.Automatic || settings?.AutoProgression == true) await CreateReadyMatchesAsync(season, nodes, reason, ct);
+            audit.Log(AuditActions.TournamentConfiguration, "BracketLayout", stageId, new { Nodes = before },
+                new { Format = format.ToString(), Started = true, Nodes = nodes.Select(n => new { n.Code, n.BestOf, n.WinnerToCode, n.WinnerToSlot, n.LoserToCode, n.LoserToSlot, n.ScheduledStartTime }) },
+                reason, new AuditScope(season.TournamentId));
+            realtime.Publish(CompetitionEvents.BracketUpdated, new { stageId }, RealtimeGroups.Operations);
+            await db.SaveChangesAsync(ct);
+        }, ct);
+        return await ToDtoAsync(stageId, nodes, true, result.Warnings, ct);
     }
 
     /// <summary>

@@ -59,6 +59,12 @@ public static class CompetitionErrors
     public const string BracketLayoutEntriesMissing = "BRACKET_LAYOUT_ENTRIES_MISSING";
     /// <summary>The layout cannot be redrawn / re-paired once a bracket match exists.</summary>
     public const string BracketLayoutLocked = "BRACKET_LAYOUT_LOCKED";
+    /// <summary>Re-drawing a started bracket: a match that already has a bracket match cannot be removed or renamed.</summary>
+    public const string BracketLayoutMatchRemoved = "BRACKET_LAYOUT_MATCH_REMOVED";
+    /// <summary>Re-drawing a started bracket: the new routes would send another team into a match already played or in progress.</summary>
+    public const string BracketLayoutPlayedConflict = "BRACKET_LAYOUT_PLAYED_CONFLICT";
+    /// <summary>Re-drawing a started bracket: a created match (not started) would lose one of its teams.</summary>
+    public const string BracketLayoutMatchTeamsLost = "BRACKET_LAYOUT_MATCH_TEAMS_LOST";
     /// <summary>The layout has no first-round pairs yet: enter them before changing single slots.</summary>
     public const string BracketAwaitingEntries = "BRACKET_AWAITING_ENTRIES";
     public const string BracketEntrySlotInvalid = "BRACKET_ENTRY_SLOT_INVALID";

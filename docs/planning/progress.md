@@ -1,5 +1,13 @@
 # PROGRESS
 
+## 2026-12-18 – Sửa khung nhánh đấu sau khi đã bắt đầu
+
+- "Sửa khung" (bước 1) mở được cả khi nhánh đã có trận. Khung mới giữ các node theo mã: trận đã tạo, đội ở ô vòng đầu
+  và kết quả được giữ; đường đi thắng/thua, ô A/B, BO, tên, giờ đổi được; đội được xếp lại theo đường đi mới khi lưu.
+  Trận chưa bắt đầu đi theo đội mới (đội, BO, giờ, có audit). Bị từ chối khi: xoá/đổi mã node đã có trận
+  (`BRACKET_LAYOUT_MATCH_REMOVED`), đổi đội của trận đã đá/đang đá (`BRACKET_LAYOUT_PLAYED_CONFLICT`), hoặc trận đã tạo
+  bị mất đội (`BRACKET_LAYOUT_MATCH_TEAMS_LOST`). Khi đã bắt đầu, "Dùng mẫu" và bước 2 bị khoá.
+
 ## 2026-12-18 – Trận nhánh đấu chờ đội hiện ở các danh sách trận sắp đấu
 
 - Bàn trọng tài, Lịch thi đấu và tab Lịch thi đấu sắp tới của OBS có thêm bảng **Trận chờ xác định đội**
