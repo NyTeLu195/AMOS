@@ -2,6 +2,18 @@ import type { CompetitionMessages } from './en';
 
 export const zhHans: CompetitionMessages = {
   competition: {
+    pending: {
+      title: '待定战队的比赛',
+      hint: '淘汰赛中尚未确定双方的比赛；前序比赛结束后将自动创建。',
+      tbd: 'TBD',
+      code: '比赛编号',
+      teams: '战队',
+      format: '赛制',
+      time: '开始时间',
+      noTime: '未设置',
+      waiting: '等待战队',
+      waitingMatch: '待创建比赛',
+    },
     overview: {
       selectTitle: '选择赛事和赛季',
       selectDescription: '选择要跟踪比赛进程的赛事和赛季。',

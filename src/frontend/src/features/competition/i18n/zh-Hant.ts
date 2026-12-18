@@ -2,6 +2,18 @@ import type { CompetitionMessages } from './en';
 
 export const zhHant: CompetitionMessages = {
   competition: {
+    pending: {
+      title: '待定隊伍的比賽',
+      hint: '淘汰賽中尚未確定雙方的比賽；前序比賽結束後將自動建立。',
+      tbd: 'TBD',
+      code: '比賽編號',
+      teams: '隊伍',
+      format: '賽制',
+      time: '開始時間',
+      noTime: '未設定',
+      waiting: '等待隊伍',
+      waitingMatch: '待建立比賽',
+    },
     overview: {
       selectTitle: '選擇賽事與賽季',
       selectDescription: '選擇要追蹤比賽進程的賽事與賽季。',

@@ -255,6 +255,13 @@ public sealed class CompetitionServiceTests : IDisposable
         var dto = await brackets.SetNodeScheduleAsync(finalNode.Id!.Value, new BracketNodeScheduleRequest(planned), default);
         Assert.Equal(planned, dto.Nodes.Single(n => n.Code == "R2-M1").ScheduledStartTime);
 
+        // Listed with the upcoming matches as "TBD vs TBD", with where each team comes from.
+        var pending = Assert.Single(await brackets.PendingAsync(null, default));
+        Assert.Equal(("R2-M1", planned, _season.TournamentId), (pending.Code, pending.ScheduledStartTime, pending.TournamentId));
+        Assert.Null(pending.TeamA);
+        Assert.Equal(new BracketFeedRef(semis[0].Code, false), pending.SourceA);
+        Assert.Equal(new BracketFeedRef(semis[1].Code, false), pending.SourceB);
+
         // A node that already has a match moves the match with it.
         var semiTime = new DateTime(2026, 12, 19, 9, 0, 0, DateTimeKind.Utc);
         await brackets.SetNodeScheduleAsync(semis[0].Id!.Value, new BracketNodeScheduleRequest(semiTime, "moved"), default);
@@ -272,6 +279,9 @@ public sealed class CompetitionServiceTests : IDisposable
         var final = await _db.Set<BracketNode>().AsNoTracking().SingleAsync(n => n.Code == "R2-M1");
         var finalMatch = await _db.Set<Match>().AsNoTracking().SingleAsync(m => m.Id == final.MatchId);
         Assert.Equal(planned, finalMatch.ScheduledStartTime);
+
+        // Once created, the final leaves the pending list.
+        Assert.Empty(await Brackets().PendingAsync(null, default));
 
         // Completed nodes keep their history.
         await Assert.ThrowsAsync<BusinessRuleException>(() => Brackets().SetNodeScheduleAsync(semis[0].Id!.Value, new BracketNodeScheduleRequest(null), default));

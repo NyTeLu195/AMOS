@@ -32,6 +32,12 @@ public sealed record BracketEntriesRequest(IReadOnlyList<BracketEntryRequest> En
 public sealed record BracketNodeTeamsRequest(Guid? TeamAId, Guid? TeamBId, string Reason);
 public sealed record BracketNodeScheduleRequest(DateTime? ScheduledStartTime, string? Reason = null);
 public sealed record OptionalReasonRequest(string? Reason);
+/// <summary>Where a still empty slot gets its team from: the winner (or loser) of another node.</summary>
+public sealed record BracketFeedRef(string Code, bool Loser);
+/// <summary>A bracket node that has no match yet (one or both teams still unknown), listed with the scheduled matches.</summary>
+public sealed record PendingBracketMatchDto(
+    Guid NodeId, Guid TournamentId, Guid SeasonId, Guid StageId, string StageName, string Code, string? Name,
+    TeamRef? TeamA, TeamRef? TeamB, BracketFeedRef? SourceA, BracketFeedRef? SourceB, int? BestOf, DateTime? ScheduledStartTime);
 
 /// <summary>
 /// Elimination brackets (§8): generation from manual seeds (preview, then apply), progression of winners /
@@ -316,6 +322,61 @@ public sealed class BracketService(
         realtime.Publish(CompetitionEvents.BracketUpdated, new { stageId = node.StageId }, RealtimeGroups.Operations);
         await db.SaveChangesAsync(ct);
         return await ToDtoAsync(node.StageId, nodes, true, [], ct);
+    }
+
+    /// <summary>
+    /// Bracket nodes still waiting for their match (teams unknown or not both known), for the upcoming match lists:
+    /// "SGP vs TBD" with the planned time. Same visibility as the match list: Referees see their assigned tournaments.
+    /// </summary>
+    public async Task<IReadOnlyList<PendingBracketMatchDto>> PendingAsync(Guid? tournamentId, CancellationToken ct)
+    {
+        if (currentUser.IsInRole(Roles.Team) && !currentUser.HasPermission(Permissions.MatchesViewSchedule)) throw new ForbiddenException();
+        var nodes = db.Set<BracketNode>().AsNoTracking().Where(n => n.MatchId == null
+            && n.State != BracketNodeState.Completed && n.State != BracketNodeState.Bye && n.State != BracketNodeState.Void);
+        var query = from n in nodes
+                    join s in db.Set<Season>().AsNoTracking() on n.SeasonId equals s.Id
+                    join st in db.Set<Stage>().AsNoTracking() on n.StageId equals st.Id
+                    select new { Node = n, s.TournamentId, StageName = st.Name };
+        if (!currentUser.IsLeadOrAdmin() && currentUser.IsInRole(Roles.Referee) && !currentUser.IsInRole(Roles.Obs))
+        {
+            var assigned = await access.AssignedTournamentIdsAsync(ct);
+            query = query.Where(x => assigned.Contains(x.TournamentId));
+        }
+        if (tournamentId is { } tid) query = query.Where(x => x.TournamentId == tid);
+        var pending = await query.Take(500).ToListAsync(ct);
+        if (pending.Count == 0) return [];
+
+        // Sources of the empty slots: every node of the stages involved.
+        var stageIds = pending.Select(x => x.Node.StageId).Distinct().ToList();
+        var all = await db.Set<BracketNode>().AsNoTracking().Where(n => stageIds.Contains(n.StageId)).ToListAsync(ct);
+        var feeds = new Dictionary<(Guid, string, BracketSlot), BracketFeedRef>();
+        foreach (var n in all)
+        {
+            if (n.WinnerToCode is { } w && n.WinnerToSlot is { } ws) feeds[(n.StageId, w, ws)] = new BracketFeedRef(n.Code, false);
+            if (n.LoserToCode is { } l && n.LoserToSlot is { } ls) feeds[(n.StageId, l, ls)] = new BracketFeedRef(n.Code, true);
+        }
+        var teams = await access.TeamsAsync(pending.SelectMany(x => new[] { x.Node.TeamAId, x.Node.TeamBId }).Where(t => t is not null).Select(t => t!.Value), ct);
+        var bestOf = new Dictionary<Guid, (IReadOnlyDictionary<string, int> Rounds, int? Stage)>();
+        foreach (var g in pending.GroupBy(x => x.Node.StageId))
+        {
+            var settings = await access.StageSettingsAsync(g.Key, ct);
+            bestOf[g.Key] = (FormatRules.ParseBracketBestOf(settings?.BracketBestOfJson),
+                (await settingsResolver.ResolveAsync(g.First().Node.SeasonId, g.Key, null, ct)).BestOf);
+        }
+
+        return pending
+            .OrderBy(x => x.Node.ScheduledStartTime == null).ThenBy(x => x.Node.ScheduledStartTime)
+            .ThenBy(x => x.StageName).ThenBy(x => x.Node.Section).ThenBy(x => x.Node.Round).ThenBy(x => x.Node.Position)
+            .Select(x =>
+            {
+                var n = x.Node;
+                var (rounds, stageBestOf) = bestOf[n.StageId];
+                return new PendingBracketMatchDto(n.Id, x.TournamentId, n.SeasonId, n.StageId, x.StageName, n.Code, n.Name,
+                    TeamRef.OfNullable(n.TeamAId, teams), TeamRef.OfNullable(n.TeamBId, teams),
+                    n.TeamAId is null ? feeds.GetValueOrDefault((n.StageId, n.Code, BracketSlot.A)) : null,
+                    n.TeamBId is null ? feeds.GetValueOrDefault((n.StageId, n.Code, BracketSlot.B)) : null,
+                    n.BestOf ?? (rounds.TryGetValue(FormatRules.BracketRoundKey(n), out var bo) ? bo : stageBestOf), n.ScheduledStartTime);
+            }).ToList();
     }
 
     // ------------------------------------------------------------------ core

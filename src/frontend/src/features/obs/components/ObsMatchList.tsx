@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, DataTable, Pagination, type Column, toSortParams, type SortState } from '@/components/ui';
 import { MatchStatusBadge, ResultTypeBadge, TeamLogo, useMatches, useMatchLabels, type MatchStatus, type MatchSummaryDto } from '@/features/matches';
+import { PendingBracketTable } from '@/features/competition/components/PendingBracketTable';
 import { useFormat } from '@/i18n/helpers';
 
 const PAGE_SIZE = 20;
@@ -64,20 +65,23 @@ export function ObsMatchList({ status, onSelect, selectedId }: { status: 'Comple
   ];
 
   return (
-    <Card title={status === 'Completed' ? t('obs.tabs.history') : t('obs.tabs.schedule')} flush>
-      <DataTable
-        columns={columns}
-        rows={query.data?.items}
-        rowKey={(m) => m.id}
-        serverSort={{ sort, onSort: (s) => { setSort(s); setPage(1); }, keys: SORT_KEYS }}
-        loading={query.isLoading}
-        error={query.error}
-        onRetry={() => void query.refetch()}
-        empty={status === 'Completed' ? t('obs.list.emptyHistory') : t('obs.list.emptySchedule')}
-      />
-      {query.data && query.data.totalCount > PAGE_SIZE && (
-        <Pagination page={page} pageSize={PAGE_SIZE} total={query.data.totalCount} onPage={setPage} />
-      )}
-    </Card>
+    <div className="stack">
+      <Card title={status === 'Completed' ? t('obs.tabs.history') : t('obs.tabs.schedule')} flush>
+        <DataTable
+          columns={columns}
+          rows={query.data?.items}
+          rowKey={(m) => m.id}
+          serverSort={{ sort, onSort: (s) => { setSort(s); setPage(1); }, keys: SORT_KEYS }}
+          loading={query.isLoading}
+          error={query.error}
+          onRetry={() => void query.refetch()}
+          empty={status === 'Completed' ? t('obs.list.emptyHistory') : t('obs.list.emptySchedule')}
+        />
+        {query.data && query.data.totalCount > PAGE_SIZE && (
+          <Pagination page={page} pageSize={PAGE_SIZE} total={query.data.totalCount} onPage={setPage} />
+        )}
+      </Card>
+      {status !== 'Completed' && <PendingBracketTable />}
+    </div>
   );
 }

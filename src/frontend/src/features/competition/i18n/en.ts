@@ -3,6 +3,18 @@ import type { DeepStrings } from '@/i18n/types';
 /** English source for the `competition` namespace (+ module error codes under `errors`). Other locales are typed against it. */
 export const en = {
   competition: {
+    pending: {
+      title: 'Matches awaiting teams',
+      hint: 'Bracket matches without both teams yet; they are created automatically when the previous matches end.',
+      tbd: 'TBD',
+      code: 'Match',
+      teams: 'Teams',
+      format: 'Format',
+      time: 'Start time',
+      noTime: 'Not set',
+      waiting: 'Awaiting teams',
+      waitingMatch: 'Match not created',
+    },
     overview: {
       selectTitle: 'Select a tournament and season',
       selectDescription: 'Choose the tournament and season whose competition you want to follow.',

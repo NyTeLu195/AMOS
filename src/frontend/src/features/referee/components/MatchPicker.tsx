@@ -14,6 +14,7 @@ import {
   type MatchStatus,
   type MatchSummaryDto,
 } from '@/features/matches';
+import { PendingBracketTable } from '@/features/competition/components/PendingBracketTable';
 import { normalizeText } from '../logic';
 
 function Teams({ m }: { m: MatchSummaryDto }) {
@@ -134,6 +135,7 @@ export function MatchPicker({ onOpen }: { onOpen: (matchId: Guid) => void }) {
           />
         )}
       </Card>
+      <PendingBracketTable filter={{ search }} />
     </div>
   );
 }

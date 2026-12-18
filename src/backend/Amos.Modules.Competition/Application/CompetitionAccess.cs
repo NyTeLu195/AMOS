@@ -19,6 +19,9 @@ public sealed class CompetitionAccess(AmosDbContext db, ITournamentDirectory dir
         throw new ForbiddenException();
     }
 
+    public async Task<IReadOnlyList<Guid>> AssignedTournamentIdsAsync(CancellationToken ct) =>
+        await directory.GetAssignedTournamentIdsAsync(currentUser.RequireUserId(), ct);
+
     public async Task<SeasonInfo> SeasonAsync(Guid seasonId, CancellationToken ct) =>
         await directory.GetSeasonAsync(seasonId, ct) ?? throw new NotFoundException(TournamentErrors.SeasonNotFound);
 

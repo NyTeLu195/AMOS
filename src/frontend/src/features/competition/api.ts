@@ -13,6 +13,7 @@ import type {
   BracketFormat,
   BracketLayoutRequest,
   BracketNodeScheduleRequest,
+  PendingBracketMatchDto,
   BracketNodeTeamsRequest,
   BracketRequest,
   GroupDrawApplyRequest,
@@ -98,6 +99,7 @@ export const competitionApi = {
   progressBracket: (stageId: string, reason: string | null) => api.post<BracketDto>(`${C}/stages/${stageId}/bracket/progress`, { reason }),
   setNodeTeams: (nodeId: string, body: BracketNodeTeamsRequest) => api.put<BracketDto>(`${C}/bracket-nodes/${nodeId}/teams`, body),
   setNodeSchedule: (nodeId: string, body: BracketNodeScheduleRequest) => api.put<BracketDto>(`${C}/bracket-nodes/${nodeId}/schedule`, body),
+  pendingBracketMatches: (tournamentId?: string) => api.get<PendingBracketMatchDto[]>(`${C}/bracket-pending`, { tournamentId }),
   createNodeMatch: (nodeId: string, reason: string | null) => api.post<BracketDto>(`${C}/bracket-nodes/${nodeId}/match`, { reason }),
 };
 
@@ -168,6 +170,20 @@ export function useCompetitionMutation<TArgs, TResult>(fn: (args: TArgs) => Prom
     onSuccess: async () => {
       await Promise.all([competitionKeys.all, ...extra].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
     },
+  });
+}
+
+/**
+ * Bracket matches not created yet ("SGP vs TBD"), shown under the upcoming match lists. Keyed under ['matches'] so
+ * match refreshes reload it; bracket changes reload it too.
+ */
+export function usePendingBracketMatches(tournamentId?: string, enabled = true) {
+  const queryClient = useQueryClient();
+  useRealtimeEvent('bracket.updated', () => void queryClient.invalidateQueries({ queryKey: ['matches', 'bracket-pending'] }));
+  return useQuery({
+    queryKey: ['matches', 'bracket-pending', tournamentId ?? ''],
+    queryFn: () => competitionApi.pendingBracketMatches(tournamentId),
+    enabled,
   });
 }
 

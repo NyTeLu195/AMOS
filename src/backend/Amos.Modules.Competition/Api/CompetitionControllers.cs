@@ -131,6 +131,10 @@ public sealed class BracketController(BracketService brackets) : AmosControllerB
     [RequirePermission(Permissions.StandingsView)]
     public Task<BracketDto> Get(Guid stageId, CancellationToken ct) => brackets.GetAsync(stageId, ct);
 
+    /// <summary>Bracket matches not created yet (teams still unknown), for the upcoming match lists.</summary>
+    [HttpGet("bracket-pending")]
+    public Task<IReadOnlyList<PendingBracketMatchDto>> Pending([FromQuery] Guid? tournamentId, CancellationToken ct) => brackets.PendingAsync(tournamentId, ct);
+
     [HttpPost("stages/{stageId:guid}/bracket/preview")]
     [RequirePermission(Permissions.CompetitionManage)]
     public Task<BracketDto> Preview(Guid stageId, [FromBody] BracketRequest r, CancellationToken ct) => brackets.PreviewAsync(stageId, r, ct);

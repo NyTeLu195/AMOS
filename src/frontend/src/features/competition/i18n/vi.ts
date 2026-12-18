@@ -2,6 +2,18 @@ import type { CompetitionMessages } from './en';
 
 export const vi: CompetitionMessages = {
   competition: {
+    pending: {
+      title: 'Trận chờ xác định đội',
+      hint: 'Trận nhánh đấu chưa đủ hai đội; trận được tạo tự động khi các trận trước kết thúc.',
+      tbd: 'TBD',
+      code: 'Mã trận',
+      teams: 'Đội',
+      format: 'Thể thức',
+      time: 'Giờ thi đấu',
+      noTime: 'Chưa đặt',
+      waiting: 'Chờ đội',
+      waitingMatch: 'Chờ tạo trận',
+    },
     overview: {
       selectTitle: 'Chọn giải đấu và mùa giải',
       selectDescription: 'Chọn giải đấu và mùa giải mà bạn muốn theo dõi.',

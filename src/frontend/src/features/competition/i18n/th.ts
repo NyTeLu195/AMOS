@@ -2,6 +2,18 @@ import type { CompetitionMessages } from './en';
 
 export const th: CompetitionMessages = {
   competition: {
+    pending: {
+      title: 'แมตช์ที่รอทีม',
+      hint: 'แมตช์ในสายการแข่งขันที่ยังไม่ครบสองทีม ระบบจะสร้างให้อัตโนมัติเมื่อแมตช์ก่อนหน้าจบ',
+      tbd: 'TBD',
+      code: 'รหัสแมตช์',
+      teams: 'ทีม',
+      format: 'รูปแบบ',
+      time: 'เวลาเริ่ม',
+      noTime: 'ยังไม่ตั้ง',
+      waiting: 'รอทีม',
+      waitingMatch: 'รอสร้างแมตช์',
+    },
     overview: {
       selectTitle: 'เลือกทัวร์นาเมนต์และฤดูกาล',
       selectDescription: 'เลือกทัวร์นาเมนต์และฤดูกาลที่ต้องการติดตามการแข่งขัน',

@@ -2,6 +2,18 @@ import type { CompetitionMessages } from './en';
 
 export const id: CompetitionMessages = {
   competition: {
+    pending: {
+      title: 'Pertandingan menunggu tim',
+      hint: 'Pertandingan bracket yang belum memiliki dua tim; dibuat otomatis saat pertandingan sebelumnya selesai.',
+      tbd: 'TBD',
+      code: 'Kode',
+      teams: 'Tim',
+      format: 'Format',
+      time: 'Waktu mulai',
+      noTime: 'Belum diatur',
+      waiting: 'Menunggu tim',
+      waitingMatch: 'Menunggu dibuat',
+    },
     overview: {
       selectTitle: 'Pilih turnamen dan musim',
       selectDescription: 'Pilih turnamen dan musim yang kompetisinya ingin Anda ikuti.',

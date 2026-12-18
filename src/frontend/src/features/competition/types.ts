@@ -463,6 +463,29 @@ export interface BracketEntriesRequest {
   reason: string | null;
 }
 
+/** Where an empty slot gets its team from: the winner (or loser) of another node. */
+export interface BracketFeedRef {
+  code: string;
+  loser: boolean;
+}
+
+/** A bracket node without a match yet (one or both teams unknown), listed with the upcoming matches. */
+export interface PendingBracketMatchDto {
+  nodeId: Guid;
+  tournamentId: Guid;
+  seasonId: Guid;
+  stageId: Guid;
+  stageName: string;
+  code: string;
+  name: string | null;
+  teamA: TeamRef | null;
+  teamB: TeamRef | null;
+  sourceA: BracketFeedRef | null;
+  sourceB: BracketFeedRef | null;
+  bestOf: number | null;
+  scheduledStartTime: string | null;
+}
+
 export interface BracketNodeScheduleRequest {
   scheduledStartTime: string | null;
   reason: string | null;

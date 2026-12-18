@@ -1,5 +1,11 @@
 # PROGRESS
 
+## 2026-12-18 – Trận nhánh đấu chờ đội hiện ở các danh sách trận sắp đấu
+
+- Bàn trọng tài, Lịch thi đấu và tab Lịch thi đấu sắp tới của OBS có thêm bảng **Trận chờ xác định đội**
+  (`GET /api/competition/bracket-pending`): "SGP vs TBD" / "TBD vs TBD" kèm nguồn đội ("Thắng UB-R1-M1"), BO và giờ dự
+  kiến; trọng tài chỉ thấy giải được phân công. Trận rời bảng này khi đã được tạo.
+
 ## 2026-12-17 – Lên lịch trận nhánh đấu khi chưa biết đội
 
 - Mỗi trận trong khung nhánh có **giờ thi đấu dự kiến** (`BracketNodes.ScheduledStartTime`, migration
@@ -7,7 +13,7 @@
   có đội.
 - Khi đủ hai đội và trận được tạo (tự động, Cập nhật nhánh đấu hoặc Tạo trận), trận nhận luôn giờ đã đặt. Trận đã tạo
   nhưng chưa bắt đầu: đổi giờ ở đây cũng dời giờ của trận (có Audit Log); trận đã đấu / miễn đấu / bị hủy không đổi được.
-- Sơ đồ nhánh và màn dựng khung hiện giờ dự kiến trên từng trận. Lịch thi đấu chỉ có trận khi trận đã được tạo.
+- Sơ đồ nhánh và màn dựng khung hiện giờ dự kiến trên từng trận.
 
 ## 2026-12-12 – Sơ đồ nhánh đấu gọn hơn, đường nối không đè lên trận
 

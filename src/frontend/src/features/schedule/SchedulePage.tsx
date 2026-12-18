@@ -42,6 +42,7 @@ import {
 import { useSeasons, useSeasonTeams, useStages, useTournaments } from '@/features/tournaments/api';
 import { useFormat } from '@/i18n/helpers';
 import { Permissions } from '@/lib/auth/permissions';
+import { PendingBracketTable } from '@/features/competition/components/PendingBracketTable';
 import { MatchFormModal } from './MatchFormModal';
 import './schedule.css';
 
@@ -421,6 +422,11 @@ export default function SchedulePage() {
           <Pagination page={query.data.page} pageSize={query.data.pageSize} total={query.data.totalCount} onPage={(p) => setFilter({ page: String(p) })} />
         )}
       </Card>
+
+      <PendingBracketTable
+        enabled={!filter.status || filter.status === 'Scheduled'}
+        filter={{ tournamentId: filter.tournamentId, seasonId: filter.seasonId, stageId: filter.stageId, teamId: filter.teamId, from: filter.from, to: filter.to }}
+      />
 
       <MatchFormModal
         open={d?.kind === 'create' || d?.kind === 'edit'}
