@@ -5,6 +5,9 @@
 - Bàn trọng tài, Lịch thi đấu và tab Lịch thi đấu sắp tới của OBS có thêm bảng **Trận chờ xác định đội**
   (`GET /api/competition/bracket-pending`): "SGP vs TBD" / "TBD vs TBD" kèm nguồn đội ("Thắng UB-R1-M1"), BO và giờ dự
   kiến; trọng tài chỉ thấy giải được phân công. Trận rời bảng này khi đã được tạo.
+- Trên Lịch thi đấu, trận chờ đội có nút **Sửa** mở form giống trận thường nhưng chỉ sửa được giờ (và lý do); giải, mùa,
+  đội, BO, giai đoạn, vị trí nhánh bị khoá. `PUT /api/competition/bracket-nodes/{id}/schedule` nay nhận
+  `Competition.Manage` hoặc `Matches.Schedule`.
 
 ## 2026-12-17 – Lên lịch trận nhánh đấu khi chưa biết đội
 

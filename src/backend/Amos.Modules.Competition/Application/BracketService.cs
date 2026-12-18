@@ -292,7 +292,8 @@ public sealed class BracketService(
     /// </summary>
     public async Task<BracketDto> SetNodeScheduleAsync(Guid nodeId, BracketNodeScheduleRequest r, CancellationToken ct)
     {
-        currentUser.RequirePermission(Permissions.CompetitionManage);
+        // Only the time changes: the bracket editors and the schedulers (Schedule page) may both set it.
+        if (!currentUser.HasPermission(Permissions.CompetitionManage) && !currentUser.HasPermission(Permissions.MatchesSchedule)) throw new ForbiddenException();
         var reason = Guard.Optional(r.Reason, "reason", 1000);
         var target = await db.Set<BracketNode>().FirstOrDefaultAsync(n => n.Id == nodeId, ct) ?? throw new NotFoundException(CompetitionErrors.BracketNodeNotFound);
         var nodes = await db.Set<BracketNode>().Where(n => n.StageId == target.StageId).ToListAsync(ct);

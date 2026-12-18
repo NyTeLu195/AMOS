@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge, Card, DataTable, type Column } from '@/components/ui';
+import { Badge, Button, Card, DataTable, type Column } from '@/components/ui';
 import { TeamLogo, useMatchLabels } from '@/features/matches';
 import { useFormat } from '@/i18n/helpers';
 import { usePendingBracketMatches } from '../api';
@@ -41,9 +41,18 @@ function Side({ team, source }: { team: TeamRef | null; source: BracketFeedRef |
 
 /**
  * Bracket matches whose teams are not all known yet (ADR-058): "SGP vs TBD" with the planned time, under the upcoming
- * match lists (Referee desk, Schedule, OBS). Hidden when there is none. Opened only once the match exists.
+ * match lists (Referee desk, Schedule, OBS). Hidden when there is none. Opened only once the match exists; `onEdit`
+ * (Schedule page) adds an edit action that changes only the planned time.
  */
-export function PendingBracketTable({ filter = {}, enabled = true }: { filter?: PendingBracketFilter; enabled?: boolean }) {
+export function PendingBracketTable({
+  filter = {},
+  enabled = true,
+  onEdit,
+}: {
+  filter?: PendingBracketFilter;
+  enabled?: boolean;
+  onEdit?: (match: PendingBracketMatchDto) => void;
+}) {
   const { t } = useTranslation();
   const labels = useMatchLabels();
   const fmt = useFormat();
@@ -110,6 +119,17 @@ export function PendingBracketTable({ filter = {}, enabled = true }: { filter?: 
       render: (p) => <Badge tone="neutral">{p.teamA && p.teamB ? t('competition.pending.waitingMatch') : t('competition.pending.waiting')}</Badge>,
     },
   ];
+  if (onEdit)
+    columns.push({
+      key: 'actions',
+      header: <span className="sr-only">{t('common.actions')}</span>,
+      className: 'table__actions',
+      render: (p) => (
+        <Button size="sm" variant="ghost" icon="edit" onClick={() => onEdit(p)}>
+          {t('schedule.actions.edit')}
+        </Button>
+      ),
+    });
 
   return (
     <Card title={t('competition.pending.title')} subtitle={t('competition.pending.hint')} flush>

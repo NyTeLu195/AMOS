@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useLocalName } from '@/features/prematch/names';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -42,8 +43,11 @@ import {
 import { useSeasons, useSeasonTeams, useStages, useTournaments } from '@/features/tournaments/api';
 import { useFormat } from '@/i18n/helpers';
 import { Permissions } from '@/lib/auth/permissions';
+import { competitionApi } from '@/features/competition/api';
 import { PendingBracketTable } from '@/features/competition/components/PendingBracketTable';
+import type { PendingBracketMatchDto } from '@/features/competition/types';
 import { MatchFormModal } from './MatchFormModal';
+import { PendingMatchFormModal } from './PendingMatchFormModal';
 import './schedule.css';
 
 const PAGE_SIZE = 50;
@@ -75,6 +79,7 @@ export default function SchedulePage() {
   const canSchedule = hasPermission(Permissions.MatchesSchedule);
   const canCreateTieBreak = hasPermission(Permissions.MatchesCreateTieBreak);
   const canCreate = canSchedule || canCreateTieBreak;
+  const canManageBracket = hasPermission(Permissions.CompetitionManage);
   const canLookup = hasPermission(Permissions.TournamentsView);
   const canOperate = hasPermission(Permissions.MatchesOperate);
   const canViewLive = hasPermission(Permissions.MatchesViewLive);
@@ -135,6 +140,9 @@ export default function SchedulePage() {
   const stageName = (id: string | null) => (id ? stages.data?.find((x) => x.id === id)?.name : undefined);
 
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  /** Bracket match still waiting for its teams: only its time is edited. */
+  const [pendingEdit, setPendingEdit] = useState<PendingBracketMatchDto | null>(null);
+  const queryClient = useQueryClient();
   const save = useMatchCommand(null, ({ id, request, reason }: { id: string | null; request: ScheduleMatchRequest; reason: string | null }) =>
     id ? matchesApi.update(id, request, reason) : matchesApi.create(request),
   );
@@ -426,6 +434,18 @@ export default function SchedulePage() {
       <PendingBracketTable
         enabled={!filter.status || filter.status === 'Scheduled'}
         filter={{ tournamentId: filter.tournamentId, seasonId: filter.seasonId, stageId: filter.stageId, teamId: filter.teamId, from: filter.from, to: filter.to }}
+        onEdit={canSchedule || canManageBracket ? setPendingEdit : undefined}
+      />
+
+      <PendingMatchFormModal
+        match={pendingEdit}
+        onClose={() => setPendingEdit(null)}
+        onSubmit={async (scheduledStartTime, reason) => {
+          if (!pendingEdit) return;
+          await competitionApi.setNodeSchedule(pendingEdit.nodeId, { scheduledStartTime, reason });
+          await queryClient.invalidateQueries({ queryKey: ['matches', 'bracket-pending'] });
+          toast.success(t('competition.pending.saved', { code: pendingEdit.code }));
+        }}
       />
 
       <MatchFormModal

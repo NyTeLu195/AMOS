@@ -13,6 +13,8 @@ export const zhHant: CompetitionMessages = {
       noTime: '未設定',
       waiting: '等待隊伍',
       waitingMatch: '待建立比賽',
+      editHint: '此淘汰賽比賽尚未確定雙方隊伍，只能修改比賽時間。隊伍、賽制和位置由對陣圖決定；前序比賽結束後自動填入隊伍。',
+      saved: '已儲存 {{code}} 的比賽時間。',
     },
     overview: {
       selectTitle: '選擇賽事與賽季',

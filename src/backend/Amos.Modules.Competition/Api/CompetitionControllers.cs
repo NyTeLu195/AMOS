@@ -163,8 +163,8 @@ public sealed class BracketController(BracketService brackets) : AmosControllerB
     [RequirePermission(Permissions.CompetitionManage)]
     public Task<BracketDto> SetTeams(Guid nodeId, [FromBody] BracketNodeTeamsRequest r, CancellationToken ct) => brackets.SetNodeTeamsAsync(nodeId, r, ct);
 
+    /// <summary>Planned time of a bracket node: Competition.Manage or Matches.Schedule (checked in the service).</summary>
     [HttpPut("bracket-nodes/{nodeId:guid}/schedule")]
-    [RequirePermission(Permissions.CompetitionManage)]
     public Task<BracketDto> SetSchedule(Guid nodeId, [FromBody] BracketNodeScheduleRequest r, CancellationToken ct) => brackets.SetNodeScheduleAsync(nodeId, r, ct);
 
     [HttpPost("bracket-nodes/{nodeId:guid}/match")]
