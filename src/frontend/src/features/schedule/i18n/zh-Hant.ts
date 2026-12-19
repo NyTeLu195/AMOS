@@ -56,6 +56,16 @@ export const zhHant: ScheduleMessages = {
       postponed: '已延期比賽 {{code}}。',
       cancelled: '已取消比賽 {{code}}。',
     },
+    sidePriority: {
+      label: '優先選邊權',
+      none: '無 — 按常規規則',
+      games: '適用於',
+      gamesOne: '第 1 局',
+      gamesRange: '第 1 – {{count}} 局',
+      hint: '該隊在所選局次無論勝負都可選邊（如直接晉級決賽的隊伍）。之後恢復常規規則：上一局的負方選邊。',
+      summary: '選邊：{{team}} · {{games}}',
+      prepareHint: '根據比賽設定，{{team}} 擁有{{games}}的選邊權：請按該隊的選擇設定第 1 局的陣營。',
+    },
     form: {
       createTitle: '排定比賽',
       editTitle: '編輯比賽 {{code}}',

@@ -372,6 +372,8 @@ public sealed class MatchOperationsService(
         Guid? chooser = sideChooserOverride ?? loser;
         // Penalty game: the Referee decides the side selection right (§24, §31.5).
         if (finished.OfficialResultSource != GameResultSource.Played) chooser = sideChooserOverride;
+        // Side-selection privilege of the match (e.g. grand final): wins over the loser rule for its games.
+        if (sideChooserOverride is null && match.SidePriorityChooser(nextNumber) is { } privileged) chooser = privileged;
         if (chooser is { } c && await penalties.HasSideSelectionLossAsync(match.Id, nextNumber, c, ct)) chooser = null;
 
         // Reuse an unplayed placeholder with the same number (after a remake of a completed game) so the official

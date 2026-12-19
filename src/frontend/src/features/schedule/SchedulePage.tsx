@@ -33,6 +33,7 @@ import {
   matchesApi,
   useMatchCommand,
   useMatchLabels,
+  useSidePriority,
   useMatchResetEnabled,
   useMatches,
   type MatchListFilter,
@@ -72,6 +73,7 @@ export default function SchedulePage() {
   const { t } = useTranslation();
   const localName = useLocalName();
   const labels = useMatchLabels();
+  const sidePriority = useSidePriority();
   const fmt = useFormat();
   const toast = useToast();
   const navigate = useNavigate();
@@ -248,7 +250,21 @@ export default function SchedulePage() {
           </span>
         ),
     },
-    { key: 'format', header: t('schedule.columns.format'), className: 'nowrap', sortValue: (m) => m.bestOf, render: (m) => labels.bestOf(m.bestOf) },
+    {
+      key: 'format',
+      header: t('schedule.columns.format'),
+      className: 'nowrap',
+      sortValue: (m) => m.bestOf,
+      render: (m) => {
+        const priority = sidePriority(m);
+        return (
+          <span>
+            {labels.bestOf(m.bestOf)}
+            {priority && <span className="table__cell-sub">{t('schedule.sidePriority.summary', priority)}</span>}
+          </span>
+        );
+      },
+    },
     {
       key: 'status',
       header: t('schedule.columns.status'),
@@ -440,9 +456,9 @@ export default function SchedulePage() {
       <PendingMatchFormModal
         match={pendingEdit}
         onClose={() => setPendingEdit(null)}
-        onSubmit={async (scheduledStartTime, reason) => {
+        onSubmit={async (scheduledStartTime, reason, sidePriority) => {
           if (!pendingEdit) return;
-          await competitionApi.setNodeSchedule(pendingEdit.nodeId, { scheduledStartTime, reason });
+          await competitionApi.setNodeSchedule(pendingEdit.nodeId, { scheduledStartTime, reason, sidePriority });
           await queryClient.invalidateQueries({ queryKey: ['matches', 'bracket-pending'] });
           toast.success(t('competition.pending.saved', { code: pendingEdit.code }));
         }}

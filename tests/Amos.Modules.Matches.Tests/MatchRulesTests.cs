@@ -278,3 +278,23 @@ public class TimerTests
         Assert.Throws<Amos.BuildingBlocks.Errors.BusinessRuleException>(() => TimerOperations.Apply(t, TimerAction.Resume, null, T0));
     }
 }
+
+public class SidePriorityTests
+{
+    [Fact]
+    public void Privileged_team_chooses_the_side_of_its_games_only()
+    {
+        var match = new Match { TeamAId = Guid.NewGuid(), TeamBId = Guid.NewGuid(), SidePriorityTeam = MatchTeamSlot.TeamB, SidePriorityGames = 2 };
+        Assert.Equal(match.TeamBId, match.SidePriorityChooser(1));
+        Assert.Equal(match.TeamBId, match.SidePriorityChooser(2));
+        Assert.Null(match.SidePriorityChooser(3));
+    }
+
+    [Fact]
+    public void Without_privilege_the_normal_rules_apply()
+    {
+        var match = new Match { TeamAId = Guid.NewGuid(), TeamBId = Guid.NewGuid() };
+        Assert.Null(match.SidePriorityChooser(1));
+        Assert.Null(match.SidePriorityChooser(2));
+    }
+}

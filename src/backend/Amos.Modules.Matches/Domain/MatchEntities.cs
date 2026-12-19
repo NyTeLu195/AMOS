@@ -10,6 +10,9 @@ namespace Amos.Modules.Matches.Domain;
 /// </summary>
 public enum MatchStatus { Scheduled, Preparing, WaitingForTeams, InProgress, PendingFinalization, Completed, Postponed, Cancelled }
 
+/// <summary>One of the two teams of a match, by position (Team A / Team B): stays right when the bracket changes the teams.</summary>
+public enum MatchTeamSlot { TeamA, TeamB }
+
 /// <summary>
 /// Normal = official derived from games. Penalty types = official set by a penalty. Adjusted = official score set
 /// through the approval workflow. Voided = official result cancelled (excluded from standings).
@@ -34,6 +37,17 @@ public sealed class Match : AggregateRoot
     public Guid TeamBId { get; set; }
     /// <summary>Best Of chosen at scheduling; null = inherited from configuration.</summary>
     public int? BestOfOverride { get; set; }
+    /// <summary>
+    /// Side-selection privilege (e.g. the team coming straight from the upper bracket in a grand final): this team
+    /// chooses the side of games 1 to <see cref="SidePriorityGames"/>, whatever their results. null = normal rules
+    /// (Game 1 by the referee, then the loser of the previous game).
+    /// </summary>
+    public MatchTeamSlot? SidePriorityTeam { get; set; }
+    public int? SidePriorityGames { get; set; }
+
+    /// <summary>Team that chooses the side of this game by the match's privilege, or null when the normal rules apply.</summary>
+    public Guid? SidePriorityChooser(int gameNumber) =>
+        SidePriorityTeam is { } slot && gameNumber <= (SidePriorityGames ?? 0) ? (slot == MatchTeamSlot.TeamA ? TeamAId : TeamBId) : null;
     public DateTime? ScheduledStartTime { get; set; }
     /// <summary>Venue chosen for this match; null = from the configuration (Stage round &gt; Stage &gt; Season, ADR-055).</summary>
     public Guid? VenueId { get; set; }

@@ -13,7 +13,9 @@ namespace Amos.Modules.Matches.Application;
 public sealed record ScheduleMatchRequest(
     Guid SeasonId, Guid TeamAId, Guid TeamBId, int? BestOf, Guid? StageId, Guid? GroupId, int? Round,
     DateTime? ScheduledStartTime, int? MatchOrder, string? Code, string? BracketPosition, Guid? AssignedRefereeId,
-    string? Description, MatchKind Kind, SettingsOverride? Settings, Guid? VenueId = null);
+    string? Description, MatchKind Kind, SettingsOverride? Settings, Guid? VenueId = null,
+    /// <summary>Team that chooses the side of the first <see cref="SidePriorityGames"/> games (null = normal rules).</summary>
+    MatchTeamSlot? SidePriorityTeam = null, int? SidePriorityGames = null);
 
 public sealed record MatchSummaryDto(
     Guid Id, string Code, Guid TournamentId, Guid SeasonId, Guid? StageId, Guid? GroupId, int? Round, int? MatchOrder, string? BracketPosition,
@@ -26,7 +28,10 @@ public sealed record MatchSummaryDto(
     /// <summary>Venue the match is played at: <see cref="VenueId"/> or Stage round &gt; Stage &gt; Season (ADR-055).</summary>
     Guid? EffectiveVenueId = null,
     string? VenueName = null,
-    string? VenueNameEn = null);
+    string? VenueNameEn = null,
+    /// <summary>"TeamA" / "TeamB": chooses the side of games 1 to <see cref="SidePriorityGames"/> (null = normal rules).</summary>
+    string? SidePriorityTeam = null,
+    int? SidePriorityGames = null);
 
 public sealed record MatchListQuery(Guid? TournamentId, Guid? SeasonId, Guid? StageId, Guid? TeamId, string? Status, DateTime? From, DateTime? To, int Page = 1, int PageSize = 100,
     string? SortBy = null, string? SortDir = null);
@@ -159,6 +164,8 @@ public sealed class ScheduleService(
     {
         if (r.TeamAId == r.TeamBId) throw new BusinessRuleException(MatchErrors.TeamsMustDiffer);
         if (r.BestOf is { } bo && bo is not (1 or 3 or 5 or 7)) throw new ValidationException(MatchErrors.BestOfInvalid);
+        if (r.SidePriorityTeam is not null && (!Enum.IsDefined(r.SidePriorityTeam.Value) || r.SidePriorityGames is not { } games || games < 1 || games > (r.BestOf ?? 7)))
+            throw new ValidationException(MatchErrors.SidePriorityInvalid);
         if (!await tournaments.IsTeamInSeasonAsync(r.SeasonId, r.TeamAId, ct) || !await tournaments.IsTeamInSeasonAsync(r.SeasonId, r.TeamBId, ct))
             throw new BusinessRuleException(MatchErrors.TeamNotInSeason);
         await tournaments.ValidateStructureAsync(r.SeasonId, r.StageId, r.GroupId, ct);
@@ -189,6 +196,8 @@ public sealed class ScheduleService(
         match.Kind = r.Kind;
         match.SettingsOverrideJson = r.Settings is null ? null : SettingsJson.Serialize(r.Settings);
         match.VenueId = r.VenueId;
+        match.SidePriorityTeam = r.SidePriorityTeam;
+        match.SidePriorityGames = r.SidePriorityTeam is null ? null : r.SidePriorityGames;
     }
 
     private async Task<string> GenerateCodeAsync(SeasonInfo season, CancellationToken ct)
@@ -224,7 +233,8 @@ public sealed class ScheduleService(
                 BestOfOf(m), m.ScheduledStartTime, m.ActualStartTime, m.ActualEndTime, m.TeamAScore, m.TeamBScore,
                 m.ActualTeamAScore, m.ActualTeamBScore, m.WinnerTeamId, m.AssignedRefereeId, m.Status.ToString(), m.ResultType.ToString(), m.Description,
                 SettingsJson.Deserialize<SettingsOverride>(m.SettingsOverrideJson),
-                m.VenueId, venueOf.GetValueOrDefault(m.Id)?.Id, venueOf.GetValueOrDefault(m.Id)?.Name, venueOf.GetValueOrDefault(m.Id)?.NameEn);
+                m.VenueId, venueOf.GetValueOrDefault(m.Id)?.Id, venueOf.GetValueOrDefault(m.Id)?.Name, venueOf.GetValueOrDefault(m.Id)?.NameEn,
+                m.SidePriorityTeam?.ToString(), m.SidePriorityGames);
         }).ToList();
     }
 }

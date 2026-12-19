@@ -261,7 +261,13 @@ export interface MatchSummaryDto {
   /** Name of the effective venue. */
   venueName?: string | null;
   venueNameEn?: string | null;
+  /** Side-selection privilege: this team chooses the side of games 1 to sidePriorityGames (null = normal rules). */
+  sidePriorityTeam?: MatchTeamSlot | null;
+  sidePriorityGames?: number | null;
 }
+
+/** One of the two teams of a match, by position. */
+export type MatchTeamSlot = 'TeamA' | 'TeamB';
 
 /** GET /api/matches query (MatchListQuery). */
 export interface MatchListFilter extends ServerSortParams {
@@ -301,6 +307,9 @@ export interface ScheduleMatchRequest {
   settings: SettingsOverride | null;
   /** Per-match venue override (ADR-055); null = inherited. */
   venueId?: Guid | null;
+  /** Team that chooses the side of games 1 to sidePriorityGames, whatever the results (null = normal rules). */
+  sidePriorityTeam?: MatchTeamSlot | null;
+  sidePriorityGames?: number | null;
 }
 
 export interface UpdateScheduleRequest {

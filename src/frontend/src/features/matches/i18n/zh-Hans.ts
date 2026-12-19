@@ -436,6 +436,7 @@ export const zhHans: MatchesMessages = {
     MATCH_TEAMS_MUST_DIFFER: 'A 队和 B 队必须是不同的队伍。',
     MATCH_TEAM_NOT_IN_SEASON: '两支队伍都必须在所选赛季中注册。',
     MATCH_BEST_OF_INVALID: '赛制局数必须为 1、3、5 或 7。',
+    MATCH_SIDE_PRIORITY_INVALID: '优先选边权需要指定一支队伍，局数须在 1 到 BO 局数之间。',
     MATCH_INVALID_STATE: '当前比赛状态不允许此操作。',
     MATCH_TEAM_NOT_IN_MATCH: '该队伍不在本场比赛中。',
     MATCH_TEAM_ACCOUNT_MISSING: '该队伍尚无队伍账号，请先创建再分配电脑。',

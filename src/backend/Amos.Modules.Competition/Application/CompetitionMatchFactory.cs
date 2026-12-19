@@ -20,7 +20,9 @@ public sealed record NewMatchSpec(
     string? BracketPosition,
     MatchKind Kind = MatchKind.Regular,
     int? BestOf = null,
-    DateTime? ScheduledStartTime = null);
+    DateTime? ScheduledStartTime = null,
+    MatchTeamSlot? SidePriorityTeam = null,
+    int? SidePriorityGames = null);
 
 /// <summary>
 /// Creates matches for generated pairings / brackets with the same rules as manual scheduling (§9):
@@ -68,13 +70,15 @@ public sealed class CompetitionMatchFactory(AmosDbContext db, IAuditLogger audit
                 TeamBId = s.TeamBId,
                 BestOfOverride = s.BestOf,
                 ScheduledStartTime = s.ScheduledStartTime,
+                SidePriorityTeam = s.SidePriorityTeam,
+                SidePriorityGames = s.SidePriorityTeam is null ? null : s.SidePriorityGames,
             };
             db.Set<Match>().Add(match);
             created.Add(match);
             audit.Log(AuditActions.MatchScheduling, nameof(Match), match.Id, newValue: new
             {
                 match.Code, s.TeamAId, s.TeamBId, s.StageId, s.GroupId, s.Round, s.MatchOrder, s.BracketPosition, Kind = s.Kind.ToString(), s.BestOf, s.ScheduledStartTime,
-                Source = "CompetitionEngine",
+                SidePriorityTeam = s.SidePriorityTeam?.ToString(), s.SidePriorityGames, Source = "CompetitionEngine",
             }, reason: reason, scope: new AuditScope(season.TournamentId, match.Id));
             realtime.Publish(MatchEvents.Scheduled, new { matchId = match.Id }, RealtimeGroups.Operations);
         }

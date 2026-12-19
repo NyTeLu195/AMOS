@@ -1,4 +1,5 @@
 using Amos.BuildingBlocks.Domain;
+using Amos.Modules.Matches.Domain;
 
 namespace Amos.Modules.Competition.Domain;
 
@@ -191,6 +192,9 @@ public sealed class BracketNode : AggregateRoot
     public Guid? MatchId { get; set; }
     /// <summary>Planned start (UTC) set before the teams are known; copied to the match when it is created.</summary>
     public DateTime? ScheduledStartTime { get; set; }
+    /// <summary>Side-selection privilege set before the teams are known (slot A = Team A of the match); copied to the match.</summary>
+    public MatchTeamSlot? SidePriorityTeam { get; set; }
+    public int? SidePriorityGames { get; set; }
     public Guid? WinnerTeamId { get; set; }
     public Guid? LoserTeamId { get; set; }
     /// <summary>Last progression warning code (e.g. downstream match already started).</summary>

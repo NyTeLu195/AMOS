@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button, Card, ConfirmDialog, ErrorState, LoadingState } from '@/components/ui';
-import { matchesApi, useMatchRosters, type DraftSide, type LiveSnapshot } from '@/features/matches';
+import { matchesApi, useMatchRosters, useSidePriority, type DraftSide, type LiveSnapshot } from '@/features/matches';
 import { useSubmittedLineups } from '@/features/prematch/api';
 import type { SubmittedLineup } from '@/features/prematch/types';
 import { useFormat } from '@/i18n/helpers';
@@ -43,6 +43,7 @@ export interface PreparePanelProps {
 export function PreparePanel({ snapshot, gate, initial, onClose }: PreparePanelProps) {
   const { t } = useTranslation();
   const m = snapshot.match;
+  const priority = useSidePriority()(m);
   const roster = useMatchRosters(m.id);
   const rosterA = roster.byTeam[m.teamAId] ?? [];
   const rosterB = roster.byTeam[m.teamBId] ?? [];
@@ -109,6 +110,7 @@ export function PreparePanel({ snapshot, gate, initial, onClose }: PreparePanelP
       subtitle={editing ? t('referee.prepare.editSubtitle') : t('referee.prepare.subtitle')}
     >
       <div className="stack">
+        {priority && <Alert tone="info">{t('schedule.sidePriority.prepareHint', priority)}</Alert>}
         <SideSelect
           label={t('referee.prepare.teamASide', { team: m.teamAName })}
           value={side}

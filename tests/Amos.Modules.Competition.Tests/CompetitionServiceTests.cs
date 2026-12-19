@@ -252,8 +252,14 @@ public sealed class CompetitionServiceTests : IDisposable
 
         // The final has no teams yet: its time is planned on the node and shown in the bracket.
         var planned = new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
-        var dto = await brackets.SetNodeScheduleAsync(finalNode.Id!.Value, new BracketNodeScheduleRequest(planned), default);
+        var dto = await brackets.SetNodeScheduleAsync(finalNode.Id!.Value,
+            new BracketNodeScheduleRequest(planned, null, new BracketSidePriority(MatchTeamSlot.TeamA, 2)), default);
         Assert.Equal(planned, dto.Nodes.Single(n => n.Code == "R2-M1").ScheduledStartTime);
+        Assert.Equal(("TeamA", 2), (dto.Nodes.Single(n => n.Code == "R2-M1").SidePriorityTeam, dto.Nodes.Single(n => n.Code == "R2-M1").SidePriorityGames));
+        // A time change alone keeps the side privilege; an invalid one is refused.
+        await brackets.SetNodeScheduleAsync(finalNode.Id!.Value, new BracketNodeScheduleRequest(planned), default);
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            brackets.SetNodeScheduleAsync(finalNode.Id!.Value, new BracketNodeScheduleRequest(planned, null, new BracketSidePriority(MatchTeamSlot.TeamB, null)), default));
 
         // Listed with the upcoming matches as "TBD vs TBD", with where each team comes from.
         var pending = Assert.Single(await brackets.PendingAsync(null, default));
@@ -261,6 +267,7 @@ public sealed class CompetitionServiceTests : IDisposable
         Assert.Null(pending.TeamA);
         Assert.Equal(new BracketFeedRef(semis[0].Code, false), pending.SourceA);
         Assert.Equal(new BracketFeedRef(semis[1].Code, false), pending.SourceB);
+        Assert.Equal(("TeamA", 2), (pending.SidePriorityTeam, pending.SidePriorityGames));
 
         // A node that already has a match moves the match with it.
         var semiTime = new DateTime(2026, 12, 19, 9, 0, 0, DateTimeKind.Utc);
@@ -279,6 +286,8 @@ public sealed class CompetitionServiceTests : IDisposable
         var final = await _db.Set<BracketNode>().AsNoTracking().SingleAsync(n => n.Code == "R2-M1");
         var finalMatch = await _db.Set<Match>().AsNoTracking().SingleAsync(m => m.Id == final.MatchId);
         Assert.Equal(planned, finalMatch.ScheduledStartTime);
+        Assert.Equal((MatchTeamSlot.TeamA, 2), (finalMatch.SidePriorityTeam, finalMatch.SidePriorityGames));
+        Assert.Equal(finalMatch.TeamAId, finalMatch.SidePriorityChooser(2));
 
         // Once created, the final leaves the pending list.
         Assert.Empty(await Brackets().PendingAsync(null, default));

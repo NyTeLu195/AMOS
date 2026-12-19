@@ -437,6 +437,7 @@ export const en = {
     MATCH_TEAMS_MUST_DIFFER: 'Team A and Team B must be different teams.',
     MATCH_TEAM_NOT_IN_SEASON: 'Both teams must be registered in the selected season.',
     MATCH_BEST_OF_INVALID: 'Best Of must be 1, 3, 5 or 7.',
+    MATCH_SIDE_PRIORITY_INVALID: 'The side-selection privilege needs a team and a number of games between 1 and the Best Of.',
     MATCH_INVALID_STATE: 'This action is not allowed in the current match state.',
     MATCH_TEAM_NOT_IN_MATCH: 'This team does not play in the match.',
     MATCH_TEAM_ACCOUNT_MISSING: 'The team has no Team account yet. Create it before assigning a machine.',

@@ -436,6 +436,7 @@ export const vi: MatchesMessages = {
     MATCH_TEAMS_MUST_DIFFER: 'Đội A và Đội B phải là hai đội khác nhau.',
     MATCH_TEAM_NOT_IN_SEASON: 'Cả hai đội phải được đăng ký trong mùa giải đã chọn.',
     MATCH_BEST_OF_INVALID: 'Thể thức BO phải là 1, 3, 5 hoặc 7.',
+    MATCH_SIDE_PRIORITY_INVALID: 'Quyền chọn bên ưu tiên cần một đội và số ván từ 1 đến số ván của thể thức BO.',
     MATCH_INVALID_STATE: 'Không thể thực hiện thao tác này ở trạng thái hiện tại của trận đấu.',
     MATCH_TEAM_NOT_IN_MATCH: 'Đội này không thi đấu trong trận.',
     MATCH_TEAM_ACCOUNT_MISSING: 'Đội chưa có tài khoản đội. Hãy tạo tài khoản đội trước khi gán máy.',

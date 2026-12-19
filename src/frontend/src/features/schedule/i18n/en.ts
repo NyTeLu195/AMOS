@@ -57,6 +57,16 @@ export const en = {
       postponed: 'Match {{code}} postponed.',
       cancelled: 'Match {{code}} cancelled.',
     },
+    sidePriority: {
+      label: 'Side-selection privilege',
+      none: 'None — normal rules',
+      games: 'Applies to',
+      gamesOne: 'Game 1',
+      gamesRange: 'Games 1 – {{count}}',
+      hint: 'This team chooses the side of the selected games whether it wins or loses (e.g. the team coming straight to the final). After them the normal rule is back: the loser of the previous game chooses.',
+      summary: 'Side choice: {{team}} · {{games}}',
+      prepareHint: '{{team}} chooses the side of {{games}} by the match configuration: set the Game 1 side as this team chooses.',
+    },
     form: {
       createTitle: 'Schedule a match',
       editTitle: 'Edit match {{code}}',

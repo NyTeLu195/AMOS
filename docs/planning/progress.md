@@ -1,5 +1,16 @@
 # PROGRESS
 
+## 2026-12-19 – Quyền chọn bên ưu tiên trên trận đấu
+
+- Trận có cấu hình **Quyền chọn bên ưu tiên** (`Matches.SidePriorityTeam` TeamA/TeamB + `SidePriorityGames`, migration
+  `MatchSidePriority`): đội này chọn bên ở ván 1 … N dù thắng hay thua (vd. đội vào thẳng chung kết); sau đó trở lại
+  luật thường (đội thua ván trước chọn). Ván 1: màn Chuẩn bị trận nhắc trọng tài chọn bên theo đội này; từ ván 2 hệ
+  thống tự giao quyền chọn bên. Lưu theo vị trí Đội A/B nên vẫn đúng khi nhánh đấu đổi đội. Sửa trong form trận ở
+  Lịch thi đấu; danh sách hiện "Chọn bên: X · Ván 1 – N" dưới BO.
+- Trận nhánh đấu chờ đội cũng đặt được quyền này (form Sửa của bảng "Trận chờ xác định đội"): lưu trên node
+  (`BracketNodes.SidePriorityTeam/Games`, migration `BracketNodeSidePriority`) theo vị trí Đội A / Đội B và được chép
+  sang trận khi trận được tạo; sửa khung giữ nguyên giá trị này.
+
 ## 2026-12-18 – Sửa khung nhánh đấu sau khi đã bắt đầu
 
 - "Sửa khung" (bước 1) mở được cả khi nhánh đã có trận. Khung mới giữ các node theo mã: trận đã tạo, đội ở ô vòng đầu

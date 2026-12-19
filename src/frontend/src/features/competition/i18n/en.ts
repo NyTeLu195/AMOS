@@ -14,8 +14,8 @@ export const en = {
       noTime: 'Not set',
       waiting: 'Awaiting teams',
       waitingMatch: 'Match not created',
-      editHint: 'This bracket match has no teams yet, so only its time can change. Teams, format and placement come from the bracket; teams fill in when the earlier matches end.',
-      saved: 'Saved the time of {{code}}.',
+      editHint: 'This bracket match has no teams yet, so only its time and side-selection privilege (by position, Team A / Team B) can change. Teams, format and placement come from the bracket; teams fill in when the earlier matches end.',
+      saved: 'Saved {{code}}.',
     },
     overview: {
       selectTitle: 'Select a tournament and season',

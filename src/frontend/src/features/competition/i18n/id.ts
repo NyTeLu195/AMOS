@@ -13,8 +13,8 @@ export const id: CompetitionMessages = {
       noTime: 'Belum diatur',
       waiting: 'Menunggu tim',
       waitingMatch: 'Menunggu dibuat',
-      editHint: 'Pertandingan bracket ini belum punya tim, jadi hanya waktunya yang bisa diubah. Tim, format, dan posisi ditentukan bracket; tim terisi otomatis saat pertandingan sebelumnya selesai.',
-      saved: 'Waktu {{code}} disimpan.',
+      editHint: 'Pertandingan bracket ini belum punya tim, jadi hanya waktu dan hak prioritas memilih sisi (berdasarkan posisi Tim A / Tim B) yang bisa diubah. Tim, format, dan posisi ditentukan bracket; tim terisi otomatis saat pertandingan sebelumnya selesai.',
+      saved: '{{code}} disimpan.',
     },
     overview: {
       selectTitle: 'Pilih turnamen dan musim',

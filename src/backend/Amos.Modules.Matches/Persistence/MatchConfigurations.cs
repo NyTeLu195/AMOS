@@ -33,6 +33,7 @@ internal sealed class MatchConfiguration : IEntityTypeConfiguration<Match>
         {
             t.HasCheckConstraint("CK_Matches_DistinctTeams", "[TeamAId] <> [TeamBId]");
             t.HasCheckConstraint("CK_Matches_BestOf", "[BestOfOverride] IS NULL OR [BestOfOverride] IN (1,3,5,7)");
+            t.HasCheckConstraint("CK_Matches_SidePriority", "([SidePriorityTeam] IS NULL AND [SidePriorityGames] IS NULL) OR ([SidePriorityTeam] IS NOT NULL AND [SidePriorityGames] BETWEEN 1 AND 7)");
             t.HasCheckConstraint("CK_Matches_OperationLock", "[OperationLock] IS NULL OR [OperationLock] = 1");
         });
         b.Property(x => x.Code).HasMaxLength(64);

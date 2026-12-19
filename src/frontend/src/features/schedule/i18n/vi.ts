@@ -56,6 +56,16 @@ export const vi: ScheduleMessages = {
       postponed: 'Đã tạm hoãn trận đấu {{code}}.',
       cancelled: 'Đã hủy trận đấu {{code}}.',
     },
+    sidePriority: {
+      label: 'Quyền chọn bên ưu tiên',
+      none: 'Không — theo luật thường',
+      games: 'Áp dụng cho',
+      gamesOne: 'Ván 1',
+      gamesRange: 'Ván 1 – {{count}}',
+      hint: 'Đội này được chọn bên ở các ván đã chọn dù thắng hay thua (vd. đội vào thẳng chung kết). Sau các ván đó trở lại luật thường: đội thua ván trước chọn bên.',
+      summary: 'Chọn bên: {{team}} · {{games}}',
+      prepareHint: '{{team}} được quyền chọn bên {{games}} theo cấu hình trận: chọn bên sân Ván 1 theo lựa chọn của đội này.',
+    },
     form: {
       createTitle: 'Lên lịch trận đấu',
       editTitle: 'Sửa trận đấu {{code}}',

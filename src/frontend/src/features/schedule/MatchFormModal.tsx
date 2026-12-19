@@ -9,6 +9,7 @@ import {
   utcIsoToLocalInput,
   type MatchKind,
   type MatchSummaryDto,
+  type MatchTeamSlot,
   type ScheduleMatchRequest,
 } from '@/features/matches';
 import { useEffectiveSettings, useGroups, useReferees, useSeasons, useSeasonTeams, useStages, useTournaments } from '@/features/tournaments/api';
@@ -50,6 +51,9 @@ interface FormValues {
   description: string;
   /** Per-match venue override; '' = inherited (season / stage / round). */
   venueId: string;
+  /** '' = normal side-selection rules. */
+  sidePriorityTeam: '' | MatchTeamSlot;
+  sidePriorityGames: string;
   reason: string;
   overrideEnabled: boolean;
   settings: SettingsOverride;
@@ -75,6 +79,8 @@ function initial(match: MatchSummaryDto | null, defaults: MatchFormDefaults | un
     assignedRefereeId: match?.assignedRefereeId ?? '',
     description: match?.description ?? '',
     venueId: match?.venueId ?? '',
+    sidePriorityTeam: match?.sidePriorityTeam ?? '',
+    sidePriorityGames: String(match?.sidePriorityGames ?? 2),
     reason: '',
     overrideEnabled: override !== null,
     settings: override ?? {},
@@ -135,6 +141,9 @@ export function MatchFormModal({ open, match, defaults, canSchedule, canCreateTi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, match, bestOfChecked, effective.data, values.seasonId, values.stageId]);
 
+  // Side-selection privilege: games 1 … n, n up to the Best Of of the match (explicit, else inherited).
+  const effectiveBo = values.bestOf ? Number(values.bestOf) : (effective.data?.bestOf ?? 7);
+  const priorityGames = Number(values.sidePriorityGames);
   const round = optionalInt(values.round);
   const matchOrder = optionalInt(values.matchOrder);
   const settingsErrors = values.overrideEnabled && effective.data ? validateOverride(effective.data, values.settings) : {};
@@ -150,6 +159,7 @@ export function MatchFormModal({ open, match, defaults, canSchedule, canCreateTi
     matchOrder: matchOrder === 'invalid' ? t('errors.VALIDATION_FIELD_INVALID', { field: t('schedule.form.matchOrder') }) : undefined,
     kind: values.kind === 'TieBreak' && !canCreateTieBreak ? t('schedule.form.tieBreakNotAllowed') : undefined,
     settings: hasErrors(settingsErrors) ? t('ui.states.validation') : undefined,
+    sidePriorityGames: values.sidePriorityTeam && priorityGames > effectiveBo ? t('errors.MATCH_SIDE_PRIORITY_INVALID') : undefined,
   };
   const invalid = Object.values(errors).some(Boolean);
   const show = (msg: string | undefined) => (submitted ? msg : undefined);
@@ -179,6 +189,8 @@ export function MatchFormModal({ open, match, defaults, canSchedule, canCreateTi
         kind: values.kind,
         settings,
         venueId: values.venueId || null,
+        sidePriorityTeam: values.sidePriorityTeam || null,
+        sidePriorityGames: values.sidePriorityTeam ? priorityGames : null,
       };
       await onSubmit(request, creating ? null : values.reason.trim() || null);
       onClose();
@@ -194,6 +206,8 @@ export function MatchFormModal({ open, match, defaults, canSchedule, canCreateTi
     ...(teams.data ?? []).map((tm) => ({ value: tm.teamId, label: `${tm.shortName} — ${tm.fullName}` })),
   ];
   const inheritedBo = effective.data?.bestOf;
+  const teamName = (id: string, fallback: string) => teams.data?.find((tm) => tm.teamId === id)?.shortName ?? fallback;
+  const gamesLabel = (n: number) => (n === 1 ? t('schedule.sidePriority.gamesOne') : t('schedule.sidePriority.gamesRange', { count: n }));
   // Venue the match currently inherits (no override, placement unchanged in the form).
   const inheritedVenue =
     match && !match.venueId && !values.venueId && values.stageId === (match.stageId ?? '') && values.round === (match.round != null ? String(match.round) : '')
@@ -287,6 +301,28 @@ export function MatchFormModal({ open, match, defaults, canSchedule, canCreateTi
             onChange={(e) => set('kind', e.target.value as MatchKind)}
             options={MATCH_KINDS.map((k) => ({ value: k, label: labels.matchKind(k), disabled: !kinds.includes(k) }))}
             error={show(errors.kind)}
+          />
+        </div>
+        <div className="form-row">
+          <Select
+            label={t('schedule.sidePriority.label')}
+            optional
+            value={values.sidePriorityTeam}
+            onChange={(e) => set('sidePriorityTeam', e.target.value as FormValues['sidePriorityTeam'])}
+            options={[
+              { value: '', label: t('schedule.sidePriority.none') },
+              { value: 'TeamA', label: `${t('schedule.form.teamA')} · ${teamName(values.teamAId, '—')}` },
+              { value: 'TeamB', label: `${t('schedule.form.teamB')} · ${teamName(values.teamBId, '—')}` },
+            ]}
+            hint={t('schedule.sidePriority.hint')}
+          />
+          <Select
+            label={t('schedule.sidePriority.games')}
+            value={values.sidePriorityGames}
+            disabled={!values.sidePriorityTeam}
+            onChange={(e) => set('sidePriorityGames', e.target.value)}
+            options={Array.from({ length: Math.max(effectiveBo, priorityGames || 1) }, (_, i) => ({ value: String(i + 1), label: gamesLabel(i + 1) }))}
+            error={show(errors.sidePriorityGames)}
           />
         </div>
 

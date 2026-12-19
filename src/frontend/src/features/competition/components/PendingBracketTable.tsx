@@ -105,7 +105,28 @@ export function PendingBracketTable({
         </span>
       ),
     },
-    { key: 'bo', header: t('competition.pending.format'), className: 'nowrap', sortValue: (p) => p.bestOf, render: (p) => (p.bestOf ? labels.bestOf(p.bestOf) : '—') },
+    {
+      key: 'bo',
+      header: t('competition.pending.format'),
+      className: 'nowrap',
+      sortValue: (p) => p.bestOf,
+      render: (p) => (
+        <span>
+          {p.bestOf ? labels.bestOf(p.bestOf) : '—'}
+          {p.sidePriorityTeam && p.sidePriorityGames && (
+            <span className="table__cell-sub">
+              {t('schedule.sidePriority.summary', {
+                team:
+                  (p.sidePriorityTeam === 'TeamA' ? p.teamA : p.teamB)?.shortName ??
+                  t(p.sidePriorityTeam === 'TeamA' ? 'schedule.form.teamA' : 'schedule.form.teamB'),
+                games:
+                  p.sidePriorityGames === 1 ? t('schedule.sidePriority.gamesOne') : t('schedule.sidePriority.gamesRange', { count: p.sidePriorityGames }),
+              })}
+            </span>
+          )}
+        </span>
+      ),
+    },
     {
       key: 'time',
       header: t('competition.pending.time'),

@@ -70,6 +70,7 @@ export * from './api';
 export * from './hooks';
 export * from './labels';
 export * from './selectors';
+export * from './sidePriority';
 export * from './time';
 
 export { GameStatusBadge, MatchStatusBadge, ResultTypeBadge, SideBadge, TimerStatusBadge } from './components/Badges';

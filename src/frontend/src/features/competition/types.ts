@@ -2,6 +2,7 @@
  * DTOs of the Competition module (Amos.Modules.Competition/Application/*.cs, Api/CompetitionControllers.cs).
  * JSON is camelCase, enums are strings, Guid = string, DateTime = ISO UTC.
  */
+import type { MatchTeamSlot } from '@/features/matches/types';
 import type { Guid, IsoDateTime } from '@/lib/api/types';
 
 export const QUALIFICATION_STATUSES = ['Pending', 'Qualified', 'Eliminated'] as const;
@@ -413,6 +414,9 @@ export interface BracketNodeDto {
   name?: string | null;
   /** Best Of set on the node itself (hand-drawn layout); null = round / stage setting. */
   nodeBestOf?: number | null;
+  /** Side-selection privilege planned on the node (copied to its match). */
+  sidePriorityTeam?: MatchTeamSlot | null;
+  sidePriorityGames?: number | null;
 }
 
 export interface BracketWarning {
@@ -449,6 +453,9 @@ export interface BracketLayoutNode {
   loserToSlot: BracketSlotName | null;
   /** Planned start (UTC ISO), copied to the match when it is created. */
   scheduledStartTime: string | null;
+  /** Side-selection privilege copied to the match (null = normal rules). */
+  sidePriorityTeam?: MatchTeamSlot | null;
+  sidePriorityGames?: number | null;
 }
 
 export interface BracketLayoutRequest {
@@ -484,11 +491,21 @@ export interface PendingBracketMatchDto {
   sourceB: BracketFeedRef | null;
   bestOf: number | null;
   scheduledStartTime: string | null;
+  sidePriorityTeam?: MatchTeamSlot | null;
+  sidePriorityGames?: number | null;
+}
+
+/** Side-selection privilege: team (slot) chooses the side of games 1 to games; team null = normal rules. */
+export interface BracketSidePriority {
+  team: MatchTeamSlot | null;
+  games: number | null;
 }
 
 export interface BracketNodeScheduleRequest {
   scheduledStartTime: string | null;
   reason: string | null;
+  /** Missing / null = unchanged. */
+  sidePriority?: BracketSidePriority | null;
 }
 
 export interface BracketNodeTeamsRequest {

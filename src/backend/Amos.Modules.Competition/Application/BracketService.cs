@@ -18,26 +18,32 @@ public sealed record BracketNodeDto(
     Guid? Id, string Code, string Section, int Round, int Position, int? SeedA, int? SeedB, TeamRef? TeamA, TeamRef? TeamB,
     string? WinnerToCode, string? WinnerToSlot, string? LoserToCode, string? LoserToSlot, string State,
     Guid? MatchId, string? MatchCode, string? MatchStatus, int? TeamAScore, int? TeamBScore, TeamRef? Winner, string? Warning,
-    DateTime? ScheduledStartTime = null, int? BestOf = null, string? Name = null, int? NodeBestOf = null);
+    DateTime? ScheduledStartTime = null, int? BestOf = null, string? Name = null, int? NodeBestOf = null,
+    string? SidePriorityTeam = null, int? SidePriorityGames = null);
 public sealed record BracketDto(Guid StageId, string? Format, bool IsPersisted, bool AutoProgression, IReadOnlyList<BracketNodeDto> Nodes, IReadOnlyList<BracketWarning> Warnings,
     bool AwaitingEntries = false);
 /// <summary>Template layout of a format for a number of teams (not saved).</summary>
 public sealed record BracketTemplateRequest(BracketFormat Format, int TeamCount);
 public sealed record BracketLayoutNodeRequest(
     string Code, BracketSection Section, int Round, int Position, string? Name, int? BestOf, int? SeedA, int? SeedB,
-    string? WinnerToCode, BracketSlot? WinnerToSlot, string? LoserToCode, BracketSlot? LoserToSlot, DateTime? ScheduledStartTime = null);
+    string? WinnerToCode, BracketSlot? WinnerToSlot, string? LoserToCode, BracketSlot? LoserToSlot, DateTime? ScheduledStartTime = null,
+    MatchTeamSlot? SidePriorityTeam = null, int? SidePriorityGames = null);
 public sealed record BracketLayoutRequest(BracketFormat Format, IReadOnlyList<BracketLayoutNodeRequest> Nodes, string? Reason = null);
 public sealed record BracketEntryRequest(string Code, BracketSlot Slot, Guid? TeamId);
 public sealed record BracketEntriesRequest(IReadOnlyList<BracketEntryRequest> Entries, bool CreateMatches = true, string? Reason = null);
 public sealed record BracketNodeTeamsRequest(Guid? TeamAId, Guid? TeamBId, string Reason);
-public sealed record BracketNodeScheduleRequest(DateTime? ScheduledStartTime, string? Reason = null);
+/// <summary>Side-selection privilege of a match: Team (slot) chooses the side of games 1 to Games; Team null = normal rules.</summary>
+public sealed record BracketSidePriority(MatchTeamSlot? Team, int? Games);
+/// <summary>Planned time of a node; SidePriority null = unchanged.</summary>
+public sealed record BracketNodeScheduleRequest(DateTime? ScheduledStartTime, string? Reason = null, BracketSidePriority? SidePriority = null);
 public sealed record OptionalReasonRequest(string? Reason);
 /// <summary>Where a still empty slot gets its team from: the winner (or loser) of another node.</summary>
 public sealed record BracketFeedRef(string Code, bool Loser);
 /// <summary>A bracket node that has no match yet (one or both teams still unknown), listed with the scheduled matches.</summary>
 public sealed record PendingBracketMatchDto(
     Guid NodeId, Guid TournamentId, Guid SeasonId, Guid StageId, string StageName, string Code, string? Name,
-    TeamRef? TeamA, TeamRef? TeamB, BracketFeedRef? SourceA, BracketFeedRef? SourceB, int? BestOf, DateTime? ScheduledStartTime);
+    TeamRef? TeamA, TeamRef? TeamB, BracketFeedRef? SourceA, BracketFeedRef? SourceB, int? BestOf, DateTime? ScheduledStartTime,
+    string? SidePriorityTeam = null, int? SidePriorityGames = null);
 
 /// <summary>
 /// Elimination brackets (§8): generation from manual seeds (preview, then apply), progression of winners /
@@ -127,9 +133,12 @@ public sealed class BracketService(
             WinnerToCode = Blank(x.WinnerToCode), WinnerToSlot = Blank(x.WinnerToCode) is null ? null : x.WinnerToSlot,
             LoserToCode = Blank(x.LoserToCode), LoserToSlot = Blank(x.LoserToCode) is null ? null : x.LoserToSlot,
             ScheduledStartTime = x.ScheduledStartTime, State = BracketNodeState.Pending,
+            SidePriorityTeam = x.SidePriorityTeam, SidePriorityGames = x.SidePriorityTeam is null ? null : x.SidePriorityGames,
         }).ToList();
         var issues = BracketLayout.Validate(nodes);
         if (issues.Count > 0) throw new BusinessRuleException(issues[0].Code);
+        if (nodes.Any(n => n.SidePriorityTeam is { } slot && (!Enum.IsDefined(slot) || n.SidePriorityGames is not (>= 1 and <= 7))))
+            throw new ValidationException(MatchErrors.SidePriorityInvalid);
 
         var existing = await db.Set<BracketNode>().Where(n => n.StageId == stageId).ToListAsync(ct);
         if (existing.Any(n => n.MatchId is not null)) return await RelayoutStartedAsync(stageId, season, existing, nodes, r.Format, reason, ct);
@@ -171,6 +180,7 @@ public sealed class BracketService(
         var fed = incoming.Concat(existing).SelectMany(n => new[] { (n.WinnerToCode, n.WinnerToSlot), (n.LoserToCode, n.LoserToSlot) })
             .Where(x => x.Item1 is not null && x.Item2 is not null).Select(x => (x.Item1!, x.Item2!.Value)).ToHashSet();
         var before = existing.Select(n => new { n.Code, n.WinnerToCode, n.WinnerToSlot, n.LoserToCode, n.LoserToSlot, n.BestOf, n.ScheduledStartTime }).ToList();
+        var priorityBefore = existing.ToDictionary(n => n.Code, n => (n.SidePriorityTeam, n.SidePriorityGames));
 
         var nodes = new List<BracketNode>();
         var added = new List<BracketNode>();
@@ -195,6 +205,8 @@ public sealed class BracketService(
             n.LoserToCode = x.LoserToCode;
             n.LoserToSlot = x.LoserToSlot;
             n.ScheduledStartTime = x.ScheduledStartTime;
+            n.SidePriorityTeam = x.SidePriorityTeam;
+            n.SidePriorityGames = x.SidePriorityGames;
             // Played / running matches keep everything; the rest is placed again from the entries and the results.
             var keep = n.State == BracketNodeState.Completed || n.MatchId is { } mid && Locked(mid);
             if (!keep)
@@ -219,9 +231,16 @@ public sealed class BracketService(
             if (n.TeamAId is not { } a || n.TeamBId is not { } b || a == b)
                 throw new BusinessRuleException(CompetitionErrors.BracketLayoutMatchTeamsLost, new Dictionary<string, object?> { ["code"] = n.Code });
             var bestOf = n.BestOf ?? (bestOfByRound.TryGetValue(FormatRules.BracketRoundKey(n), out var bo) ? bo : null);
-            if (m.TeamAId == a && m.TeamBId == b && m.BestOfOverride == bestOf && m.ScheduledStartTime == n.ScheduledStartTime) continue;
+            // The match may have its own side privilege (edited on the schedule): replaced only when the node's one changed.
+            var priorityChanged = priorityBefore.GetValueOrDefault(n.Code) != (n.SidePriorityTeam, n.SidePriorityGames);
+            if (m.TeamAId == a && m.TeamBId == b && m.BestOfOverride == bestOf && m.ScheduledStartTime == n.ScheduledStartTime && !priorityChanged) continue;
             audit.Log(AuditActions.MatchScheduling, nameof(Match), m.Id, new { m.TeamAId, m.TeamBId, m.BestOfOverride, m.ScheduledStartTime },
                 new { TeamAId = a, TeamBId = b, BestOfOverride = bestOf, n.ScheduledStartTime, Source = "BracketLayout" }, reason, new AuditScope(m.TournamentId, m.Id));
+            if (priorityChanged)
+            {
+                m.SidePriorityTeam = n.SidePriorityTeam;
+                m.SidePriorityGames = n.SidePriorityGames;
+            }
             m.TeamAId = a;
             m.TeamBId = b;
             m.BestOfOverride = bestOf;
@@ -403,15 +422,28 @@ public sealed class BracketService(
             if (match.Status is not (MatchStatus.Scheduled or MatchStatus.Postponed)) throw new BusinessRuleException(CompetitionErrors.BracketNodeLocked);
         }
 
-        var old = node.ScheduledStartTime;
+        if (r.SidePriority is { Team: { } slot } p && (!Enum.IsDefined(slot) || p.Games is not { } games || games < 1 || games > 7))
+            throw new ValidationException(MatchErrors.SidePriorityInvalid);
+        var old = new { node.Code, node.ScheduledStartTime, SidePriorityTeam = node.SidePriorityTeam?.ToString(), node.SidePriorityGames };
         node.ScheduledStartTime = r.ScheduledStartTime;
-        audit.Log(AuditActions.TournamentConfiguration, nameof(BracketNode), node.Id, new { node.Code, ScheduledStartTime = old },
-            new { node.Code, r.ScheduledStartTime }, reason, new AuditScope(season.TournamentId));
+        if (r.SidePriority is { } priority)
+        {
+            node.SidePriorityTeam = priority.Team;
+            node.SidePriorityGames = priority.Team is null ? null : priority.Games;
+        }
+        audit.Log(AuditActions.TournamentConfiguration, nameof(BracketNode), node.Id, old,
+            new { node.Code, node.ScheduledStartTime, SidePriorityTeam = node.SidePriorityTeam?.ToString(), node.SidePriorityGames }, reason, new AuditScope(season.TournamentId));
         if (match is not null)
         {
-            audit.Log(AuditActions.MatchScheduling, nameof(Match), match.Id, new { match.ScheduledStartTime }, new { r.ScheduledStartTime, Source = "Bracket" }, reason,
+            audit.Log(AuditActions.MatchScheduling, nameof(Match), match.Id, new { match.ScheduledStartTime, SidePriorityTeam = match.SidePriorityTeam?.ToString(), match.SidePriorityGames },
+                new { r.ScheduledStartTime, SidePriorityTeam = node.SidePriorityTeam?.ToString(), node.SidePriorityGames, Source = "Bracket" }, reason,
                 new AuditScope(match.TournamentId, match.Id));
             match.ScheduledStartTime = r.ScheduledStartTime;
+            if (r.SidePriority is not null)
+            {
+                match.SidePriorityTeam = node.SidePriorityTeam;
+                match.SidePriorityGames = node.SidePriorityGames;
+            }
             if (match.Status == MatchStatus.Postponed && r.ScheduledStartTime is not null) match.Status = MatchStatus.Scheduled;
             realtime.Publish(MatchEvents.Updated, new { matchId = match.Id }, RealtimeGroups.Operations);
         }
@@ -471,7 +503,8 @@ public sealed class BracketService(
                     TeamRef.OfNullable(n.TeamAId, teams), TeamRef.OfNullable(n.TeamBId, teams),
                     n.TeamAId is null ? feeds.GetValueOrDefault((n.StageId, n.Code, BracketSlot.A)) : null,
                     n.TeamBId is null ? feeds.GetValueOrDefault((n.StageId, n.Code, BracketSlot.B)) : null,
-                    n.BestOf ?? (rounds.TryGetValue(FormatRules.BracketRoundKey(n), out var bo) ? bo : stageBestOf), n.ScheduledStartTime);
+                    n.BestOf ?? (rounds.TryGetValue(FormatRules.BracketRoundKey(n), out var bo) ? bo : stageBestOf), n.ScheduledStartTime,
+                    n.SidePriorityTeam?.ToString(), n.SidePriorityGames);
             }).ToList();
     }
 
@@ -541,7 +574,7 @@ public sealed class BracketService(
         var matches = await matchFactory.CreateAsync(season,
             ready.Select(n => new NewMatchSpec(n.TeamAId!.Value, n.TeamBId!.Value, n.StageId, null, n.Round, n.Position + 1, n.Code,
                 BestOf: n.BestOf ?? (bestOfByRound.TryGetValue(FormatRules.BracketRoundKey(n), out var bo) ? bo : null),
-                ScheduledStartTime: n.ScheduledStartTime)).ToList(), reason, ct);
+                ScheduledStartTime: n.ScheduledStartTime, SidePriorityTeam: n.SidePriorityTeam, SidePriorityGames: n.SidePriorityGames)).ToList(), reason, ct);
         for (var i = 0; i < ready.Count; i++)
         {
             ready[i].MatchId = matches[i].Id;
@@ -587,7 +620,7 @@ public sealed class BracketService(
                 n.LoserToCode, n.LoserToSlot?.ToString(), n.State.ToString(), n.MatchId, m?.Code, m?.Status.ToString(), m?.TeamAScore, m?.TeamBScore,
                 TeamRef.OfNullable(n.WinnerTeamId, teams), n.Warning, m is null ? n.ScheduledStartTime : m.ScheduledStartTime,
                 m?.BestOfOverride ?? n.BestOf ?? (bestOfByRound.TryGetValue(FormatRules.BracketRoundKey(n), out var bo) ? bo : stageBestOf),
-                n.Name, n.BestOf);
+                n.Name, n.BestOf, n.SidePriorityTeam?.ToString(), n.SidePriorityGames);
         }).ToList();
         return new BracketDto(stageId, nodes.FirstOrDefault()?.Format.ToString(), persisted, settings?.AutoProgression ?? false, dtos, warnings,
             persisted && BracketLayout.AwaitingEntries(nodes));

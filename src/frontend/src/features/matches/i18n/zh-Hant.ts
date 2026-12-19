@@ -436,6 +436,7 @@ export const zhHant: MatchesMessages = {
     MATCH_TEAMS_MUST_DIFFER: 'A 隊與 B 隊必須為不同隊伍。',
     MATCH_TEAM_NOT_IN_SEASON: '兩支隊伍都必須在所選賽季中報名。',
     MATCH_BEST_OF_INVALID: '賽制局數必須為 1、3、5 或 7。',
+    MATCH_SIDE_PRIORITY_INVALID: '優先選邊權需要指定一支隊伍，局數須在 1 到 BO 局數之間。',
     MATCH_INVALID_STATE: '目前的比賽狀態不允許此操作。',
     MATCH_TEAM_NOT_IN_MATCH: '該隊伍不在本場比賽中。',
     MATCH_TEAM_ACCOUNT_MISSING: '該隊伍尚無隊伍帳號，請先建立再分配電腦。',

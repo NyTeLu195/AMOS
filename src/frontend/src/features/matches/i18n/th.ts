@@ -436,6 +436,7 @@ export const th: MatchesMessages = {
     MATCH_TEAMS_MUST_DIFFER: 'ทีม A และทีม B ต้องเป็นคนละทีมกัน',
     MATCH_TEAM_NOT_IN_SEASON: 'ทั้งสองทีมต้องลงทะเบียนในซีซันที่เลือก',
     MATCH_BEST_OF_INVALID: 'Best Of ต้องเป็น 1, 3, 5 หรือ 7',
+    MATCH_SIDE_PRIORITY_INVALID: 'สิทธิ์เลือกฝั่งก่อนต้องระบุทีมและจำนวนเกมระหว่าง 1 ถึงจำนวนเกมของ BO',
     MATCH_INVALID_STATE: 'ไม่สามารถดำเนินการนี้ได้ในสถานะปัจจุบันของแมตช์',
     MATCH_TEAM_NOT_IN_MATCH: 'ทีมนี้ไม่ได้แข่งในแมตช์นี้',
     MATCH_TEAM_ACCOUNT_MISSING: 'ทีมยังไม่มีบัญชีทีม กรุณาสร้างบัญชีทีมก่อนกำหนดเครื่อง',

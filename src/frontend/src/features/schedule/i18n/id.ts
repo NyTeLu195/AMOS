@@ -56,6 +56,16 @@ export const id: ScheduleMessages = {
       postponed: 'Match {{code}} ditunda.',
       cancelled: 'Match {{code}} dibatalkan.',
     },
+    sidePriority: {
+      label: 'Hak prioritas memilih sisi',
+      none: 'Tidak ada — aturan biasa',
+      games: 'Berlaku untuk',
+      gamesOne: 'Game 1',
+      gamesRange: 'Game 1 – {{count}}',
+      hint: 'Tim ini memilih sisi pada game yang dipilih, menang atau kalah (mis. tim yang langsung masuk final). Setelah itu kembali ke aturan biasa: tim yang kalah di game sebelumnya memilih sisi.',
+      summary: 'Pilih sisi: {{team}} · {{games}}',
+      prepareHint: '{{team}} berhak memilih sisi {{games}} sesuai konfigurasi pertandingan: atur sisi Game 1 sesuai pilihan tim ini.',
+    },
     form: {
       createTitle: 'Jadwalkan match',
       editTitle: 'Ubah match {{code}}',

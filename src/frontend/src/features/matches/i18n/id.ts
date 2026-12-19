@@ -436,6 +436,7 @@ export const id: MatchesMessages = {
     MATCH_TEAMS_MUST_DIFFER: 'Tim A dan Tim B harus tim yang berbeda.',
     MATCH_TEAM_NOT_IN_SEASON: 'Kedua tim harus terdaftar di season yang dipilih.',
     MATCH_BEST_OF_INVALID: 'Best Of harus 1, 3, 5 atau 7.',
+    MATCH_SIDE_PRIORITY_INVALID: 'Hak prioritas memilih sisi memerlukan satu tim dan jumlah game antara 1 dan Best Of.',
     MATCH_INVALID_STATE: 'Tindakan ini tidak diizinkan pada status match saat ini.',
     MATCH_TEAM_NOT_IN_MATCH: 'Tim ini tidak bertanding di pertandingan ini.',
     MATCH_TEAM_ACCOUNT_MISSING: 'Tim belum memiliki akun tim. Buat akun tim sebelum menetapkan mesin.',

@@ -13,8 +13,8 @@ export const vi: CompetitionMessages = {
       noTime: 'Chưa đặt',
       waiting: 'Chờ đội',
       waitingMatch: 'Chờ tạo trận',
-      editHint: 'Trận nhánh đấu chưa đủ đội nên chỉ đổi được giờ thi đấu. Đội, thể thức và vị trí do nhánh đấu quyết định; đội được điền tự động khi trận trước kết thúc.',
-      saved: 'Đã lưu giờ thi đấu {{code}}.',
+      editHint: 'Trận nhánh đấu chưa đủ đội nên chỉ đổi được giờ thi đấu và quyền chọn bên ưu tiên (theo vị trí Đội A / Đội B). Đội, thể thức và vị trí do nhánh đấu quyết định; đội được điền tự động khi trận trước kết thúc.',
+      saved: 'Đã lưu trận {{code}}.',
     },
     overview: {
       selectTitle: 'Chọn giải đấu và mùa giải',

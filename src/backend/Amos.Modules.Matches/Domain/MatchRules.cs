@@ -24,6 +24,8 @@ public static class MatchErrors
     public const string TeamsMustDiffer = "MATCH_TEAMS_MUST_DIFFER";
     public const string TeamNotInSeason = "MATCH_TEAM_NOT_IN_SEASON";
     public const string BestOfInvalid = "MATCH_BEST_OF_INVALID";
+    /// <summary>Side-selection privilege: a team and a number of games between 1 and the Best Of.</summary>
+    public const string SidePriorityInvalid = "MATCH_SIDE_PRIORITY_INVALID";
     public const string InvalidState = "MATCH_INVALID_STATE";
     public const string TeamNotInMatch = "MATCH_TEAM_NOT_IN_MATCH";
     public const string TeamAccountMissing = "MATCH_TEAM_ACCOUNT_MISSING";

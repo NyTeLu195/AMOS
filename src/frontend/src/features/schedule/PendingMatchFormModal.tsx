@@ -1,26 +1,29 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, DateTimePicker, ErrorAlert, Input, Modal, TextArea } from '@/components/ui';
-import type { BracketFeedRef, PendingBracketMatchDto, TeamRef } from '@/features/competition/types';
-import { localInputToUtcIso, useMatchLabels, utcIsoToLocalInput } from '@/features/matches';
+import { Alert, Button, DateTimePicker, ErrorAlert, Input, Modal, Select, TextArea } from '@/components/ui';
+import type { BracketFeedRef, BracketSidePriority, PendingBracketMatchDto, TeamRef } from '@/features/competition/types';
+import { localInputToUtcIso, useMatchLabels, utcIsoToLocalInput, type MatchTeamSlot } from '@/features/matches';
 import { useSeasons, useTournaments } from '@/features/tournaments/api';
 
 interface Props {
   /** null = closed. */
   match: PendingBracketMatchDto | null;
   onClose: () => void;
-  onSubmit: (scheduledStartTime: string | null, reason: string | null) => Promise<unknown>;
+  onSubmit: (scheduledStartTime: string | null, reason: string | null, sidePriority: BracketSidePriority) => Promise<unknown>;
 }
 
 /**
  * Edit a bracket match that is still waiting for its teams (ADR-058), laid out like the match form: only the planned
- * time (and the reason) can change; teams, format and placement come from the bracket and are shown read-only.
+ * time, the side-selection privilege (by slot: Team A / Team B) and the reason can change; teams, format and placement
+ * come from the bracket and are shown read-only.
  */
 export function PendingMatchFormModal({ match, onClose, onSubmit }: Props) {
   const { t } = useTranslation();
   const labels = useMatchLabels();
   const [scheduledStart, setScheduledStart] = useState('');
   const [reason, setReason] = useState('');
+  const [priorityTeam, setPriorityTeam] = useState<'' | MatchTeamSlot>('');
+  const [priorityGames, setPriorityGames] = useState('2');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -28,6 +31,8 @@ export function PendingMatchFormModal({ match, onClose, onSubmit }: Props) {
     if (match) {
       setScheduledStart(utcIsoToLocalInput(match.scheduledStartTime));
       setReason('');
+      setPriorityTeam(match.sidePriorityTeam ?? '');
+      setPriorityGames(String(match.sidePriorityGames ?? 2));
       setError(null);
     }
   }, [match]);
@@ -37,6 +42,8 @@ export function PendingMatchFormModal({ match, onClose, onSubmit }: Props) {
   const tournament = tournaments.data?.find((x) => x.id === match?.tournamentId);
   const season = seasons.data?.find((x) => x.id === match?.seasonId);
 
+  const maxGames = match?.bestOf ?? 7;
+  const gamesLabel = (n: number) => (n === 1 ? t('schedule.sidePriority.gamesOne') : t('schedule.sidePriority.gamesRange', { count: n }));
   const side = (team: TeamRef | null, source: BracketFeedRef | null) => {
     if (team) return team.shortName ?? team.code ?? '?';
     const from = source
@@ -51,7 +58,10 @@ export function PendingMatchFormModal({ match, onClose, onSubmit }: Props) {
     setPending(true);
     setError(null);
     try {
-      await onSubmit(localInputToUtcIso(scheduledStart), reason.trim() || null);
+      await onSubmit(localInputToUtcIso(scheduledStart), reason.trim() || null, {
+        team: priorityTeam || null,
+        games: priorityTeam ? Math.min(Number(priorityGames), maxGames) : null,
+      });
       onClose();
     } catch (err) {
       setError(err);
@@ -95,6 +105,27 @@ export function PendingMatchFormModal({ match, onClose, onSubmit }: Props) {
           <div className="form-row">
             <Input label={t('schedule.form.bestOf')} disabled value={match.bestOf ? labels.bestOfLong(match.bestOf) : '—'} />
             <Input label={t('schedule.form.kind')} disabled value={labels.matchKind('Regular')} />
+          </div>
+          <div className="form-row">
+            <Select
+              label={t('schedule.sidePriority.label')}
+              optional
+              value={priorityTeam}
+              onChange={(e) => setPriorityTeam(e.target.value as '' | MatchTeamSlot)}
+              options={[
+                { value: '', label: t('schedule.sidePriority.none') },
+                { value: 'TeamA', label: `${t('schedule.form.teamA')} · ${side(match.teamA, match.sourceA)}` },
+                { value: 'TeamB', label: `${t('schedule.form.teamB')} · ${side(match.teamB, match.sourceB)}` },
+              ]}
+              hint={t('schedule.sidePriority.hint')}
+            />
+            <Select
+              label={t('schedule.sidePriority.games')}
+              value={String(Math.min(Number(priorityGames), maxGames))}
+              disabled={!priorityTeam}
+              onChange={(e) => setPriorityGames(e.target.value)}
+              options={Array.from({ length: maxGames }, (_, i) => ({ value: String(i + 1), label: gamesLabel(i + 1) }))}
+            />
           </div>
 
           <h3 className="schedule-form__section">{t('schedule.form.sectionPlacement')}</h3>

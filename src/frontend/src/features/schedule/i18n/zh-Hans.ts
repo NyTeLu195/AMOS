@@ -56,6 +56,16 @@ export const zhHans: ScheduleMessages = {
       postponed: '比赛 {{code}} 已延期。',
       cancelled: '比赛 {{code}} 已取消。',
     },
+    sidePriority: {
+      label: '优先选边权',
+      none: '无 — 按常规规则',
+      games: '适用于',
+      gamesOne: '第 1 局',
+      gamesRange: '第 1 – {{count}} 局',
+      hint: '该队在所选局次无论胜负都可选边（如直接晋级决赛的队伍）。之后恢复常规规则：上一局的负方选边。',
+      summary: '选边：{{team}} · {{games}}',
+      prepareHint: '根据比赛配置，{{team}} 拥有{{games}}的选边权：请按该队的选择设置第 1 局的阵营。',
+    },
     form: {
       createTitle: '安排比赛',
       editTitle: '编辑比赛 {{code}}',

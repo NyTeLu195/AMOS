@@ -45,6 +45,8 @@ function fromDto(n: BracketNodeDto): BracketLayoutNode {
     loserToCode: n.loserToCode,
     loserToSlot: n.loserToCode ? n.loserToSlot : null,
     scheduledStartTime: n.scheduledStartTime ?? null,
+    sidePriorityTeam: n.sidePriorityTeam ?? null,
+    sidePriorityGames: n.sidePriorityGames ?? null,
   };
 }
 

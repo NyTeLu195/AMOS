@@ -223,6 +223,13 @@ namespace Amos.Host.Persistence.Migrations
                     b.Property<int?>("SeedB")
                         .HasColumnType("int");
 
+                    b.Property<int?>("SidePriorityGames")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SidePriorityTeam")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<Guid>("StageId")
                         .HasColumnType("uniqueidentifier");
 
@@ -2871,6 +2878,13 @@ namespace Amos.Host.Persistence.Migrations
                         .HasMaxLength(-1)
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("SidePriorityGames")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SidePriorityTeam")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<Guid?>("StageId")
                         .HasColumnType("uniqueidentifier");
 
@@ -2957,6 +2971,8 @@ namespace Amos.Host.Persistence.Migrations
                             t.HasCheckConstraint("CK_Matches_DistinctTeams", "[TeamAId] <> [TeamBId]");
 
                             t.HasCheckConstraint("CK_Matches_OperationLock", "[OperationLock] IS NULL OR [OperationLock] = 1");
+
+                            t.HasCheckConstraint("CK_Matches_SidePriority", "([SidePriorityTeam] IS NULL AND [SidePriorityGames] IS NULL) OR ([SidePriorityTeam] IS NOT NULL AND [SidePriorityGames] BETWEEN 1 AND 7)");
                         });
                 });
 
