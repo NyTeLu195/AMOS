@@ -1,5 +1,18 @@
 # PROGRESS
 
+## 2026-12-19 – Kiểm tra cấm tướng: nhận ô tướng bị che
+
+- Ảnh "Ban heroes" có ô bị che một phần (danh sách cuộn dưới mép panel, menu vai trò phủ tối lên hàng đầu) trước đây
+  bị bỏ qua: ảnh thật của FPL ván 6 chỉ nhận 19/26 ô. `BanTileDetector.FindTiles` giờ trả cả ô bị cắt kèm phần chiều
+  cao còn thấy (`DetectedTile.VisibleTop/VisibleBottom`): ô có một cạnh trên/dưới + 2 cạnh bên, ô chỉ còn 2 cạnh bên
+  (ảnh nhỏ, theo cột của lưới, phải có ô khác cùng hàng), ô có khung tối hẳn ở một đầu (menu trong suốt, xét theo cả
+  hàng). Loại viền của hình lớn phía sau bằng khe tối giữa các cột.
+- So khớp chỉ phần còn thấy: `IconFeatures.Band(top, bottom)` so cùng dải đó của mọi tham chiếu. Ô bị cắt không được
+  học làm mẫu (`IconScanTile.Cut`), vì ảnh xem trước có cả phần che.
+- Test: ảnh thật (26 ô), và 108 ca che ô (từ trên/dưới, che kín / phủ tối / phủ nhạt, 5–65 %, ảnh 1080p và ảnh nhỏ
+  nén mạnh ×0.6). Với dữ liệu tướng UAT, ảnh thật cho 26/26 đúng tướng ở mức Chắc chắn. Giới hạn: phải còn thấy
+  ≥ 30 % chiều cao ô; ảnh nhỏ chỉ đảm bảo đến che 50 % bằng panel / menu tối.
+
 ## 2026-12-19 – Quyền chọn bên ưu tiên trên trận đấu
 
 - Trận có cấu hình **Quyền chọn bên ưu tiên** (`Matches.SidePriorityTeam` TeamA/TeamB + `SidePriorityGames`, migration

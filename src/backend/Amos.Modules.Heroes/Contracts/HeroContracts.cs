@@ -32,8 +32,11 @@ public sealed record IconCandidate(Guid HeroId, double Distance, bool FromSample
 /// </summary>
 public enum IconConfidence { Certain, Likely, Unsure }
 
-/// <summary>One hero tile found on a screenshot: preview (PNG) and the closest heroes, best first.</summary>
-public sealed record IconScanTile(int ImageIndex, int Index, byte[] CropPng, IReadOnlyList<IconCandidate> Candidates, IconConfidence Confidence);
+/// <summary>
+/// One hero tile found on a screenshot: preview (PNG) and the closest heroes, best first. <c>Cut</c>: part of the tile was
+/// covered (only the visible part was compared; its preview is not learned as a sample).
+/// </summary>
+public sealed record IconScanTile(int ImageIndex, int Index, byte[] CropPng, IReadOnlyList<IconCandidate> Candidates, IconConfidence Confidence, bool Cut = false);
 
 /// <summary>
 /// Recognises hero icons on screenshots of the in-game "Ban heroes" list. References are the official avatars plus

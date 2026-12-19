@@ -98,6 +98,90 @@ public sealed class BanScreenRecognitionTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>
+    /// Real screenshot (1920×1080): the list scrolled under the bottom of the panel (last row 70 % visible) and the role
+    /// menu laid over the top of the first row. All 26 tiles are found; the cut ones with the part still visible.
+    /// </summary>
+    [Fact]
+    public void Finds_tiles_cut_by_the_panel_edge_and_by_an_overlay()
+    {
+        var image = IconImage.Decode(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ban-screen-cut.png")))!;
+        var tiles = BanTileDetector.FindTiles(image);
+
+        Assert.Equal(26, tiles.Count);
+        Assert.Equal([7, 7, 7, 5], tiles.GroupBy(t => t.Rect.Y / 50).Select(g => g.Count()).ToArray());
+        var cutBottom = tiles.Where(t => t.VisibleBottom < 1).ToList();
+        Assert.Equal(5, cutBottom.Count);
+        Assert.All(cutBottom, t => Assert.InRange(t.VisibleBottom, 0.62, 0.75));
+        // The translucent menu darkens the top of the whole first row.
+        var cutTop = tiles.Where(t => t.VisibleTop > 0).ToList();
+        Assert.Equal(7, cutTop.Count);
+        Assert.All(cutTop, t => Assert.InRange(t.VisibleTop, 0.1, 0.3));
+    }
+
+    public static TheoryData<bool, int, double, double> Covers()
+    {
+        var data = new TheoryData<bool, int, double, double>();
+        foreach (var fromTop in new[] { false, true })
+        foreach (var alpha in new[] { 255, 190, 120 })
+        foreach (var covered in new[] { 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.55, 0.6, 0.65 })
+        foreach (var scale in new[] { 1.0, 0.6 })
+            // Limits: a small, compressed screenshot (1152×648) up to half covered, by a panel or a dark menu.
+            if (scale == 1 || (covered <= 0.5 && alpha >= 190)) data.Add(fromTop, alpha, covered, scale);
+        return data;
+    }
+
+    /// <summary>
+    /// The first row covered from above / the last row from below, by any share up to 65 %, with an opaque panel or a
+    /// menu (translucent: <paramref name="alpha"/> &lt; 255), on the full screenshot or a smaller, more compressed one:
+    /// every tile is still found and recognised as its own hero (at least Likely, so pre-filled without a review).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Covers))]
+    public void Recognises_tiles_whatever_share_of_them_is_covered(bool fromTop, int alpha, double covered, double scale)
+    {
+        var original = IconImage.Decode(Screenshot())!;
+        var full = BanTileDetector.Find(original);
+        var heroes = full.Select(_ => Guid.NewGuid()).ToList();
+        var references = full.Select((r, i) =>
+        {
+            var sample = IconImage.Decode(original.EncodePng(r, 96))!;
+            return new IconReference(heroes[i], true, IconFeatures.From(sample, HeroIconIndex.SampleCrops(sample).First()), "s:" + i);
+        }).ToList();
+
+        // Cover everything above the first row's cut line, or below the last row's.
+        var tileH = full[0].Height;
+        var edgeY = fromTop ? full.Min(x => x.Y) : full.Max(x => x.Y);
+        var row = full.Where(t => Math.Abs(t.Y - edgeY) < tileH / 2).ToList();
+        var cut = fromTop ? row.Min(t => t.Y) + (int)Math.Round(tileH * covered) : row.Max(t => t.Bottom) - (int)Math.Round(tileH * covered);
+        using var bitmap = SKBitmap.Decode(Screenshot());
+        using (var canvas = new SKCanvas(bitmap))
+        using (var paint = new SKPaint { Color = alpha == 255 ? new SKColor(14, 34, 46) : new SKColor(0, 0, 0, (byte)alpha) })
+            canvas.DrawRect(fromTop ? new SKRect(0, 0, bitmap.Width, cut) : new SKRect(0, cut, bitmap.Width, bitmap.Height), paint);
+        using var encoded = SKImage.FromBitmap(bitmap).Encode(SKEncodedImageFormat.Png, 100);
+        var image = IconImage.Decode(Reencoded(encoded.ToArray(), scale, scale < 1 ? 75 : 90))!;
+
+        var tiles = BanTileDetector.FindTiles(image);
+        Assert.Equal(full.Count, tiles.Count);
+        // A light translucent menu or a sliver may leave a tile looking whole: it is still recognised below.
+        if (alpha == 255 && covered >= 0.2) Assert.Equal(row.Count, tiles.Count(t => t.IsCut));
+        for (var i = 0; i < tiles.Count; i++)
+        {
+            var tile = tiles[i];
+            var inner = tile.Rect.Inset((int)Math.Round(tile.Rect.Width * HeroIconIndex.TileInset));
+            var features = IconFeatures.From(image, inner);
+            var candidates = tile.IsCut
+                ? HeroIconRecognizer.Rank(features.Band(HeroIconRecognizer.VisibleBand(tile, tile.Rect, inner).Top, HeroIconRecognizer.VisibleBand(tile, tile.Rect, inner).Bottom),
+                    references, HeroIconRecognizer.VisibleBand(tile, tile.Rect, inner).Top, HeroIconRecognizer.VisibleBand(tile, tile.Rect, inner).Bottom)
+                : HeroIconRecognizer.Rank(features, references);
+            output.WriteLine($"tile {i} {(tile.IsCut ? $"cut {tile.VisibleTop:F2}-{tile.VisibleBottom:F2}" : "full")}: " +
+                $"own {candidates[0].Distance:F3}, next {candidates[1].Distance:F3}");
+            // Recognised: the right hero first, and sure enough to be pre-filled without a review (Certain or Likely).
+            Assert.Equal(heroes[i], candidates[0].HeroId);
+            Assert.NotEqual(Amos.Modules.Heroes.Contracts.IconConfidence.Unsure, BanScreenThresholds.Classify(candidates));
+        }
+    }
+
     [Fact]
     public void Screenshot_without_a_ban_list_has_no_tiles()
     {

@@ -60,7 +60,7 @@ public sealed class BanScreenCheckService(
     public const long MaxImageBytes = 10 * 1024 * 1024;
     private static readonly TimeSpan PendingLifetime = TimeSpan.FromMinutes(30);
 
-    private sealed record PendingTile(int ImageIndex, int Index, byte[] Png, Guid? Suggested, IconConfidence Confidence);
+    private sealed record PendingTile(int ImageIndex, int Index, byte[] Png, Guid? Suggested, IconConfidence Confidence, bool Cut = false);
     private sealed record PendingCheck(Guid MatchId, Guid GameId, Guid TeamId, Guid? UserId, IReadOnlyList<string> ScreenshotPaths, IReadOnlyList<PendingTile> Tiles);
 
     private static string Key(Guid checkId) => $"ban-check:{checkId}";
@@ -120,7 +120,7 @@ public sealed class BanScreenCheckService(
         var (applied, expected) = await ExpectedAsync(match, game, teamId, ct);
         var checkId = Guid.NewGuid();
         var pending = tiles.Select(t => new PendingTile(t.ImageIndex, t.Index, t.CropPng,
-            t.Confidence == IconConfidence.Unsure && t.Candidates.Count == 0 ? null : t.Candidates.FirstOrDefault()?.HeroId, t.Confidence)).ToList();
+            t.Confidence == IconConfidence.Unsure && t.Candidates.Count == 0 ? null : t.Candidates.FirstOrDefault()?.HeroId, t.Confidence, t.Cut)).ToList();
         cache.Set(Key(checkId), new PendingCheck(match.Id, game.Id, teamId, currentUser.UserId, paths, pending), PendingLifetime);
 
         return new BanCheckScanDto(checkId, game.Id, game.GameNumber, teamId, applied, expected,
@@ -179,8 +179,9 @@ public sealed class BanScreenCheckService(
         await db.SaveChangesAsync(ct);
         cache.Remove(Key(checkId));
 
-        // Teach the recogniser the tiles it was not sure about or got wrong (separate unit of work, Heroes module).
-        var learn = r.Tiles.Where(t => t.HeroId is { } h && (byIndex[t.Index].Confidence != IconConfidence.Certain || byIndex[t.Index].Suggested != h))
+        // Teach the recogniser the tiles it was not sure about or got wrong (separate unit of work, Heroes module). A cut
+        // tile is not learned: its preview shows whatever covered it.
+        var learn = r.Tiles.Where(t => t.HeroId is { } h && !byIndex[t.Index].Cut && (byIndex[t.Index].Confidence != IconConfidence.Certain || byIndex[t.Index].Suggested != h))
             .Select(t => (t.HeroId!.Value, byIndex[t.Index].Png)).ToList();
         if (learn.Count > 0) await recognizer.LearnAsync(learn, currentUser.UserId, currentUser.UserName, ct);
 

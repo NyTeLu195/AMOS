@@ -185,22 +185,43 @@ public sealed class HeroIconRecognizer(AmosDbContext db, HeroIconIndex index, IF
         for (var i = 0; i < decoded.Count; i++)
         {
             var image = decoded[i]!;
-            foreach (var rect in BanTileDetector.Find(image))
+            foreach (var tile in BanTileDetector.FindTiles(image))
             {
-                var features = IconFeatures.From(image, rect.Inset((int)Math.Round(rect.Width * HeroIconIndex.TileInset)));
-                var candidates = Rank(features, references);
-                tiles.Add(new IconScanTile(i, tiles.Count, image.EncodePng(rect, PreviewSize), candidates, BanScreenThresholds.Classify(candidates)));
+                var rect = tile.Rect;
+                var inner = rect.Inset((int)Math.Round(rect.Width * HeroIconIndex.TileInset));
+                var features = IconFeatures.From(image, inner);
+                IReadOnlyList<IconCandidate> candidates;
+                if (tile.IsCut)
+                {
+                    // Only the visible band is compared, against the same band of every reference (a little kept back
+                    // from the cut: the edge of whatever covers the tile is blurred).
+                    var (top, bottom) = VisibleBand(tile, rect, inner);
+                    candidates = Rank(features.Band(top, bottom), references, top, bottom);
+                }
+                else candidates = Rank(features, references);
+                tiles.Add(new IconScanTile(i, tiles.Count, image.EncodePng(rect, PreviewSize), candidates, BanScreenThresholds.Classify(candidates), tile.IsCut));
             }
         }
         return tiles;
     }
 
-    internal static IReadOnlyList<IconCandidate> Rank(IconFeatures features, IReadOnlyList<IconReference> references)
+    /// <summary>Visible band of a cut tile as shares of its inset (compared) region, kept back from the cut.</summary>
+    internal static (double Top, double Bottom) VisibleBand(DetectedTile tile, PixelRect rect, PixelRect inner)
+    {
+        const double keepBack = 0.03;
+        double top = (rect.Y + tile.VisibleTop * rect.Height - inner.Y) / inner.Height;
+        double bottom = (rect.Y + tile.VisibleBottom * rect.Height - inner.Y) / inner.Height;
+        top = tile.VisibleTop > 0 ? top + keepBack : 0;
+        bottom = tile.VisibleBottom < 1 ? bottom - keepBack : 1;
+        return (Math.Clamp(top, 0, 1), Math.Clamp(bottom, 0, 1));
+    }
+
+    internal static IReadOnlyList<IconCandidate> Rank(IconFeatures features, IReadOnlyList<IconReference> references, double top = 0, double bottom = 1)
     {
         var best = new Dictionary<Guid, IconCandidate>();
         foreach (var r in references)
         {
-            var d = features.DistanceTo(r.Features);
+            var d = features.DistanceTo(r.Features.Band(top, bottom));
             if (!best.TryGetValue(r.HeroId, out var current) || d < current.Distance) best[r.HeroId] = new IconCandidate(r.HeroId, d, r.FromSample);
         }
         return best.Values.OrderBy(c => c.Distance).Take(CandidateCount).ToList();
